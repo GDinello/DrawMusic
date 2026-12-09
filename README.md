@@ -14,6 +14,8 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
   - `←` `→` move the selection. Add `Shift` to select a range.
   - `T` adds a tie. `S` adds a slur to the next note or over the range. **Gliss** draws a wavy glissando.
   - `Del` turns a note into a rest. On one note of a chord, it removes just that note.
+- **On a phone** the buttons sit in a dock at the bottom of the screen, under four tabs: Write, Pitch, Bars and Photo. Undo, redo and Play are always visible.
+- **Add bars from a photo:** take a picture of handwritten or printed notation, or pick one from the library. Choose the bar to start at, the staff for the top line, and whether to write over existing bars, insert new ones or add them at the end. Claude reads the image with your own API key (stored only in your browser). You then see the bars engraved, plus a list of readings to check, before you insert them.
 - **Tap or click the score** to select. Tap a chord notehead to select that note, and tap it again to select the whole chord.
 - **Bars, time and key:** you can insert or delete bars and change the time or key signature from any bar. Bars that grow or shrink are refilled with rests, and writing into the last bar adds a new one.
 - **Playback** starts from the selected bar, with a simple built-in synth, and highlights notes as they sound. You can set the tempo.
@@ -31,8 +33,7 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 ## Roadmap
 
 1. **Graphics layer:** draw freehand, place shapes, lines, text and images, or draw on blank time-space systems. Each drawing is pinned to a bar or time position so it moves with the layout and can carry playback or OSC data. Graphics are saved in the project file (`graphics` is already reserved) and kept in SVG and PDF exports.
-2. **Import bars from photos:** send a photo of handwritten notation to Claude through the API with your own key (kept only in your browser) and get MusicXML back. Uncertain readings are flagged so you can fix them before the bars are inserted.
-3. More notation: voices, tuplets, dynamics and text, articulations, and clef changes.
+2. More notation: voices, tuplets, dynamics and text, articulations, and clef changes.
 
 ## Run it
 

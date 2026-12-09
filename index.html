@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DrawMusic</title>
 <meta name="claude:search" content="DrawMusic is a browser score editor for sketching music notation, like a light MuseScore or Sibelius. You type or tap notes onto engraved staves, add chords, accidentals, ties, slurs and glissandi, play the score back, and import or export MusicXML, MIDI, MEI, SVG and PDF. It looks like a white manuscript page on a desk, with a note palette above it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -54,7 +54,7 @@ h1 span{color:var(--acc)}
   <nav class="file">
     <button class="btn" id="bNew">New</button>
     <label class="btn">Open<input type="file" id="fOpen" accept=".musicxml,.xml,.mxl,.json" hidden></label>
-    <button class="btn" id="bSave">Save project</button>
+    <button class="btn" id="bSave">Save<span class="sv"> project</span></button>
     <details class="menu" id="exp"><summary class="btn pri">Export</summary>
       <div class="pop">
         <button data-x="musicxml">MusicXML<small>MuseScore, Sibelius, Dorico, Finale</small></button>
@@ -69,36 +69,57 @@ h1 span{color:var(--acc)}
 </header>
 
 <style>
-.bar{position:sticky;top:0;z-index:20;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:thin;padding:8px max(16px,3vw);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);border-block:1px solid var(--line)}
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:6px 6px;align-items:center;padding:8px max(16px,3vw);background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(6px);border-block:1px solid var(--line)}
 .grp{display:flex;gap:4px;flex:none;padding-right:8px;margin-right:2px;border-right:1px solid var(--line)}
-.grp:last-child{border-right:0}
 .bar .btn{min-width:42px;padding:0 9px;font-size:15px}
 .bar .btn svg{width:18px;height:22px}
 .bar .btn.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
 .bar .pitch{font:600 16px var(--f-m);min-width:38px}
+.tabs{display:flex;gap:4px;flex:none;padding-right:8px;border-right:1px solid var(--line)}
+.tabbtn,.ph{display:none!important}
 .tempo{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:13px}
 .tempo input{width:58px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 8px;font-size:16px}
+.bar .acc{font-size:22px!important;line-height:1}
 #bPlay.on{background:var(--play);border-color:var(--play);color:#fff}
+#status{flex-basis:100%;order:20;font:13px var(--f-m);color:var(--muted);margin:2px 2px 0;min-height:18px}
+#status b{color:var(--ink);font-weight:500}#status .warn{color:var(--sel)}
+.photo-hint{display:none}
+/* phone: a dock at the bottom with tabs; one panel of buttons at a time, laid out in a grid */
+@media (max-width:700px){
+  .bar{position:fixed;inset:auto 0 0 0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--panel);border-block:1px solid var(--line) 0;box-shadow:0 -8px 24px rgba(0,0,0,.1)}
+  .bar .grp{display:none;border:0;padding:0;margin:0;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+  .bar[data-tab=write] .grp[data-tab=write],.bar[data-tab=pitch] .grp[data-tab=pitch],.bar[data-tab=bars] .grp[data-tab=bars],.bar[data-tab=photo] .grp[data-tab=photo]{display:grid}
+  .bar .btn{min-width:0;min-height:46px;padding:0 2px;font-size:15px;border-radius:9px}
+  .bar .pitch{min-width:0;font-size:17px}
+  .tabs{order:30;border:0;padding:6px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 46px 46px 64px;gap:5px}
+  .tabbtn{display:inline-flex!important;font-size:13px!important}.tabbtn.on{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+  .ph{display:inline-flex!important}.dt{display:none!important}
+  #status{order:-1;margin:0 2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .grp[data-tab=photo]{grid-template-columns:1fr}
+  .photo-hint{display:block;margin:0 4px 4px;color:var(--muted);font-size:13px}
+  .bar .tempo{grid-column:span 2;justify-content:center}.bar .tempo input{width:100%;min-height:46px}
+}
 </style>
-<div class="bar" id="bar" aria-label="Note palette">
-  <div class="grp"><button class="btn" id="bPlay" data-a="play" title="Play from the selected bar (Space)">▶ Play</button>
-    <label class="tempo">♩=<input id="tempo" type="number" min="20" max="300" step="1" aria-label="Tempo"></label></div>
-  <div class="grp" id="durs"></div>
-  <div class="grp" id="pitches"></div>
-  <div class="grp"><button class="btn" data-a="sharp" title="Sharp">♯</button><button class="btn" data-a="flat" title="Flat">♭</button><button class="btn" data-a="natural" title="Natural">♮</button>
-    <button class="btn" data-a="up" title="Up a semitone (↑)">↑</button><button class="btn" data-a="down" title="Down a semitone (↓)">↓</button>
-    <button class="btn" data-a="octup" title="Up an octave (Ctrl/Alt ↑)">8va</button><button class="btn" data-a="octdown" title="Down an octave (Ctrl/Alt ↓)">8vb</button></div>
-  <div class="grp"><button class="btn" data-a="tie" title="Tie to the next note (T)">Tie</button><button class="btn" data-a="slur" title="Slur to the next note, or over a Shift-selected range (S)">Slur</button><button class="btn" data-a="gliss" title="Glissando to the next note">Gliss</button><button class="btn" data-a="del" title="Delete: note becomes a rest (Del)">Delete</button></div>
-  <div class="grp"><button class="btn" data-a="prev" title="Previous (←)">‹</button><button class="btn" data-a="next" title="Next (→)">›</button></div>
-  <div class="grp"><button class="btn" data-a="addbar" title="Insert a bar after this one">+ Bar</button><button class="btn" data-a="delbar" title="Delete this bar">− Bar</button><button class="btn" data-a="time" title="Time signature from this bar">Time</button><button class="btn" data-a="key" title="Key signature from this bar">Key</button></div>
-  <div class="grp"><button class="btn" data-a="undo" title="Undo (Ctrl Z)">↶</button><button class="btn" data-a="redo" title="Redo (Ctrl Shift Z)">↷</button><button class="btn" data-a="zout" title="Smaller">−</button><button class="btn" data-a="zin" title="Larger">+</button></div>
+<div class="bar" id="bar" data-tab="write" aria-label="Note palette">
+  <div class="tabs">
+    <button class="btn tabbtn on" data-tab="write">Write</button><button class="btn tabbtn" data-tab="pitch">Pitch</button><button class="btn tabbtn" data-tab="bars">Bars</button><button class="btn tabbtn" data-tab="photo">Photo</button>
+    <button class="btn" data-a="undo" title="Undo (Ctrl Z)" aria-label="Undo">↶</button><button class="btn" data-a="redo" title="Redo (Ctrl Shift Z)" aria-label="Redo">↷</button>
+    <button class="btn" id="bPlay" data-a="play" title="Play from the selected bar (Space)">▶ Play</button>
+  </div>
+  <div class="grp" data-tab="write" id="durs"></div>
+  <div class="grp" data-tab="write" id="pitches"></div>
+  <div class="grp" data-tab="write"><button class="btn" data-a="rest" title="Rest (0)">Rest</button><button class="btn" data-a="chord" title="When on, letters add notes to the chord (or hold Shift)">+Chd</button><button class="btn" data-a="tie" title="Tie to the next note (T)">Tie</button><button class="btn" data-a="slur" title="Slur to the next note, or over a Shift-selected range (S)">Slur</button><button class="btn" data-a="del" title="Delete: note becomes a rest (Del)" aria-label="Delete">⌫</button><button class="btn" data-a="prev" title="Previous (←)" aria-label="Previous">‹</button><button class="btn" data-a="next" title="Next (→)" aria-label="Next">›</button></div>
+  <div class="grp" data-tab="pitch"><button class="btn acc" data-a="sharp" title="Sharp" aria-label="Sharp">♯</button><button class="btn acc" data-a="flat" title="Flat" aria-label="Flat">♭</button><button class="btn acc" data-a="natural" title="Natural" aria-label="Natural">♮</button><button class="btn" data-a="up" title="Up a semitone (↑)" aria-label="Up a semitone">↑</button><button class="btn" data-a="down" title="Down a semitone (↓)" aria-label="Down a semitone">↓</button><button class="btn" data-a="octup" title="Up an octave (Ctrl/Alt ↑)">8va</button><button class="btn" data-a="octdown" title="Down an octave (Ctrl/Alt ↓)">8vb</button></div>
+  <div class="grp" data-tab="pitch"><button class="btn" data-a="gliss" title="Glissando to the next note">Gliss</button><button class="btn ph" data-a="tie">Tie</button><button class="btn ph" data-a="slur">Slur</button><button class="btn ph" data-a="del" aria-label="Delete">⌫</button><button class="btn ph" data-a="prev" aria-label="Previous">‹</button><button class="btn ph" data-a="next" aria-label="Next">›</button></div>
+  <div class="grp" data-tab="bars"><button class="btn" data-a="addbar" title="Insert a bar after this one">+Bar</button><button class="btn" data-a="delbar" title="Delete this bar">−Bar</button><button class="btn" data-a="time" title="Time signature from this bar">Time</button><button class="btn" data-a="key" title="Key signature from this bar">Key</button><button class="btn" data-a="zout" title="Smaller" aria-label="Smaller">−</button><button class="btn" data-a="zin" title="Larger" aria-label="Larger">+</button>
+    <label class="tempo">♩=<input id="tempo" type="number" inputmode="numeric" min="20" max="300" step="1" aria-label="Tempo"></label></div>
+  <div class="grp" data-tab="photo"><p class="photo-hint">Photograph handwritten or printed notation and put it into the bars you choose.</p><button class="btn pri" data-a="photo" title="Read notation from a photo">📷 From photo</button></div>
+  <div id="status" aria-live="polite"></div>
 </div>
 
 <style>
-main{padding:12px max(10px,3vw) 60px}
-#status{font:13px var(--f-m);color:var(--muted);margin:0 2px 10px;min-height:20px}
-#status b{color:var(--ink);font-weight:500}
-#status .warn{color:var(--sel)}
+main{padding:14px max(10px,3vw) 60px}
+@media (max-width:700px){main{padding:10px 6px 250px}#toast{bottom:230px!important}}
 #paper{display:grid;gap:18px;justify-items:center;touch-action:manipulation;cursor:pointer}
 .page{background:var(--paper);border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.06),0 10px 28px rgba(0,0,0,.12);width:100%;overflow:hidden;color:#000}
 .page svg{display:block;width:100%;height:auto}
@@ -107,11 +128,10 @@ main{padding:12px max(10px,3vw) 60px}
 .wait{background:var(--paper);color:#333;padding:60px 24px;border-radius:4px;width:100%;text-align:center;margin:0}
 .keys{margin:26px 2px 0;color:var(--muted);font-size:13px;line-height:1.8}
 .keys kbd{font:12px var(--f-m);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--panel);color:var(--ink)}
-@media (max-width:700px){.keys{display:none}h1{font-size:26px}}
+@media (max-width:700px){.keys{display:none}h1{font-size:24px}header.top{padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px;gap:8px}.doc{flex-basis:100%;order:3}.file{margin-left:auto}.file .btn{min-height:38px;padding:0 10px}.sv{display:none}}
 @media print{header.top,.bar,#status,.keys,#toast,.modal{display:none!important}body,main{background:#fff;padding:0}.page{box-shadow:none;break-after:page}}
 </style>
 <main>
-  <div id="status" aria-live="polite"></div>
   <div id="paper"><p class="wait">Loading the engraver…</p></div>
   <p class="keys">Keyboard: <kbd>A</kbd>–<kbd>G</kbd> enter a note · <kbd>Shift</kbd>+letter adds it to the chord · <kbd>0</kbd> rest · <kbd>1</kbd>–<kbd>7</kbd> duration (64th … whole) · <kbd>.</kbd> dot · <kbd>↑</kbd><kbd>↓</kbd> semitone · <kbd>Ctrl</kbd>/<kbd>Alt</kbd>+<kbd>↑</kbd><kbd>↓</kbd> octave · <kbd>←</kbd><kbd>→</kbd> move, with <kbd>Shift</kbd> to select a range · <kbd>T</kbd> tie · <kbd>S</kbd> slur · <kbd>Del</kbd> delete · <kbd>Space</kbd> play · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo</p>
 </main>
@@ -123,7 +143,14 @@ main{padding:12px max(10px,3vw) 60px}
 .dlg label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
 .dlg input,.dlg select{min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px;color:var(--ink)}
 .row{display:flex;gap:10px}.row>*{flex:1}.row.end{justify-content:flex-end}.row.end>*{flex:none}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.dlg summary{cursor:pointer;font-size:14px;color:var(--ink);padding:6px 0}
+.dlg details{border-top:1px solid var(--line);padding-top:6px}
+.dlg .chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px}.dlg .chk input{min-height:0;width:20px;height:20px}
+.dlg .pick{flex:1}.note{margin:0;font-size:13px;color:var(--muted)}
+#pImg{width:100%;max-height:200px;object-fit:contain;border-radius:10px;background:#fff}
+.pv{background:#fff;border-radius:8px;padding:4px;color:#000}.pv svg{display:block;width:100%;height:auto}
+.chk-list{margin:0;padding-left:18px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 </style>
 <div class="modal" id="modal" hidden><form class="dlg" id="dlg"></form></div>
@@ -318,6 +345,49 @@ async function unzip(buf){const dv=new DataView(buf),td=new TextDecoder();let e=
   if(!rootName)throw new Error('No score found inside that .mxl file.');
   return read(files[rootName])}
 
+/* ---------- photo import: the reply format asked of Claude, and how it goes into the score ---------- */
+const OMR_PROMPT=`You are an expert music engraver. Transcribe the music notation in this photo (handwritten or printed) into JSON.
+Method: mentally straighten the page; find the five lines of every staff; place each notehead by its line or space against the clef (treble lines from the bottom: E4 G4 B4 D5 F5; bass: G2 B2 D3 F3 A3; alto: F3 A3 C4 E4 G4; tenor: D3 F3 A3 C4 E4). Read the key and time signatures, accidentals (they last to the barline), note values (filled or open heads, stems, flags, beams, dots), rests, ties, slurs and glissandi. A single stem joining notes on two staves is a cross-staff chord: put the upper notes on the upper staff and the lower notes on the lower staff with the same rhythm. Transcribe exactly what is written and never correct the rhythm; if a bar does not add up, keep it and say so in "notes".
+Answer with ONE JSON object and nothing else:
+{"key":0,"time":{"n":4,"u":4},"staves":[{"clef":"G2"}],"measures":[{"time":{"n":6,"u":4},"staves":[[{"dur":2,"dots":0,"pitches":["C#5"]},{"dur":4,"rest":true}]]}],"slurs":[{"from":[0,0,0],"to":[0,0,2]}],"glissandi":[],"notes":["bar 1, lower staff: B2 or C3"]}
+Rules: "key" is the number of sharps (positive) or flats (negative). "clef" is G2 (treble), F4 (bass), C3 (alto), C4 (tenor) or G8 (treble 8vb). "measures" are in order, each with one array of events per staff, top staff first, one voice per staff (keep the main voice and mention others in "notes"). Give a measure "time" only where it changes. "dur": 1 whole, 2 half, 4 quarter, 8 eighth, 16, 32, 64; "dots": 0 or 1. "pitches": letter, then # b ## or bb, then octave (C4 is middle C), as they sound after the key signature and earlier accidentals in the bar. "tie": true ties every pitch of the event to the next event. "slurs" and "glissandi" use [bar, staff, event] indexes counted from 0 within this JSON. "notes" lists every ambiguity or assumption, with bar and staff.`;
+function parsePitch(p){const m=/^([A-Ga-g])(##|bb|x|#|b|♯|♭|n|♮)?(-?\d)$/.exec(String(p).trim());if(!m)return null;
+  return{id:nid('n'),s:m[1].toUpperCase(),o:+m[3],a:{'##':2,x:2,'#':1,'♯':1,b:-1,'♭':-1,bb:-2}[m[2]]||0}}
+function photoEvent(e){if(!e||typeof e!=='object')return null;const d=TYPE[+e.dur]?+e.dur:4,dots=e.dots?1:0;
+  const n=e.rest?[]:(Array.isArray(e.pitches)?e.pitches:[]).map(parsePitch).filter(Boolean);if(!n.length)return rest(d,dots);
+  if(e.tie)n.forEach(x=>x.tie=true);const ev={id:nid('e'),d,dots,n};sortN(ev);return ev}
+function photoToBars(j){if(!j||!Array.isArray(j.measures)||!j.measures.length)throw new Error('No bars were found in the photo.');
+  const staves=(Array.isArray(j.staves)&&j.staves.length?j.staves:[{}]).map(s=>({clef:CLEF[s&&s.clef]?s.clef:'G2'}));
+  const okT=t=>t&&+t.n>0&&[1,2,4,8,16,32].includes(+t.u)?{n:+t.n,u:+t.u}:null;
+  let T=okT(j.time)||{n:4,u:4};
+  const bars=j.measures.map((M,b)=>{const t=okT(M&&M.time);if(t)T=t;else if(b===0&&!okT(j.time))T={n:4,u:4};
+    return{time:T,st:staves.map((_,k)=>(((M&&M.staves)||[])[k]||[]).map(photoEvent).filter(Boolean))}});
+  const at=x=>Array.isArray(x)&&bars[x[0]]&&bars[x[0]].st[x[1]]&&bars[x[0]].st[x[1]][x[2]];
+  const spans=[];for(const [list,t] of [[j.slurs,'slur'],[j.glissandi,'gliss']])for(const sp of (Array.isArray(list)?list:[])){const A=at(sp&&sp.from),B=at(sp&&sp.to);if(A&&B&&!A.r&&!B.r&&A!==B)spans.push({t,a:A.id,b:B.id})}
+  const key=Number.isInteger(j.key)&&Math.abs(j.key)<=7?j.key:0;
+  return{key,staves,bars,spans,notes:(Array.isArray(j.notes)?j.notes:[]).map(String).filter(Boolean)}}
+function fitStaff(evs,C,keepOver){const o=[];let t=0;for(const x of evs){const l=evT(x);if(t+l<=C||keepOver){o.push(x);t+=l}else if(t<C){o.push(...fillRests(C-t));t=C}}if(t<C)o.push(...fillRests(C-t));return o}
+/* mode: replace (write over bars from start), insert (new bars before start), append. g0: score staff for the photo's top staff */
+function insertPhoto(sc,R,start,g0,mode,useSig){
+  const G=staffList(sc).length,len=sc.measures.length,n=R.bars.length;
+  const oT=sc.measures.map((_,m)=>timeAt(sc,m)),oK=sc.measures.map((_,m)=>keyAt(sc,m));
+  const s=mode==='append'?len:Math.max(0,Math.min(start,len));
+  const pos=k=>Math.min(s+k,len-1);
+  const pT=R.bars.map((b,k)=>useSig?b.time:(mode==='replace'&&s+k<len?oT[s+k]:oT[pos(k)]));
+  const pK=R.bars.map((b,k)=>useSig?R.key:(mode==='replace'&&s+k<len?oK[s+k]:oK[pos(k)]));
+  const kept=sc.measures.map(M=>M.st);
+  let T,K,ST,cover;
+  if(mode==='replace'){const tail=Math.max(0,len-(s+n));
+    T=[...oT.slice(0,s),...pT,...oT.slice(s+n)];K=[...oK.slice(0,s),...pK,...oK.slice(s+n)];
+    ST=[...kept.slice(0,s),...R.bars.map((b,k)=>s+k<len?kept[s+k].map(x=>x.slice()):null),...kept.slice(s+n)];}
+  else{T=[...oT.slice(0,s),...pT,...oT.slice(s)];K=[...oK.slice(0,s),...pK,...oK.slice(s)];ST=[...kept.slice(0,s),...R.bars.map(()=>null),...kept.slice(s)]}
+  sc.measures=T.map((t,m)=>({time:m===0||!sameTime(t,T[m-1])?t:null,key:m===0||K[m]!==K[m-1]?K[m]:null,st:ST[m]||Array.from({length:G},()=>[])}));
+  const dropped=Math.max(0,R.staves.length-(G-g0));
+  R.bars.forEach((b,k)=>{const m=s+k,C=cap(sc,m),M=sc.measures[m],cov=new Set();
+    b.st.forEach((evs,j)=>{const g=g0+j;if(g<G){M.st[g]=fitStaff(evs,C,true);cov.add(g)}});
+    for(let g=0;g<G;g++)if(!cov.has(g))M.st[g]=fitStaff(M.st[g]||[],C,false)});
+  sc.spans.push(...R.spans);
+  return{start:s,count:n,dropped}}
 function newScore({title='Untitled',composer='',preset='piano',n=4,u=4,key=0,bars=8,tempo=90}={}){
   const P={piano:[['Piano',['G2','F4']]],treble:[['Melody',['G2']]],bass:[['Bass',['F4']]],voicepiano:[['Voice',['G2']],['Piano',['G2','F4']]],
     quartet:[['Violin I',['G2']],['Violin II',['G2']],['Viola',['C3']],['Cello',['F4']]],trio:[['Flute',['G2']],['Clarinet',['G2']],['Cello',['F4']]]}[preset]||[['Piano',['G2','F4']]];
@@ -357,7 +427,7 @@ function icon(d){const f=d>=4,st=d>=2,fl=d>=8?Math.log2(d)-2:0;let s=`<svg viewB
   if(st)s+=`<path d="M12.3 17.6V2.5" stroke="currentColor" stroke-width="1.6" fill="none"/>`;
   for(let k=0;k<fl;k++)s+=`<path d="M12.3 ${2.5+k*3.6}c1 3 5 3.6 4.3 8" stroke="currentColor" stroke-width="1.6" fill="none"/>`;return s+'</svg>'}
 $('#durs').innerHTML=[1,2,4,8,16,32].map(d=>`<button class="btn" data-d="${d}" title="${DN[d]} (${[64,32,16,8,4,2,1].indexOf(d)+1})" aria-label="${DN[d]}">${icon(d)}</button>`).join('')+`<button class="btn" data-a="dot" title="Dot (.)" aria-label="Dot">•</button>`;
-$('#pitches').innerHTML=[...STEPS].map(s=>`<button class="btn pitch" data-p="${s}" title="${s} (${s.toLowerCase()})">${s}</button>`).join('')+`<button class="btn" data-a="rest" title="Rest (0)">Rest</button><button class="btn" data-a="chord" title="When on, letters add notes to the chord (or hold Shift)">+Chord</button>`;
+$('#pitches').innerHTML=[...STEPS].map(s=>`<button class="btn pitch" data-p="${s}" title="${s} (${s.toLowerCase()})">${s}</button>`).join('');
 let chordMode=false;
 function paint(){document.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',+b.dataset.d===cur.d));
   $('[data-a=dot]').classList.toggle('on',!!cur.dots);$('[data-a=chord]').classList.toggle('on',chordMode);$('#bPlay').classList.toggle('on',!!play);$('#bPlay').textContent=play?'■ Stop':'▶ Play'}
@@ -387,16 +457,26 @@ function status(){const st=$('#status'),e=selEv();
   st.innerHTML=`Bar <b>${sel.m+1}</b> · ${esc(L[sel.g].name)} · ${t.n}/${t.u} · <b>${DN[e.d].toLowerCase()}${e.dots?' dotted':''} ${esc(what)}</b>${sel.am!=null?` · range of ${rangeEvs().length}`:''}${tot>C?' · <span class="warn">this bar is too full</span>':''}`}
 
 /* audio */
-function ctx(){if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;actx=new A()}if(actx.state==='suspended')actx.resume();return actx}
+function ctx(){if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    actx=new A({latencyHint:'interactive'});
+    try{const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}catch(e){}
+    try{const a=new Audio(SILENT);a.setAttribute('playsinline','');a.play().catch(()=>{})}catch(e){}}
+  if(actx.state!=='running')actx.resume().catch(()=>{});return actx}
+const SILENT=(()=>{const n=800,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+  let s='';b.forEach(x=>s+=String.fromCharCode(x));return 'data:audio/wav;base64,'+btoa(s)})();
 function out(c){const m=c.createGain(),k=c.createDynamicsCompressor();m.gain.value=.6;m.connect(k).connect(c.destination);return m}
 function voice(c,o,md,t,dur){const f=440*2**((md-69)/12),g=c.createGain(),a=c.createOscillator(),b=c.createOscillator(),gb=c.createGain(),end=t+Math.max(.08,dur),pk=.2;
   a.type='triangle';a.frequency.value=f;b.type='sine';b.frequency.value=f*2;gb.gain.value=.25;a.connect(g);b.connect(gb).connect(g);g.connect(o);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.008);g.gain.setTargetAtTime(pk*.35,t+.012,.35);g.gain.setTargetAtTime(0,end,.05);
   a.start(t);b.start(t);a.stop(end+.35);b.stop(end+.35)}
 function audition(e){if(!e||e.r||play)return;const c=ctx();if(!c)return;const o=out(c);e.n.forEach(n=>voice(c,o,midiOf(n),c.currentTime+.01,.35));setTimeout(()=>o.disconnect(),1200)}
-function stop(){if(!play)return;try{play.o.gain.setTargetAtTime(0,play.c.currentTime,.02)}catch(e){}const o=play.o;setTimeout(()=>o.disconnect(),200);cancelAnimationFrame(play.raf);
+function stop(){if(!play)return;if(!play.o){play=null;paint();return}try{play.o.gain.setTargetAtTime(0,play.c.currentTime,.02)}catch(e){}const o=play.o;setTimeout(()=>o.disconnect(),200);cancelAnimationFrame(play.raf);
   paper.querySelectorAll('.play').forEach(e=>e.classList.remove('play'));play=null;paint()}
-function start(){const c=ctx();if(!c)return toast('This browser has no Web Audio.');
+async function start(){const c=ctx();if(!c)return toast('This browser has no Web Audio.');play={c,o:null,raf:0,pending:1};paint();
+  if(c.state!=='running'){try{await Promise.race([c.resume(),new Promise(r=>setTimeout(r,800))])}catch(e){}}
+  if(!play||!play.pending)return;if(c.state!=='running'){play=null;paint();return toast('Sound is blocked. On iPhone, check the silent switch and the volume, then tap Play again.')}
   const fromM=sel?sel.m:0,spt=60/sc.tempo/480,ms=[];let acc=0;sc.measures.forEach((M,m)=>{ms[m]=acc;acc+=cap(sc,m)});
   const t0=ms[fromM],notes=[],marks=[];
   staffList(sc).forEach((_,g)=>{const hold={};sc.measures.forEach((M,m)=>{let t=ms[m];for(const e of M.st[g]){const len=evT(e);
@@ -405,10 +485,10 @@ function start(){const c=ctx();if(!c)return toast('This browser has no Web Audio
         if(h&&h.end===t){h.end=t+len;x=h}else{x={md,s:t,end:t+len};if(t>=t0)notes.push(x)}
         if(n.tie)hold[md]=x;else delete hold[md]}}
     t+=len}})});
-  const o=out(c),T=c.currentTime+.08;
+  const o=out(c),T=c.currentTime+.12;
   notes.slice(0,6000).forEach(x=>voice(c,o,x.md,T+(x.s-t0)*spt,(x.end-x.s)*spt));
   const total=(acc-t0)*spt,on=new Set();
-  play={c,o,raf:0};paint();
+  play={c,o,raf:0};paint();if(!notes.length){stop();return toast('There are no notes from this bar on.')}
   const tick=()=>{if(!play)return;const now=c.currentTime-T;
     for(const k of marks){const el=document.getElementById(k.id);if(!el)continue;const act=now>=k.a&&now<k.b;
       if(act&&!on.has(k.id)){on.add(k.id);el.classList.add('play');const r=el.getBoundingClientRect();if(r.bottom>innerHeight-20||r.top<90)el.scrollIntoView({block:'center',behavior:'smooth'})}
@@ -500,9 +580,9 @@ $('#tempo').onchange=e=>{sc.tempo=Math.max(20,Math.min(300,Math.round(+e.target.
 /* palette + keyboard */
 const A={play:togglePlay,rest:restIn,dot,chord:()=>{chordMode=!chordMode;paint()},sharp:()=>setAcc(1),flat:()=>setAcc(-1),natural:()=>setAcc(0),up:()=>semi(1),down:()=>semi(-1),
   octup:()=>octave(1),octdown:()=>octave(-1),tie,slur:()=>addSpan('slur'),gliss:()=>addSpan('gliss'),del,prev:()=>move(-1),next:()=>move(1),
-  addbar:()=>commit(()=>{const m=sel?sel.m:sc.measures.length-1;addBarAfter(m);sel={g:sel?sel.g:0,m:m+1,i:0,ni:null}}),delbar:delBar,time:timeDlg,key:keyDlg,undo:doUndo,redo:doRedo,
+  addbar:()=>commit(()=>{const m=sel?sel.m:sc.measures.length-1;addBarAfter(m);sel={g:sel?sel.g:0,m:m+1,i:0,ni:null}}),delbar:delBar,time:timeDlg,photo:()=>photoDlg(),key:keyDlg,undo:doUndo,redo:doRedo,
   zout:()=>{zoom=Math.max(16,scale()-4);try{localStorage.setItem(LZ,zoom)}catch(e){}render()},zin:()=>{zoom=Math.min(90,scale()+4);try{localStorage.setItem(LZ,zoom)}catch(e){}render()}};
-$('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)setDur(+b.dataset.d);else if(b.dataset.p)pitch(b.dataset.p,false);else if(A[b.dataset.a])A[b.dataset.a]()});
+$('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab)return setTab(b.dataset.tab);if(b.dataset.d)setDur(+b.dataset.d);else if(b.dataset.p)pitch(b.dataset.p,false);else if(A[b.dataset.a])A[b.dataset.a]()});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea,.modal,summary'))return;const k=e.key,mod=e.ctrlKey||e.metaKey;
   if(mod&&!e.altKey&&k.toLowerCase()==='z'){e.preventDefault();return e.shiftKey?doRedo():doUndo()}
   if(mod&&k.toLowerCase()==='y'){e.preventDefault();return doRedo()}
@@ -529,6 +609,65 @@ paper.addEventListener('pointerdown',e=>{if(!tk||e.button>0)return;const x=e.cli
   mark();status();if(sel.am==null){const se=selEv();audition(sel.ni!=null?{n:[se.n[sel.ni]]}:se)}});
 
 let rz;new ResizeObserver(()=>{if(Math.abs(paper.clientWidth-lastW)<8)return;clearTimeout(rz);rz=setTimeout(render,180)}).observe(paper);
+
+/* phone tabs */
+function setTab(t){$('#bar').dataset.tab=t;document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));try{localStorage.setItem('drawmusic.tab',t)}catch(e){}}
+try{const t=localStorage.getItem('drawmusic.tab');if(t)setTab(t)}catch(e){}
+
+/* photo → bars, read by Claude with the person's own API key */
+const LK='drawmusic.apikey',LMOD='drawmusic.model';
+async function shrink(file){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();
+  const k=Math.min(1,1568/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.88).split(',')[1]}
+  catch(e){throw new Error('That image could not be opened.')}finally{URL.revokeObjectURL(u)}}
+async function readPhoto(file,key,model){const data=await shrink(file);let r;
+  try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model,max_tokens:16000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:OMR_PROMPT}]}]})})}
+  catch(e){throw new Error('Could not reach Claude. Check the connection.')}
+  const j=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error((j&&j.error&&j.error.message)||`Claude answered with error ${r.status}.`);
+  const txt=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join(''),a=txt.indexOf('{'),z=txt.lastIndexOf('}');
+  if(a<0||z<a)throw new Error('No notation came back. Try a sharper, closer photo.');
+  let o;try{o=JSON.parse(txt.slice(a,z+1))}catch(e){throw new Error('The reply could not be read. Try again.')}
+  return photoToBars(o)}
+function previewBars(R){if(!tk)return '';const t=R.bars[0].time,ms=R.bars.map((b,k)=>({time:k===0||!sameTime(b.time,R.bars[k-1].time)?b.time:null,key:k?null:R.key,st:b.st}));
+  const tmp={v:1,title:'',tempo:sc.tempo,parts:[{name:'',staves:R.staves}],measures:ms,spans:R.spans,graphics:[]};
+  try{tk.setOptions({pageWidth:Math.round(400*100/28),pageHeight:60000,adjustPageHeight:true,scale:28,breaks:'auto',header:'none',footer:'none',pageMarginLeft:30,pageMarginRight:30,pageMarginTop:30,pageMarginBottom:30});
+    if(!tk.loadData(toMEI(tmp)))return '';return tk.renderToSVG(1)}catch(e){return ''}}
+function photoDlg(){const L=staffList(sc),m0=sel?sel.m:0;let key='',model='claude-opus-5-5';try{key=localStorage.getItem(LK)||'';model=localStorage.getItem(LMOD)||model}catch(e){}
+  const md=$('#modal'),f=$('#dlg');let file=null,R=null,busy=false;
+  f.innerHTML=`<h2>Add bars from a photo</h2>
+  <div class="row"><label class="btn pri pick">📷 Take photo<input type="file" accept="image/*" capture="environment" hidden data-img></label><label class="btn pick">Choose image<input type="file" accept="image/*" hidden data-img></label></div>
+  <img id="pImg" alt="The photo to read" hidden>
+  <div class="row"><label>Start at bar<input name="bar" type="number" inputmode="numeric" min="1" max="${sc.measures.length+1}" value="${m0+1}"></label>
+    <label>Top staff goes to<select name="staff">${L.map((x,i)=>`<option value="${i}"${sel&&sel.g===i?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>
+  <label>How<select name="mode"><option value="replace">Write over the bars from there</option><option value="insert">Insert as new bars before it</option><option value="append">Add at the end of the score</option></select></label>
+  <label class="chk"><input type="checkbox" name="sig" checked> Use the photo's time and key signatures</label>
+  <details${key?'':' open'}><summary>Claude API key and model</summary>
+    <label>API key, kept only in this browser<input name="key" type="password" autocomplete="off" value="${esc(key)}" placeholder="sk-ant-…"></label>
+    <label>Model<select name="model"><option value="claude-opus-5-5"${model==='claude-opus-5-5'?' selected':''}>Claude Opus 5.5 · most accurate</option><option value="claude-sonnet-5-5"${model==='claude-sonnet-5-5'?' selected':''}>Claude Sonnet 5.5 · faster</option></select></label>
+    <p class="note">Get a key at console.anthropic.com. Each photo is sent only to Anthropic's API and costs a few cents.</p></details>
+  <p class="note" id="pMsg" aria-live="polite"></p><div id="pOut"></div>
+  <div class="row end"><button type="button" class="btn" data-x="cancel">Cancel</button><button class="btn pri" id="pGo">Read notation</button></div>`;
+  md.hidden=false;
+  const msg=t=>{$('#pMsg').textContent=t};
+  f.querySelectorAll('[data-img]').forEach(inp=>inp.onchange=()=>{const x=inp.files[0];if(!x)return;file=x;R=null;$('#pOut').innerHTML='';$('#pGo').textContent='Read notation';
+    const im=$('#pImg');if(im.src)URL.revokeObjectURL(im.src);im.src=URL.createObjectURL(x);im.hidden=false;msg('');inp.value=''});
+  f.querySelector('[data-x=cancel]').onclick=()=>{md.hidden=true;render()};
+  f.onsubmit=async e=>{e.preventDefault();if(busy)return;const v=Object.fromEntries(new FormData(f));
+    if(R){md.hidden=true;let res;commit(()=>{res=insertPhoto(sc,R,(+v.bar||1)-1,+v.staff||0,v.mode,!!v.sig);sel={g:+v.staff||0,m:res.start,i:0,ni:null}});
+      toast(`Added ${res.count} bar${res.count>1?'s':''} from the photo${res.dropped?`; ${res.dropped>1?res.dropped+' staves':'1 staff'} did not fit below the chosen one`:''}.`);return}
+    if(!file)return msg('Take or choose a photo first.');
+    const k=(v.key||'').trim();if(!k){f.querySelector('details').open=true;return msg('Enter your Claude API key first.')}
+    try{localStorage.setItem(LK,k);localStorage.setItem(LMOD,v.model)}catch(err){}
+    busy=true;$('#pGo').textContent='Reading…';msg('Claude is reading the notation. This takes up to a minute.');
+    try{R=await readPhoto(file,k,v.model);
+      const t=R.bars[0].time,svg=previewBars(R);
+      msg(`Found ${R.bars.length} bar${R.bars.length>1?'s':''} on ${R.staves.length>1?R.staves.length+' staves':'1 staff'} · ${t.n}/${t.u} · ${KEYS[R.key+7]} major. Check them below, then insert.`);
+      $('#pOut').innerHTML=(svg?`<div class="pv">${svg}</div>`:'')+(R.notes.length?`<p class="note"><b>To check:</b></p><ul class="chk-list">${R.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');
+      $('#pGo').textContent=`Insert ${R.bars.length} bar${R.bars.length>1?'s':''}`}
+    catch(err){R=null;msg(err.message||'Reading failed.');$('#pGo').textContent='Try again'}
+    busy=false}}
 
 /* engraver: Verovio from a CDN, newest major first */
 const VRV=['https://cdn.jsdelivr.net/npm/verovio@5/dist/verovio-toolkit-wasm.js','https://cdn.jsdelivr.net/npm/verovio@4/dist/verovio-toolkit-wasm.js','https://www.verovio.org/javascript/latest/verovio-toolkit-wasm.js'];
