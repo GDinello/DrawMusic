@@ -80,6 +80,8 @@ h1 span{color:var(--acc)}
 .tempo{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:13px}
 .tempo input{width:58px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 8px;font-size:16px}
 .bar .acc{font-size:22px!important;line-height:1}
+#durs.rests .btn:not(.on){color:var(--acc)}
+#durs.rests svg{width:22px;height:26px}
 #bPlay.on{background:var(--play);border-color:var(--play);color:#fff}
 #status{flex-basis:100%;order:20;font:13px var(--f-m);color:var(--muted);margin:2px 2px 0;min-height:18px}
 #status b{color:var(--ink);font-weight:500}#status .warn{color:var(--sel)}
@@ -108,7 +110,7 @@ h1 span{color:var(--acc)}
   </div>
   <div class="grp" data-tab="write" id="durs"></div>
   <div class="grp" data-tab="write" id="pitches"></div>
-  <div class="grp" data-tab="write"><button class="btn" data-a="rest" title="Rest (0)">Rest</button><button class="btn" data-a="chord" title="When on, letters add notes to the chord (or hold Shift)">+Chd</button><button class="btn" data-a="tie" title="Tie to the next note (T)">Tie</button><button class="btn" data-a="slur" title="Slur to the next note, or over a Shift-selected range (S)">Slur</button><button class="btn" data-a="del" title="Delete: note becomes a rest (Del)" aria-label="Delete">⌫</button><button class="btn" data-a="prev" title="Previous (←)" aria-label="Previous">‹</button><button class="btn" data-a="next" title="Next (→)" aria-label="Next">›</button></div>
+  <div class="grp" data-tab="write"><button class="btn" data-a="rest" title="Rest mode: the duration buttons enter rests (or press 0)">Rest</button><button class="btn" data-a="chord" title="When on, letters add notes to the chord (or hold Shift)">+Chd</button><button class="btn" data-a="tie" title="Tie to the next note (T)">Tie</button><button class="btn" data-a="slur" title="Slur to the next note, or over a Shift-selected range (S)">Slur</button><button class="btn" data-a="del" title="Delete: note becomes a rest (Del)" aria-label="Delete">⌫</button><button class="btn" data-a="prev" title="Previous (←)" aria-label="Previous">‹</button><button class="btn" data-a="next" title="Next (→)" aria-label="Next">›</button></div>
   <div class="grp" data-tab="pitch"><button class="btn acc" data-a="sharp" title="Sharp" aria-label="Sharp">♯</button><button class="btn acc" data-a="flat" title="Flat" aria-label="Flat">♭</button><button class="btn acc" data-a="natural" title="Natural" aria-label="Natural">♮</button><button class="btn" data-a="up" title="Up a semitone (↑)" aria-label="Up a semitone">↑</button><button class="btn" data-a="down" title="Down a semitone (↓)" aria-label="Down a semitone">↓</button><button class="btn" data-a="octup" title="Up an octave (Ctrl/Alt ↑)">8va</button><button class="btn" data-a="octdown" title="Down an octave (Ctrl/Alt ↓)">8vb</button></div>
   <div class="grp" data-tab="pitch"><button class="btn" data-a="gliss" title="Glissando to the next note">Gliss</button><button class="btn ph" data-a="tie">Tie</button><button class="btn ph" data-a="slur">Slur</button><button class="btn ph" data-a="del" aria-label="Delete">⌫</button><button class="btn ph" data-a="prev" aria-label="Previous">‹</button><button class="btn ph" data-a="next" aria-label="Next">›</button></div>
   <div class="grp" data-tab="bars"><button class="btn" data-a="addbar" title="Insert a bar after this one">+Bar</button><button class="btn" data-a="delbar" title="Delete this bar">−Bar</button><button class="btn" data-a="time" title="Time signature from this bar">Time</button><button class="btn" data-a="key" title="Key signature from this bar">Key</button><button class="btn" data-a="zout" title="Smaller" aria-label="Smaller">−</button><button class="btn" data-a="zin" title="Larger" aria-label="Larger">+</button>
@@ -426,11 +428,19 @@ const DN={1:'Whole',2:'Half',4:'Quarter',8:'Eighth',16:'16th',32:'32nd',64:'64th
 function icon(d){const f=d>=4,st=d>=2,fl=d>=8?Math.log2(d)-2:0;let s=`<svg viewBox="0 0 20 24" aria-hidden="true"><ellipse cx="8" cy="18.5" rx="4.6" ry="3.3" transform="rotate(-22 8 18.5)" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="1.6"/>`;
   if(st)s+=`<path d="M12.3 17.6V2.5" stroke="currentColor" stroke-width="1.6" fill="none"/>`;
   for(let k=0;k<fl;k++)s+=`<path d="M12.3 ${2.5+k*3.6}c1 3 5 3.6 4.3 8" stroke="currentColor" stroke-width="1.6" fill="none"/>`;return s+'</svg>'}
-$('#durs').innerHTML=[1,2,4,8,16,32].map(d=>`<button class="btn" data-d="${d}" title="${DN[d]} (${[64,32,16,8,4,2,1].indexOf(d)+1})" aria-label="${DN[d]}">${icon(d)}</button>`).join('')+`<button class="btn" data-a="dot" title="Dot (.)" aria-label="Dot">•</button>`;
+function restIcon(d){const k='fill="currentColor"',st='stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"';let s='<svg viewBox="0 0 20 24" aria-hidden="true">';
+  if(d===1)s+=`<path d="M1.5 8h17" ${st}/><rect x="4" y="8" width="12" height="5.5" ${k}/>`;
+  else if(d===2)s+=`<path d="M1.5 15h17" ${st}/><rect x="4" y="9.5" width="12" height="5.5" ${k}/>`;
+  else if(d===4)s+=`<path d="M8 2.5l4.5 5.2-3.6 4 4.2 5.4c-2.6-1.3-5.2-.4-3.6 3.4-3-2.6-2.1-5.4.9-5.2L6.7 9.8l3.2-3.6z" ${k} stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>`;
+  else{const f=Math.log2(d)-2;s+=`<path d="M${14+f*.4} 3.5L${8.5-f*.6} 21" ${st}/>`;for(let j=0;j<f;j++){const y=4.5+j*5.2,x=14-j*1.6;s+=`<circle cx="${x-6.2}" cy="${y+.8}" r="2.1" ${k}/><path d="M${x-6.6} ${y+2.4}c2.2.8 4.6.3 ${6.4-.0}-${2.4}" ${st}/>`}}
+  return s+'</svg>'}
+let restMode=false;
+function drawDurs(){$('#durs').innerHTML=[1,2,4,8,16,32].map(d=>`<button class="btn" data-d="${d}" title="${DN[d]}${restMode?' rest':''} (${[64,32,16,8,4,2,1].indexOf(d)+1})" aria-label="${DN[d]}${restMode?' rest':''}">${restMode?restIcon(d):icon(d)}</button>`).join('')+`<button class="btn" data-a="dot" title="Dot (.)" aria-label="Dot">•</button>`}
+drawDurs();
 $('#pitches').innerHTML=[...STEPS].map(s=>`<button class="btn pitch" data-p="${s}" title="${s} (${s.toLowerCase()})">${s}</button>`).join('');
 let chordMode=false;
 function paint(){document.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',+b.dataset.d===cur.d));
-  $('[data-a=dot]').classList.toggle('on',!!cur.dots);$('[data-a=chord]').classList.toggle('on',chordMode);$('#bPlay').classList.toggle('on',!!play);$('#bPlay').textContent=play?'■ Stop':'▶ Play'}
+  $('[data-a=dot]').classList.toggle('on',!!cur.dots);$('[data-a=chord]').classList.toggle('on',chordMode);document.querySelectorAll('[data-a=rest]').forEach(b=>b.classList.toggle('on',restMode));$('#durs').classList.toggle('rests',restMode);$('#bPlay').classList.toggle('on',!!play);$('#bPlay').textContent=play?'■ Stop':'▶ Play'}
 
 /* engraving */
 function scale(){return zoom||(paper.clientWidth<600?30:42)}
@@ -461,9 +471,16 @@ function ctx(){if(!actx){const A=window.AudioContext||window.webkitAudioContext;
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
     actx=new A({latencyHint:'interactive'});
     try{const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}catch(e){}
-    try{const a=new Audio(SILENT);a.setAttribute('playsinline','');a.play().catch(()=>{})}catch(e){}}
+    }
+  holdMedia();
   if(actx.state!=='running')actx.resume().catch(()=>{});return actx}
-const SILENT=(()=>{const n=800,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+/* iPhone's silent switch mutes Web Audio but not media playback: while sound plays, keep a silent looping audio element running
+   so iOS treats the page as media. navigator.audioSession does the same on iOS 17 and later. */
+let media=null,mediaT=0;
+function holdMedia(ms=4000){try{if(!media){media=document.createElement('audio');media.src=SILENT;media.loop=true;media.setAttribute('playsinline','');media.setAttribute('x-webkit-airplay','deny');media.preload='auto';document.body.append(media)}
+  if(media.paused)media.play().catch(()=>{})}catch(e){}
+  clearTimeout(mediaT);if(ms)mediaT=setTimeout(()=>{if(!play&&media)media.pause()},ms)}
+const SILENT=(()=>{const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
   let s='';b.forEach(x=>s+=String.fromCharCode(x));return 'data:audio/wav;base64,'+btoa(s)})();
 function out(c){const m=c.createGain(),k=c.createDynamicsCompressor();m.gain.value=.6;m.connect(k).connect(c.destination);return m}
@@ -471,12 +488,12 @@ function voice(c,o,md,t,dur){const f=440*2**((md-69)/12),g=c.createGain(),a=c.cr
   a.type='triangle';a.frequency.value=f;b.type='sine';b.frequency.value=f*2;gb.gain.value=.25;a.connect(g);b.connect(gb).connect(g);g.connect(o);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.008);g.gain.setTargetAtTime(pk*.35,t+.012,.35);g.gain.setTargetAtTime(0,end,.05);
   a.start(t);b.start(t);a.stop(end+.35);b.stop(end+.35)}
-function audition(e){if(!e||e.r||play)return;const c=ctx();if(!c)return;const o=out(c);e.n.forEach(n=>voice(c,o,midiOf(n),c.currentTime+.01,.35));setTimeout(()=>o.disconnect(),1200)}
-function stop(){if(!play)return;if(!play.o){play=null;paint();return}try{play.o.gain.setTargetAtTime(0,play.c.currentTime,.02)}catch(e){}const o=play.o;setTimeout(()=>o.disconnect(),200);cancelAnimationFrame(play.raf);
+function audition(e){if(!e||e.r||play)return;const c=ctx();holdMedia();if(!c)return;const o=out(c);e.n.forEach(n=>voice(c,o,midiOf(n),c.currentTime+.01,.35));setTimeout(()=>o.disconnect(),1200)}
+function stop(){if(!play)return;holdMedia(1500);if(!play.o){play=null;paint();return}try{play.o.gain.setTargetAtTime(0,play.c.currentTime,.02)}catch(e){}const o=play.o;setTimeout(()=>o.disconnect(),200);cancelAnimationFrame(play.raf);
   paper.querySelectorAll('.play').forEach(e=>e.classList.remove('play'));play=null;paint()}
-async function start(){const c=ctx();if(!c)return toast('This browser has no Web Audio.');play={c,o:null,raf:0,pending:1};paint();
+async function start(){const c=ctx();holdMedia(0);if(!c)return toast('This browser has no Web Audio.');play={c,o:null,raf:0,pending:1};paint();
   if(c.state!=='running'){try{await Promise.race([c.resume(),new Promise(r=>setTimeout(r,800))])}catch(e){}}
-  if(!play||!play.pending)return;if(c.state!=='running'){play=null;paint();return toast('Sound is blocked. On iPhone, check the silent switch and the volume, then tap Play again.')}
+  if(!play||!play.pending)return;if(c.state!=='running'){play=null;paint();return toast('Sound is blocked by the browser. Turn the volume up and tap Play again.')}
   const fromM=sel?sel.m:0,spt=60/sc.tempo/480,ms=[];let acc=0;sc.measures.forEach((M,m)=>{ms[m]=acc;acc+=cap(sc,m)});
   const t0=ms[fromM],notes=[],marks=[];
   staffList(sc).forEach((_,g)=>{const hold={};sc.measures.forEach((M,m)=>{let t=ms[m];for(const e of M.st[g]){const len=evT(e);
@@ -504,13 +521,13 @@ function refMidi(g,m,i){const L=seq(sc,g);let k=L.findIndex(x=>x.m===m&&x.i===i)
 function nearestOct(s,a,ref){let b=4,bd=1e9;for(let o=0;o<=8;o++){const d=Math.abs(midiOf({s,o,a})-ref);if(d<bd){bd=d;b=o}}return b}
 function addBarAfter(m){sc.measures.splice(m+1,0,{time:null,key:null,st:[]});sc.measures[m+1].st=blankBar(sc,m+1)}
 function advance(g,m,k){if(k+1<sc.measures[m].st[g].length){sel={g,m,i:k+1,ni:null};return}if(m+1>=sc.measures.length)addBarAfter(m);sel={g,m:m+1,i:0,ni:null}}
-function pitch(s,add){needSel();const e=selEv();
+function pitch(s,add){if(restMode){restMode=false;drawDurs()}needSel();const e=selEv();
   if((add||chordMode)&&e&&!e.r){const a=keyAlt(keyAt(sc,sel.m),s),top=e.n[e.n.length-1];let o=top.o-1;while(midiOf({s,o,a})<=midiOf(top))o++;
     if(e.n.some(n=>n.s===s&&n.o===o))return;const nn={id:nid('n'),s,o,a};commit(()=>{e.n.push(nn);sortN(e);sel.ni=e.n.indexOf(nn)});audition({n:[nn]});return}
   const{g,m,i}=sel,a=keyAlt(keyAt(sc,m),s),ev={id:nid('e'),d:cur.d,dots:cur.dots,n:[{id:nid('n'),s,o:nearestOct(s,a,refMidi(g,m,i)),a}]};
   commit(()=>{advance(g,m,place(sc,m,g,i,ev))});audition(ev)}
 function restIn(){needSel();const{g,m,i}=sel;commit(()=>{advance(g,m,place(sc,m,g,i,rest(cur.d,cur.dots)))})}
-function setDur(d){cur={d,dots:0};const e=selEv();if(e&&sel.am==null)commit(()=>{sel.i=place(sc,sel.m,sel.g,sel.i,{...e,d,dots:0})});else paint()}
+function setDur(d,fromKey){if(restMode&&!fromKey){cur={d,dots:cur.dots};return restIn()}cur={d,dots:0};const e=selEv();if(e&&sel.am==null)commit(()=>{sel.i=place(sc,sel.m,sel.g,sel.i,{...e,d,dots:0})});else paint()}
 function dot(){const e=selEv();if(e&&sel.am==null){cur={d:e.d,dots:e.dots?0:1};commit(()=>{sel.i=place(sc,sel.m,sel.g,sel.i,{...e,dots:cur.dots})})}else{cur.dots=cur.dots?0:1;paint()}}
 function targets(){const e=selEv();if(!e)return[];if(sel.am!=null)return rangeEvs().flatMap(x=>x.e.r?[]:x.e.n);if(e.r)return[];return sel.ni!=null?[e.n[sel.ni]]:e.n}
 function editNotes(fn){const T=targets();if(!T.length)return toast('Select a note first.');const keep=sel.ni!=null?T[0]:null;
@@ -578,7 +595,7 @@ $('#title').onchange=e=>{sc.title=e.target.value;save()};$('#composer').onchange
 $('#tempo').onchange=e=>{sc.tempo=Math.max(20,Math.min(300,Math.round(+e.target.value)||90));e.target.value=sc.tempo;save()};
 
 /* palette + keyboard */
-const A={play:togglePlay,rest:restIn,dot,chord:()=>{chordMode=!chordMode;paint()},sharp:()=>setAcc(1),flat:()=>setAcc(-1),natural:()=>setAcc(0),up:()=>semi(1),down:()=>semi(-1),
+const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,chord:()=>{chordMode=!chordMode;paint()},sharp:()=>setAcc(1),flat:()=>setAcc(-1),natural:()=>setAcc(0),up:()=>semi(1),down:()=>semi(-1),
   octup:()=>octave(1),octdown:()=>octave(-1),tie,slur:()=>addSpan('slur'),gliss:()=>addSpan('gliss'),del,prev:()=>move(-1),next:()=>move(1),
   addbar:()=>commit(()=>{const m=sel?sel.m:sc.measures.length-1;addBarAfter(m);sel={g:sel?sel.g:0,m:m+1,i:0,ni:null}}),delbar:delBar,time:timeDlg,photo:()=>photoDlg(),key:keyDlg,undo:doUndo,redo:doRedo,
   zout:()=>{zoom=Math.max(16,scale()-4);try{localStorage.setItem(LZ,zoom)}catch(e){}render()},zin:()=>{zoom=Math.min(90,scale()+4);try{localStorage.setItem(LZ,zoom)}catch(e){}render()}};
@@ -589,7 +606,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textar
   if((mod||e.altKey)&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();return octave(k==='ArrowUp'?1:-1)}
   if(mod||e.altKey)return;
   if(/^[a-g]$/i.test(k)){e.preventDefault();return pitch(k.toUpperCase(),e.shiftKey)}
-  if(/^[1-7]$/.test(k)){e.preventDefault();return setDur([64,32,16,8,4,2,1][+k-1])}
+  if(/^[1-7]$/.test(k)){e.preventDefault();return setDur([64,32,16,8,4,2,1][+k-1],true)}
   const m={'0':restIn,'.':dot,' ':togglePlay,Delete:del,Backspace:del,t:tie,T:tie,s:A.slur,S:A.slur,ArrowUp:()=>semi(1),ArrowDown:()=>semi(-1),
     ArrowLeft:()=>move(-1,e.shiftKey),ArrowRight:()=>move(1,e.shiftKey),Escape:()=>{sel=null;mark();status()}}[k];
   if(m){e.preventDefault();m()}});
