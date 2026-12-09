@@ -1,51 +1,105 @@
 # DrawMusic
 
-A score editor in one web page, for sketching music the way you would in a notebook: write notes, hear them, and take them into MuseScore, Sibelius, Dorico or a DAW. Everything runs in your browser and nothing is uploaded.
+A score editor in one web page, in the spirit of Sibelius and MuseScore, with things they can't do: graphical notation you draw by hand, composition tools that generate and harmonize, and bars read from a photo. Everything runs in your browser and nothing is uploaded, except photos you choose to send to Claude.
 
 Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 
-## What it does now (v1)
+## Layout
 
-- **Write notes** with the keyboard or the palette (works on phones):
-  - `A`–`G` enters a note at the selection and moves on. The octave is chosen nearest to the previous note, and the key signature's sharps and flats are applied for you.
-  - `Shift` + letter, or **+Chord**, adds a note to the chord.
-  - `0` enters a rest, `1`–`7` sets the duration (64th … whole) and `.` toggles a dot.
-  - `↑` `↓` move a semitone; `Ctrl`/`Alt` + `↑` `↓` move an octave. The ♯ ♭ ♮ buttons set the accidental directly.
-  - `←` `→` move the selection. Add `Shift` to select a range.
-  - `T` adds a tie. `S` adds a slur to the next note or over the range. **Gliss** draws a wavy glissando.
-  - `Del` turns a note into a rest. On one note of a chord, it removes just that note.
-- **On a phone** the buttons sit in a dock at the bottom of the screen, under four tabs: Write, Pitch, Bars and Photo. Undo, redo and Play are always visible.
-- **Add bars from a photo:** take a picture of handwritten or printed notation, or pick one from the library. Choose the bar to start at, the staff for the top line, and whether to write over existing bars, insert new ones or add them at the end. Claude reads the image with your own API key (stored only in your browser). You then see the bars engraved, plus a list of readings to check, before you insert them.
-- **Microtones:** quarter tones with **+¼** and **−¼** (shown with Stein–Zimmermann accidentals), and fine tuning in cents with **¢** (shown above the note as, say, +14¢). They sound in playback and are written to MusicXML. MIDI export rounds them to the nearest semitone.
-- **Graphical notation:** turn on **✎ Pen** in the Draw tab and draw on the score. Each stroke is cleaned up into a straight line (snapped level or upright when it's close), connected lines (zigzags, angles), a smooth curve, a circle or ellipse, a box, triangle or polygon, or a closed curve. **Free** keeps your hand-drawn line instead (smoothed). Each drawing is pinned to the nearest note, so it follows when the layout reflows. Tap a drawing to select it, drag it to move it, drag its round handle to resize it, and use Thin, Thick, Dash and Fill (none, grey, black) or ⌫ to delete it. Drawings are kept in project files and in SVG and PDF exports.
-- **Tap or click the score** to select. Tap a chord notehead to select that note, and tap it again to select the whole chord.
-- **Bars, time and key:** you can insert or delete bars and change the time or key signature from any bar. Bars that grow or shrink are refilled with rests, and writing into the last bar adds a new one.
-- **Playback** starts from the selected bar, with a simple built-in synth, and highlights notes as they sound. You can set the tempo.
-- **Undo and redo** keep up to 200 steps. The score is also autosaved in the browser.
-- **Open:** MusicXML (`.musicxml`, `.xml`, compressed `.mxl`) or a DrawMusic project (`.json`). You can also drop a file onto the page.
-- **Export:** MusicXML, MIDI, MEI, SVG pages, or Print and PDF. A DrawMusic project (`.drawmusic.json`) keeps everything for later editing.
-- **New score presets:** piano, single treble or bass staff, voice and piano, flute–clarinet–cello, string quartet.
+- **On a computer**, a Sibelius-style ribbon at the top has five tabs: **Write · Pitch · Marks · Draw · Tools**. Undo, Redo and Play are always visible.
+- **On a phone held upright**, the same tabs sit in a dock at the bottom, with buttons in a fixed grid.
+- **On a phone held sideways**, the dock moves to the right-hand side so the score keeps the full height.
+- Safe areas (notch, home bar) are respected. Press `?` or the **?** button for help and shortcuts.
 
-### Limits of v1
+## Writing
 
-- One voice per staff. When opening MusicXML, extra voices are dropped and DrawMusic tells you.
-- No tuplets, grace notes, dynamics, articulations or text yet.
-- No ties across a barline when a note is too long for the bar: it is shortened to fit.
+- **Notes:** `A`–`G` or the letter buttons enter a note and move on, at the octave nearest the previous note and with the key's accidentals applied. Set durations with `1`–`7` or the note buttons, and use `.` for a dot.
+- **Rests:** `0` enters one. **Rest** mode turns the duration buttons into rest symbols.
+- **Chords:** `Shift`+letter or **+Chd** adds a note to the chord.
+- **Selecting:** tap a note, or a single note of a chord. Shift-tap or `Shift`+`←` `→` selects a passage.
+- **Linking notes:** tie (`T`), slur (`S`), and glissando (wavy).
+- **Bars:** add or delete bars, and change the time or key signature from any bar.
 
-## Roadmap
+## Pitch
 
-1. **More graphics:** text and images, blank time-space systems, drawings that stretch with the bars they span, and drawings that send playback or OSC data.
-2. More notation: voices, tuplets, dynamics and text, articulations, and clef changes.
+- **Semitones and octaves:** `↑` `↓` move a semitone, `Ctrl`/`Alt` + `↑` `↓` an octave. The ♯ ♭ ♮ buttons set the accidental directly, and **♯⇄♭** (`J`) respells a note enharmonically.
+- **Microtones:** **+¼** and **−¼** (`=` and `-`) add quarter-tone accidentals. **¢** sets a cents offset, shown above the note.
+- Microtones play back and are kept in MusicXML.
+
+## Marks
+
+- **Articulations:** staccato, accent, tenuto, marcato and fermata.
+- **Dynamics:** ppp to fff, sfz and fp.
+- **Hairpins:** crescendo and diminuendo, over a selected passage or to the next note.
+- **Expression text:** italic, plain or bold, above or below the staff, with presets (dolce, pizz., sul pont., con sord., flz. …).
+- All of these are engraved, affect playback, and are exported to MusicXML. Importing reads them back.
+
+## Draw: graphical notation
+
+- **Before drawing:** pick a stroke size (fine to heavy), a colour, dashed or solid, and a fill. Then turn on **✎ Pen** (`P`) and draw on the score.
+- **Cleanup:** each stroke becomes a clean shape:
+  - a straight line, made level or upright when it's close
+  - connected lines, such as zigzags and angles
+  - a smooth curve
+  - a circle or ellipse
+  - a box, triangle or other shape
+  - a closed curve
+- **Exact/Free** switches between the cleaned-up shape and your own hand-drawn line.
+- **Pinning:** each drawing is pinned to the nearest note, so it moves with the music when the layout reflows.
+- **Editing:** tap a drawing to select it.
+  - Drag it to move it.
+  - Drag the **8 handles** to resize. Hold Shift to keep the proportions.
+  - Drag the **point handles** to move single corners or points.
+  - Arrow keys nudge it by ¼ staff space (Shift for a whole staff space).
+  - Moves and sizes snap to ¼ staff space. Hold Alt, or switch off **Snap**, for free movement.
+- **Size…** sets an exact width, height, stroke and offset in staff spaces. The status line shows the current size.
+- **♪ Notes from drawing** turns the drawing's outline into a melody, quantized to a scale you choose: higher on the staff means higher in pitch.
+- Drawings are kept in project files and in SVG and PDF exports.
+
+## Tools
+
+- **Instruments:** 45 instruments in woodwinds, brass, percussion, keyboards (with harp and guitar), voices and strings, each with its clef, transposition and range.
+  - Add, remove, rename and reorder instruments, or sort them into score order.
+  - New-score presets range from solo piano to a symphony orchestra, including string quartet, Pierrot ensemble, wind and brass quintets, choirs and a jazz combo.
+  - Instrument families get brackets, and parts get short names on later systems.
+- **Concert / Transposed:** switches between showing everything as it sounds and showing transposing instruments as their players read them, with their own key signatures. Notes outside an instrument's range are shown in red.
+- **Transpose:** a selection, the selected bars, a staff or the whole score.
+  - Move by an interval (including a quarter tone), to a key, or by steps of the scale.
+  - Key signatures follow, and spelling stays clear of keys beyond seven sharps or flats.
+- **Harmonize** a selected melody:
+  - classical functional triads, with cadences
+  - jazz seventh chords
+  - quartal (stacked fourths)
+  - planing (parallel chords in the scale)
+  - clusters
+  - **spectral:** each melody note is treated as the 5th harmonic, with harmonics 2–4 and the fundamental written in quarter tones and cents
+  - **negative harmony:** a counter-line mirrored around the tonic–dominant axis
+  - Chords go under the melody or onto another staff, and the bass line onto a third. Chords can change on every note, every beat or once a bar.
+- **Generate:**
+  - **phrases:** 18 scales and modes, including twelve-tone rows and a quarter-tone scale; arch, rising, falling, wave or valley shapes; calm, flowing or busy rhythm; low, middle or high register
+  - **forms:** AB, ABA, AABA, rondo, theme and variations, canon, and melody over an ostinato; sections are labelled
+  - **tones:** drones, clusters, harmonic spectra and pulses
+  - Ranges follow the instrument. **↻ Again** makes a new version of the last generated material.
+- **Transform** a passage: retrograde, inversion (diatonic or exact), retrograde inversion, augmentation, diminution, sequence, or a canon on another staff with a delay and interval.
+- **📷 Photo:** add bars from a photo of handwritten or printed notation. Claude reads the image with your own API key, which is stored only in your browser.
+
+## Playback
+
+- Each instrument family has its own sound: strings, flutes and clarinets, reeds, brass, voices, organ, plucked, mallets, piano and synth.
+- Dynamics, hairpins, accents, staccato and fermatas shape the performance.
+- On iPhone it plays even with the silent switch on.
+
+## Files
+
+- **Open:** MusicXML (`.musicxml`, `.xml`, `.mxl`) and DrawMusic projects (`.drawmusic.json`). You can also drop a file onto the page.
+- **Export:** MusicXML, with written pitch and transposition for transposing instruments, plus dynamics, articulations, hairpins and text. Also MIDI, MEI, SVG pages and Print or PDF.
+
+## Limits
+
+- One voice per staff. No tuplets, grace notes, lyrics, repeats or clef changes yet.
+- Drawings are kept in project files, SVG and PDF, but not in MusicXML, which has no way to store them.
+- MIDI export rounds microtones to the nearest semitone.
 
 ## Run it
 
-Open `index.html` in a browser, or publish the repo with GitHub Pages (Settings → Pages → deploy from the `main` branch, root folder).
-
-## Project file format
-
-`*.drawmusic.json` contains:
-
-- `parts`, each with its `staves` and their clefs
-- `measures`, each with an optional `time` and `key` change and, for every staff, a list of events: notes, chords and rests, with durations, pitches, accidentals and ties
-- `spans` for slurs and glissandi
-- `graphics`: the drawings, each with its shape, points in staff spaces, style, and the note it is pinned to
+Open `index.html`, or publish the repository with GitHub Pages (Settings → Pages → deploy from the `main` branch, root folder).
