@@ -19,11 +19,14 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Selecting:** tap a note, or a single note of a chord. Shift-tap or `Shift`+`←` `→` selects a passage.
 - **Linking notes:** tie (`T`), slur (`S`), and glissando (wavy).
 - **Bars:** add or delete bars, and change the time or key signature from any bar.
-- **Voices:** **Voice 1/2** (`Alt`+`1` / `Alt`+`2`) writes a second line on the same staff: voice 1 stems up, voice 2 stems down. Accidentals carry across both voices in a bar. The cursor stays at the same beat when you switch.
-- **Tuplets:** **³ Triplet** (`Alt`+`3`) makes a triplet of the current note value at the cursor. **Tuplet…** makes any ratio: 2, 3, 4, 5, 6, 7 or 9 notes in the time of 2, 3, 4, 6 or 8. Write into the tuplet as usual. **Tuplet…** on a tuplet note removes it.
+- **Voices:** up to four per staff. **Voice** steps through them, or use `Alt`+`1`, `Alt`+`2`, `Alt`+`Shift`+`3` and `Alt`+`4`. Voices 1 and 3 have stems up, voices 2 and 4 stems down. Accidentals carry across all voices in a bar. The cursor stays at the same beat when you switch.
+- **Grace notes:** **Grace** (`/`) adds a grace note before the selected note. Type a letter or use ↑ ↓ to set its pitch, and press Grace on it again to switch between acciaccatura (slashed) and appoggiatura. ⌫ removes it. Grace notes sound just before the beat.
+- **Tuplets:** **3:2** (`Alt`+`3`) makes a triplet of the current note value at the cursor. **n:m** makes any ratio: 2, 3, 4, 5, 6, 7 or 9 notes in the time of 2, 3, 4, 6 or 8. Write into the tuplet as usual. **n:m** on a tuplet note removes it.
 - **Beams** are added automatically by beat: quarter notes in simple time, dotted quarters in 6/8, 9/8 and 12/8. Tuplets are beamed on their own.
 - **Lyrics:** **Lyrics…** (`L`) has two verses. Type or paste the words from the selected note on; hyphens split syllables (hap-py), and `_` leaves a note without a syllable. Rests and tied notes are skipped. Lyrics are engraved with hyphens and saved in MusicXML.
-- **Repeats:** **Tools → Repeats…** adds repeat signs, 1st, 2nd and 3rd endings, and double or final bar lines to the selected bars. Playback follows them.
+- **Repeats:** **Tools → Repeats…** adds repeat signs, 1st, 2nd and 3rd endings, and double or final bar lines to the selected bars.
+- **Jumps:** **Tools → Jumps…** adds segno, coda, To Coda and Fine, and D.C. or D.S. (plain, al Fine or al Coda). Playback follows repeats and jumps. After a D.C. or D.S. the repeats are not taken again, playback stops at Fine, or goes from To Coda to the coda.
+- **Clefs:** **Tools → Clef…** changes a staff's clef from any bar (treble, bass, alto, tenor, treble 8vb). Notes keep their pitch.
 
 ## Pitch
 
@@ -98,12 +101,13 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 ## Files
 
 - **Open:** MusicXML (`.musicxml`, `.xml`, `.mxl`) and DrawMusic projects (`.drawmusic.json`). You can also drop a file onto the page.
-- **Export:** MusicXML, with written pitch and transposition for transposing instruments, two voices, tuplets, beams, lyrics, repeats and endings, dynamics, articulations, hairpins and text. Also MIDI, MEI, SVG pages and Print or PDF.
-- MusicXML import reads all of these back. A staff with more than two voices keeps the first two.
+- **Export:** MusicXML, with written pitch and transposition for transposing instruments, up to four voices, grace notes, tuplets, beams, lyrics, clef changes, repeats, endings, segno, coda and D.C./D.S., dynamics, articulations, hairpins and text. Also MIDI, MEI, SVG pages and Print or PDF.
+- MusicXML import reads all of these back.
 
 ## Limits
 
-- Two voices per staff at most. No grace notes, clef changes, D.C./D.S./coda jumps (they can be written as text, but playback ignores them), nested tuplets, or tuplets that cross a bar line.
+- Four voices per staff at most. Tuplets can't be nested or cross a bar line, which standard notation avoids anyway. A clef change takes effect at the start of a bar.
+- Segno and coda signs are drawn by DrawMusic itself, so they appear in SVG and PDF exports and are saved in MusicXML.
 - Drawings are kept in project files, SVG and PDF, but not in MusicXML, which has no way to store them.
 - MIDI export rounds microtones to the nearest semitone.
 
