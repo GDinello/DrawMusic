@@ -16,6 +16,8 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
   - `Del` turns a note into a rest. On one note of a chord, it removes just that note.
 - **On a phone** the buttons sit in a dock at the bottom of the screen, under four tabs: Write, Pitch, Bars and Photo. Undo, redo and Play are always visible.
 - **Add bars from a photo:** take a picture of handwritten or printed notation, or pick one from the library. Choose the bar to start at, the staff for the top line, and whether to write over existing bars, insert new ones or add them at the end. Claude reads the image with your own API key (stored only in your browser). You then see the bars engraved, plus a list of readings to check, before you insert them.
+- **Microtones:** quarter tones with **+¼** and **−¼** (shown with Stein–Zimmermann accidentals), and fine tuning in cents with **¢** (shown above the note as, say, +14¢). They sound in playback and are written to MusicXML. MIDI export rounds them to the nearest semitone.
+- **Graphical notation:** turn on **✎ Pen** in the Draw tab and draw on the score. Each stroke is cleaned up into a straight line (snapped level or upright when it's close), connected lines (zigzags, angles), a smooth curve, a circle or ellipse, a box, triangle or polygon, or a closed curve. **Free** keeps your hand-drawn line instead (smoothed). Each drawing is pinned to the nearest note, so it follows when the layout reflows. Tap a drawing to select it, drag it to move it, drag its round handle to resize it, and use Thin, Thick, Dash and Fill (none, grey, black) or ⌫ to delete it. Drawings are kept in project files and in SVG and PDF exports.
 - **Tap or click the score** to select. Tap a chord notehead to select that note, and tap it again to select the whole chord.
 - **Bars, time and key:** you can insert or delete bars and change the time or key signature from any bar. Bars that grow or shrink are refilled with rests, and writing into the last bar adds a new one.
 - **Playback** starts from the selected bar, with a simple built-in synth, and highlights notes as they sound. You can set the tempo.
@@ -32,7 +34,7 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 
 ## Roadmap
 
-1. **Graphics layer:** draw freehand, place shapes, lines, text and images, or draw on blank time-space systems. Each drawing is pinned to a bar or time position so it moves with the layout and can carry playback or OSC data. Graphics are saved in the project file (`graphics` is already reserved) and kept in SVG and PDF exports.
+1. **More graphics:** text and images, blank time-space systems, drawings that stretch with the bars they span, and drawings that send playback or OSC data.
 2. More notation: voices, tuplets, dynamics and text, articulations, and clef changes.
 
 ## Run it
@@ -46,4 +48,4 @@ Open `index.html` in a browser, or publish the repo with GitHub Pages (Settings 
 - `parts`, each with its `staves` and their clefs
 - `measures`, each with an optional `time` and `key` change and, for every staff, a list of events: notes, chords and rests, with durations, pitches, accidentals and ties
 - `spans` for slurs and glissandi
-- `graphics`, reserved for the drawing layer
+- `graphics`: the drawings, each with its shape, points in staff spaces, style, and the note it is pinned to
