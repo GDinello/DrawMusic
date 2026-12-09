@@ -19,6 +19,11 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Selecting:** tap a note, or a single note of a chord. Shift-tap or `Shift`+`←` `→` selects a passage.
 - **Linking notes:** tie (`T`), slur (`S`), and glissando (wavy).
 - **Bars:** add or delete bars, and change the time or key signature from any bar.
+- **Voices:** **Voice 1/2** (`Alt`+`1` / `Alt`+`2`) writes a second line on the same staff: voice 1 stems up, voice 2 stems down. Accidentals carry across both voices in a bar. The cursor stays at the same beat when you switch.
+- **Tuplets:** **³ Triplet** (`Alt`+`3`) makes a triplet of the current note value at the cursor. **Tuplet…** makes any ratio: 2, 3, 4, 5, 6, 7 or 9 notes in the time of 2, 3, 4, 6 or 8. Write into the tuplet as usual. **Tuplet…** on a tuplet note removes it.
+- **Beams** are added automatically by beat: quarter notes in simple time, dotted quarters in 6/8, 9/8 and 12/8. Tuplets are beamed on their own.
+- **Lyrics:** **Lyrics…** (`L`) has two verses. Type or paste the words from the selected note on; hyphens split syllables (hap-py), and `_` leaves a note without a syllable. Rests and tied notes are skipped. Lyrics are engraved with hyphens and saved in MusicXML.
+- **Repeats:** **Tools → Repeats…** adds repeat signs, 1st, 2nd and 3rd endings, and double or final bar lines to the selected bars. Playback follows them.
 
 ## Pitch
 
@@ -85,6 +90,7 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 
 ## Playback
 
+- Repeats and 1st/2nd endings are played in order, and both voices and tuplets play at their exact timing.
 - Each instrument family has its own sound: strings, flutes and clarinets, reeds, brass, voices, organ, plucked, mallets, piano and synth.
 - Dynamics, hairpins, accents, staccato and fermatas shape the performance.
 - On iPhone it plays even with the silent switch on.
@@ -92,11 +98,12 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 ## Files
 
 - **Open:** MusicXML (`.musicxml`, `.xml`, `.mxl`) and DrawMusic projects (`.drawmusic.json`). You can also drop a file onto the page.
-- **Export:** MusicXML, with written pitch and transposition for transposing instruments, plus dynamics, articulations, hairpins and text. Also MIDI, MEI, SVG pages and Print or PDF.
+- **Export:** MusicXML, with written pitch and transposition for transposing instruments, two voices, tuplets, beams, lyrics, repeats and endings, dynamics, articulations, hairpins and text. Also MIDI, MEI, SVG pages and Print or PDF.
+- MusicXML import reads all of these back. A staff with more than two voices keeps the first two.
 
 ## Limits
 
-- One voice per staff. No tuplets, grace notes, lyrics, repeats or clef changes yet.
+- Two voices per staff at most. No grace notes, clef changes, D.C./D.S./coda jumps (they can be written as text, but playback ignores them), nested tuplets, or tuplets that cross a bar line.
 - Drawings are kept in project files, SVG and PDF, but not in MusicXML, which has no way to store them.
 - MIDI export rounds microtones to the nearest semitone.
 
