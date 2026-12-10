@@ -69,6 +69,8 @@ h1 span{color:var(--acc)}
         <button data-x="copy">Copy MusicXML<small>To paste somewhere else</small></button>
         <button data-x="midi">MIDI<small>For a DAW</small></button>
         <button data-x="wav">Audio (WAV)<small>The playback as a sound file</small></button>
+        <button data-x="stems">Stems and click<small>One WAV per instrument, for a DAW or rehearsal</small></button>
+        <button data-x="share">Share as a link<small>Opens the score in any browser</small></button>
         <button data-x="mei">MEI</button>
         <button data-x="svg">SVG pages<small>Includes drawings</small></button>
         <button data-x="print">Print or PDF<small>Includes drawings</small></button>
@@ -157,6 +159,7 @@ h1 span{color:var(--acc)}
 }
 
 #paper{touch-action:pan-x pan-y}
+.stl{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px 10px;margin:6px 0}
 .offl{list-style:none;padding:0;margin:6px 0 10px;display:grid;gap:6px}.offl li b{display:inline-block;width:1.4em}.offl li.yes b{color:#1a9b5f}.offl li.no{color:var(--mute,#667)}
 @media (orientation:landscape) and (max-height:540px){.bar .grp .btn{min-height:var(--lbh,33px);font-size:min(13px,calc(12px + (var(--lbh,33px) - 33px)/6))}}
 .btn .ls{display:none}
@@ -1173,9 +1176,10 @@ async function renderAudio(specs,total,onStatus,forceSynth,tail=2.6){const OC=wi
     const o=busOf(x.pi);if(x.click){const k=c.createOscillator(),g=c.createGain();k.frequency.value=x.acc?1900:1250;k.connect(g).connect(dry);g.gain.setValueAtTime(0,x.t);g.gain.linearRampToValueAtTime(x.acc?.5:.32,x.t+.002);g.gain.setTargetAtTime(0,x.t+.004,.018);k.start(x.t);k.stop(x.t+.12);continue}
     if(real&&x.buf)sampleVoice(c,o,x);else voice(c,o,x.md,x.t,x.dur,x.sn,x.vel,x.glide)}catch(e){console.error(e)}}
   return await new Promise((res,rej)=>{c.oncomplete=e=>res(e.renderedBuffer);const pr=c.startRendering();if(pr&&pr.then)pr.then(res,rej)})}
-function toWav(buf){const ch=buf.numberOfChannels,n=buf.length,sr=buf.sampleRate,data=new DataView(new ArrayBuffer(44+n*ch*2)),w=(o,t)=>[...t].forEach((x,i)=>data.setUint8(o+i,x.charCodeAt(0)));
+function wavGain(buf){const ch=buf.numberOfChannels,n=buf.length;let peak=0;for(let k=0;k<ch;k++){const d=buf.getChannelData(k);for(let i=0;i<n;i+=7)peak=Math.max(peak,Math.abs(d[i]))}return peak>0?Math.min(1.7,.89/peak):1}
+function toWav(buf,fixed){const ch=buf.numberOfChannels,n=buf.length,sr=buf.sampleRate,data=new DataView(new ArrayBuffer(44+n*ch*2)),w=(o,t)=>[...t].forEach((x,i)=>data.setUint8(o+i,x.charCodeAt(0)));
   w(0,'RIFF');data.setUint32(4,36+n*ch*2,true);w(8,'WAVEfmt ');data.setUint32(16,16,true);data.setUint16(20,1,true);data.setUint16(22,ch,true);data.setUint32(24,sr,true);data.setUint32(28,sr*ch*2,true);data.setUint16(32,ch*2,true);data.setUint16(34,16,true);w(36,'data');data.setUint32(40,n*ch*2,true);
-  const C=[...Array(ch)].map((_,k)=>buf.getChannelData(k));let peak=0;for(const d of C)for(let i=0;i<n;i+=7)peak=Math.max(peak,Math.abs(d[i]));const gain=(peak>0?Math.min(1.7,.89/peak):1)*Math.max(.05,Math.min(1.2,prefs.vol??.9))/.9;
+  const C=[...Array(ch)].map((_,k)=>buf.getChannelData(k));const gain=(fixed!=null?fixed:wavGain(buf))*Math.max(.05,Math.min(1.2,prefs.vol??.9))/.9;
   let o=44;for(let i=0;i<n;i++)for(let k=0;k<ch;k++){const v=Math.max(-1,Math.min(1,C[k][i]*gain));data.setInt16(o,v<0?v*32768:v*32767,true);o+=2}return new Blob([data.buffer],{type:'audio/wav'})}
 function loopBuf(buf,secs){const sr=buf.sampleRate,L=Math.max(1,Math.round(secs*sr)),ch=buf.numberOfChannels,n=Math.max(1,Math.min(Math.floor(90/Math.max(secs,.05)),Math.ceil(45/Math.max(secs,.05)))),out=[];
   for(let k=0;k<ch;k++){const src=buf.getChannelData(k),o=new Float32Array(L*n),body=src.subarray(0,Math.min(L,src.length)),tail=src.subarray(Math.min(L,src.length));
@@ -1630,7 +1634,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10zf';
+const APPV='2026.12.10zg';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -1865,7 +1869,7 @@ const CMDS=()=>[
   ['Instruments…','instr',''],['Transpose…','transpose',''],['Harmonize…','harm',''],['Generate…','gen',''],['Transform…','xform',''],['Generate again','again',''],['Concert / transposed pitch','concert',''],['Add bars from a photo…','photo',''],
   ['Add a bar','addbar',''],['Delete the bar','delbar',''],['Time signature…','time',''],['Key signature…','key',''],['Clef…','clef',''],['Repeats and endings…','repeats',''],['Jumps (D.C., D.S., coda)…','jumps',''],
   ['View options…','view',''],['Focus on this instrument (zoomed)','focus','Z'],['Focus on instruments…','focuspick',''],['Go to bar…','goto','Ctrl+G'],['Fit to width','zfit',''],['Panorama / page view','pano',''],['On-screen piano on/off','piano',''],['MIDI keyboard on/off','midi',''],['Zoom in','zin',''],['Zoom out','zout',''],
-  ['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
+  ['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export stems and click track','x:stems',''],['Share as a link','x:share',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
 function runCmd(k){if(k.startsWith('dyn:'))return addDyn(k.slice(4));if(k.startsWith('x:'))return actions[k.slice(2)]();if(A[k])return A[k]()}
 function cmdDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;let hi=0,list=CMDS();
   f.innerHTML=`<input class="cmdq" type="search" placeholder="Type a command: paste, crescendo, transpose…" aria-label="Search commands" autocomplete="off"><ul class="cmdl" role="listbox"></ul>`;
@@ -2286,6 +2290,41 @@ async function exportWav(){const sv=sel,ci=prefs.countin,cl=prefs.click;let B;se
   if(!B)return toast('There are no notes to export.');toast('Rendering the audio…');
   try{const buf=await renderAudio(B.specs,B.total,msg=>toast(msg),false,2.6);download(fname()+'.wav',toWav(buf));toast('Audio exported'+(B.P.total>600?' (the first 10 minutes).':'.'))}catch(e){console.error(e);toast('The audio export failed.')}}
 
+/* ---------- stems: one WAV per instrument (same length, same gain), plus click and mix ---------- */
+function stemsDlg(){const P=sc.parts;
+  dialog(`<h2>Stems and click track</h2><p class="note">One WAV per instrument, all the same length and starting together, so they line up in a DAW. They keep the balance of the mix.</p>
+    <div class="stl">${P.map((p,k)=>`<label class="chk"><input type="checkbox" name="p${k}"${p.mute?'':' checked'}> ${esc(p.name||partInst(p)?.name||'Staff '+(k+1))}</label>`).join('')}</div>
+    <label class="chk"><input type="checkbox" name="click" checked> Click track (a beat on each beat, accent on the downbeat)</label>
+    <label class="chk"><input type="checkbox" name="mix"> The full mix too</label>
+    <p class="note">They arrive in one .zip. Each minute of a stereo WAV is about 10 MB.</p>`,
+    v=>exportStems(P.map((_,k)=>k).filter(k=>v['p'+k]),!!v.click,!!v.mix))}
+async function exportStems(pis,click,mix){if(!pis.length&&!click)return toast('Choose at least one instrument or the click.');
+  const sv=sel,ci=prefs.countin,cl=prefs.click,ms=sc.parts.map(p=>[p.mute,p.solo]);let B;sel=null;prefs.countin=0;prefs.click=true;sc.parts.forEach(p=>{p.mute=false;p.solo=false});
+  try{B=buildPlayback(null,false)}finally{sel=sv;prefs.countin=ci;prefs.click=cl;sc.parts.forEach((p,k)=>{p.mute=ms[k][0];p.solo=ms[k][1]})}
+  if(!B)return toast('There are no notes to export.');
+  try{const notes=B.specs.filter(x=>!x.click),R=sp=>renderAudio(sp,B.total,null,false,2.6),bin=async b=>new Uint8Array(await b.arrayBuffer()),files=[],safe=t=>String(t).replace(/[\\/:*?"<>|]+/g,' ').trim()||'Staff';
+    toast('Rendering the mix…');const mb=await R(notes),G=wavGain(mb);if(mix)files.push({name:'00 Mix.wav',data:await bin(toWav(mb,G))});
+    let n=1;for(const pi of pis){const p=sc.parts[pi];toast(`Rendering ${p.name||'staff'} (${n} of ${pis.length})…`);const sp=notes.filter(x=>x.pi===pi);
+      files.push({name:`${String(n).padStart(2,'0')} ${safe(p.name||partInst(p)?.name)}.wav`,data:await bin(toWav(await R(sp),G))});n++}
+    if(click){toast('Rendering the click…');files.push({name:`${String(n).padStart(2,'0')} Click.wav`,data:await bin(toWav(await R(B.specs.filter(x=>x.click)),1))})}
+    download(fname()+' stems.zip',makeZip(files));toast(`${files.length} stem${files.length>1?'s':''} saved in a .zip`+(B.P.total>600?' (the first 10 minutes).':'.'))}
+  catch(e){console.error(e);toast('The stems could not be rendered.')}}
+/* ---------- share as a link: the whole score, compressed, in the address after # (never sent to a server) ---------- */
+const b64u={enc:u8=>{let s_='';for(let i=0;i<u8.length;i+=8192)s_+=String.fromCharCode(...u8.subarray(i,i+8192));return btoa(s_).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t+'==='.slice((t.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))}};
+async function zipText(t,unzip){const S=unzip?DecompressionStream:CompressionStream,st=new Blob([t]).stream().pipeThrough(new S('deflate-raw'));return new Uint8Array(await new Response(st).arrayBuffer())}
+async function shareLink(){if(!window.CompressionStream)return toast('This browser can’t make share links; send the project file instead (Save).');
+  const x=JSON.parse(JSON.stringify(sc));let dropped=0;(x.media||[]).forEach(m=>{if(m.img&&m.img.length>4000){delete m.img;dropped++}});
+  const data=b64u.enc(await zipText(JSON.stringify(x))),url=location.origin+location.pathname+'#s='+data,kb=Math.round(url.length/1024);
+  const note=(dropped?' Waveform pictures are left out of links.':'')+(url.length>60000?' This link is long: some messaging apps may cut it, so for this score the project file (Save) is safer.':'');
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:sc.title||'DrawMusic score',url});toast('Shared.'+note);return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);toast(`Link copied (${kb} KB). Whoever opens it gets their own copy of the score.`+note)}
+  catch(e){dialog(`<h2>Share as a link</h2><p class="note">Copy this link. Whoever opens it gets their own copy of the score.${note}</p><textarea readonly rows="4" style="width:100%">${esc(url)}</textarea>`,()=>{})}}
+async function openShared(){const h=location.hash;if(!h.startsWith('#s='))return false;history.replaceState(null,'',location.pathname+location.search);
+  let x;try{x=JSON.parse(new TextDecoder().decode(await zipText(b64u.dec(h.slice(3)),true)));if(!x.measures||!x.parts)throw 0}catch(e){toast('That link doesn’t contain a readable score (it may have been cut off).');return true}
+  dialog(`<h2>Open a shared score</h2><p><b>${esc(x.title||'Untitled')}</b>${x.composer?' · '+esc(x.composer):''}</p><p class="note">It opens as a new score in your library; the score you were working on stays saved there.</p>`,
+    ()=>{try{libStore()}catch(e){}stop();undo=[];redo=[];sc=migrate(x);curId=null;try{localStorage.removeItem('drawmusic.cur')}catch(e){}focus=null;sel={g:0,m:0,i:0,ni:null};save();render();toast(`Opened “${sc.title||'Untitled'}”.`)});return true}
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#s='))openShared()});
 /* ---------- playback line, single-part printing, what's new ---------- */
 function pline(id){const ln=$('#pline');if(!id){ln.hidden=true;return}const el=document.getElementById(id);if(!el){ln.hidden=true;return}
   const sys=el.closest('g.system')||el.closest('g.staff'),r=el.getBoundingClientRect(),sr=$('#sheet').getBoundingClientRect();let top=r.top-12,bot=r.bottom+12;
@@ -2308,6 +2347,8 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Share as a link</b> (Export): the whole score travels inside the link, so anyone can open it in a browser; it opens as a new score in their library.</li>
+  <li><b>Stems and click</b> (Export): one WAV per instrument plus a click track (and the mix if you like), all the same length, in a .zip for a DAW or rehearsal.</li>
   <li><b>Offline</b> (⋯ → Offline…): see what is kept on this device and download the sounds for this score, or all of them, in one go. App updates no longer throw away the engraver and sounds you already downloaded.</li>
   <li><b>Landscape</b>: the buttons grow to fill the height of the tools panel.</li>
   <li><b>Tap an instrument’s name</b> at the left of the score to focus on it; tap it again for the whole score.</li>
@@ -2382,7 +2423,7 @@ const actions={
   midi:()=>{if(!tk)return toast('The engraver is still loading.');try{tk.loadData(toMEI(sc));setTimeout(render,50);const b=atob(tk.renderToMIDI());download(fname()+'.mid',new Blob([Uint8Array.from(b,c=>c.charCodeAt(0))],{type:'audio/midi'}))}catch(e){toast('MIDI export failed.')}},
   mei:()=>download(fname()+'.mei',toMEI(sc),'application/mei+xml'),
   svg:()=>{const p=[...paper.querySelectorAll('.page svg')];if(!p.length)return toast('Nothing drawn yet.');p.forEach((s,k)=>setTimeout(()=>{const c_=s.cloneNode(true);c_.querySelectorAll('g.dmph').forEach(x=>x.remove());download(`${fname()}${p.length>1?' p'+(k+1):''}.svg`,new XMLSerializer().serializeToString(c_),'image/svg+xml')},k*300))},
-  print:()=>window.print(),wav:()=>exportWav(),part:()=>partsDlg()};
+  print:()=>window.print(),wav:()=>exportWav(),part:()=>partsDlg(),stems:()=>stemsDlg(),share:()=>shareLink()};
 $('#exp').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;$('#exp').open=false;actions[b.dataset.x]()});
 $('#bNew').onclick=newDlg;$('#bMore').onclick=viewSoundDlg;$('#bLib').onclick=libraryDlg;$('#bCmd').onclick=cmdDlg;$('#bHelp').onclick=helpDlg;
 $('#bSave').onclick=()=>download(fname()+'.drawmusic.json',JSON.stringify(sc,null,1),'application/json');
@@ -2690,7 +2731,7 @@ async function boot(){render();
   const t0=Date.now();await new Promise(ok=>{const prev=verovio.module.onRuntimeInitialized;verovio.module.onRuntimeInitialized=()=>{if(prev)prev();ok()};
     const iv=setInterval(()=>{if(verovio.module.calledRun||Date.now()-t0>30000){clearInterval(iv);ok()}},100)});
   try{tk=new verovio.toolkit()}catch(e){paper.innerHTML='<p class="wait">The engraver failed to start in this browser.</p>';return}
-  if(!sel)sel={g:0,m:0,i:0,ni:null};render();setTimeout(()=>OFF.keepBasics().catch(()=>{}),4000);if(firstVisit)setTimeout(()=>{if($('#modal').hidden)newDlg(true)},350);if(prefs.seen!==WHATSNEW){if(returning&&!/[?&]test\b/.test(location.search))setTimeout(whatsNew,900);else{prefs.seen=WHATSNEW;savePrefs()}}}
+  if(!sel)sel={g:0,m:0,i:0,ni:null};render();setTimeout(()=>OFF.keepBasics().catch(()=>{}),4000);const shared=location.hash.startsWith('#s=');if(shared)openShared();else if(firstVisit)setTimeout(()=>{if($('#modal').hidden)newDlg(true)},350);if(prefs.seen!==WHATSNEW){if(returning&&!/[?&]test\b/.test(location.search))setTimeout(whatsNew,900);else{prefs.seen=WHATSNEW;savePrefs()}}}
 window.DM={get score(){return sc},set score(v){sc=v;render()},render};
 if(/[?&]test\b/.test(location.search))window.DM.ev=c=>eval(c);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;let reloading=false;
