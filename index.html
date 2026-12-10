@@ -1049,7 +1049,7 @@ async function renderAudio(specs,total,onStatus,forceSynth,tail=2.6){const OC=wi
     if(names.every(n=>bank[n]&&bank[n].failed)){real=false;if(!renderAudio.warned){renderAudio.warned=1;toast('The instrument sounds could not be loaded, so the simple synth plays instead.')}}
     if(real)await Promise.all(specs.map(async x=>{const b=bank[x.gm||GM[x.inst]||'acoustic_grand_piano'];if(b&&b.raw){const s_=await sampleFor(b,x.md);if(s_){x.buf=s_.buf;x.base=s_.base}}}))}
   const sr=44100,len=Math.max(1,Math.ceil((total+tail)*sr)),c=new OC(2,len,sr);
-  const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;comp.connect(c.destination);
+  const comp=c.createDynamicsCompressor();comp.threshold.value=-5;comp.knee.value=6;comp.ratio.value=8;comp.attack.value=.004;comp.release.value=.15;comp.connect(c.destination);
   const bus=c.createGain();bus.gain.value=real?.9:.75;const rv=prefs.room==='dry'?0:prefs.reverb,dry=c.createGain();dry.gain.value=1-rv*.3;bus.connect(dry).connect(comp);
   if(rv>0){const conv=c.createConvolver();conv.buffer=hall(c,prefs.room);const wet=c.createGain();wet.gain.value=rv*(real?.75:.5);bus.connect(conv);conv.connect(wet).connect(comp)}
   const parts=new Map(),busOf=pi=>{if(pi==null)return bus;if(parts.has(pi))return parts.get(pi);const P=sc.parts[pi]||{},g=c.createGain();g.gain.value=P.vol??1;let node=g;
@@ -1059,7 +1059,7 @@ async function renderAudio(specs,total,onStatus,forceSynth,tail=2.6){const OC=wi
   return await new Promise((res,rej)=>{c.oncomplete=e=>res(e.renderedBuffer);const pr=c.startRendering();if(pr&&pr.then)pr.then(res,rej)})}
 function toWav(buf){const ch=buf.numberOfChannels,n=buf.length,sr=buf.sampleRate,data=new DataView(new ArrayBuffer(44+n*ch*2)),w=(o,t)=>[...t].forEach((x,i)=>data.setUint8(o+i,x.charCodeAt(0)));
   w(0,'RIFF');data.setUint32(4,36+n*ch*2,true);w(8,'WAVEfmt ');data.setUint32(16,16,true);data.setUint16(20,1,true);data.setUint16(22,ch,true);data.setUint32(24,sr,true);data.setUint32(28,sr*ch*2,true);data.setUint16(32,ch*2,true);data.setUint16(34,16,true);w(36,'data');data.setUint32(40,n*ch*2,true);
-  const C=[...Array(ch)].map((_,k)=>buf.getChannelData(k));let peak=0;for(const d of C)for(let i=0;i<n;i+=7)peak=Math.max(peak,Math.abs(d[i]));const gain=(peak>0?Math.min(4,.89/peak):1)*Math.max(.05,Math.min(1.2,prefs.vol??.9))/.9;
+  const C=[...Array(ch)].map((_,k)=>buf.getChannelData(k));let peak=0;for(const d of C)for(let i=0;i<n;i+=7)peak=Math.max(peak,Math.abs(d[i]));const gain=(peak>0?Math.min(1.7,.89/peak):1)*Math.max(.05,Math.min(1.2,prefs.vol??.9))/.9;
   let o=44;for(let i=0;i<n;i++)for(let k=0;k<ch;k++){const v=Math.max(-1,Math.min(1,C[k][i]*gain));data.setInt16(o,v<0?v*32768:v*32767,true);o+=2}return new Blob([data.buffer],{type:'audio/wav'})}
 async function playBlob(el,blob){if(el._url)URL.revokeObjectURL(el._url);el._url=URL.createObjectURL(blob);el.src=el._url;el.currentTime=0;await el.play()}
 function voice(c,o,md,t,dur,snd='keys',vel=.6,glide=null){if(!isFinite(md)||!isFinite(t)||!isFinite(dur))return;t=Math.max(t,c.currentTime+.005);vel=isFinite(vel)?Math.max(.02,Math.min(1,vel)):.6;const f=440*2**((md-69)/12),g=c.createGain(),src=c.createGain(),end=t+Math.max(.06,dur),pk=.3*vel,nodes=[];
@@ -1082,7 +1082,7 @@ function voice(c,o,md,t,dur,snd='keys',vel=.6,glide=null){if(!isFinite(md)||!isF
   if(glide!=null&&isFinite(glide)){const f2=440*2**((glide-69)/12);nodes.forEach(x=>{const r=x.frequency.value/f;x.frequency.setValueAtTime(r*f,t+dur*.1);x.frequency.linearRampToValueAtTime(r*f2,t+dur*.95)})}
   nodes.forEach(x=>{x.start(t);x.stop(end+rel*6+.05)})}
 const sndOf=g=>{const L=staffList(sc)[g];const i=L&&partInst(sc.parts[L.pi]);return i?i.snd:'keys'};
-const DYNV={ppp:.16,pp:.24,p:.34,mp:.46,mf:.58,f:.72,ff:.86,fff:1};
+const DYNV={ppp:.07,pp:.12,p:.2,mp:.32,mf:.46,f:.64,ff:.83,fff:1};
 let audN=0;
 /* tapping a note plays it: samples once its instrument is loaded, the synth until then */
 async function audition(e){if(!e||e.r||play)return;const g=sel?sel.g:0,inst=instOfStaff(g),nm=GM[inst]||'acoustic_grand_piano',my=++audN;
@@ -1107,7 +1107,7 @@ function collectNotes(range){
       if(gq.length){const gl=Q/6;gq.forEach((ge,j)=>{if(t>=t0)ge.n.forEach(n=>notes.push({md:hz(n),s:t-(gq.length-j)*gl,end:t-(gq.length-j-1)*gl,sn,g,vel:Math.min(1,lev*1.1),dl:.95}))});gq=[]}
       {const tk_=tech.get(e.id);if(tk_)tq=tk_==='arco'||tk_==='open'?null:tk_}
       if(dv){if(DYNV[dv]!=null){lev=DYNV[dv];vv=lev}else if(dv==='fp'){vv=.8;lev=DYNV.p}else vv=1}
-      const sp=pinsBy.get(e.id);if(sp){const X=evIndex(sc).get(sp.b);let len2=0;if(X){const ko=order.indexOf(X.m,k);if(ko>=0)len2=ms[ko]+posOf(sc,X.m,X.g,X.i,X.v)+evT(X.e)-t}pin={a:t,b:t+Math.max(len2,len),from:lev,to:Math.max(.12,Math.min(1,lev*(sp.t==='cres'?1.45:.6)))}}
+      const sp=pinsBy.get(e.id);if(sp){const X=evIndex(sc).get(sp.b);let len2=0;if(X){const ko=order.indexOf(X.m,k);if(ko>=0)len2=ms[ko]+posOf(sc,X.m,X.g,X.i,X.v)+evT(X.e)-t}const endD=DYNV[dynAt.get(sp.b)];pin={a:t,b:t+Math.max(len2,len),from:lev,to:endD!=null&&(sp.t==='cres'?endD>lev:endD<lev)?endD:Math.max(.06,Math.min(1,lev*(sp.t==='cres'?1.7:.5)))}}
       if(pin){if(t>=pin.b){lev=pin.to;pin=null}else vv=pin.from+(pin.to-pin.from)*(t-pin.a)/Math.max(1,pin.b-pin.a)}
       if(!e.r){if(t>=t0)marks.push({ta:t,tb:t+len,id:e.id});const ar=e.art||[];let dl=1;
         if(ar.includes('acc'))acc2=1.3;if(ar.includes('marc')){acc2=1.45;dl=.75}if(slurred.has(e.id)&&!ar.includes('stacc'))dl=1.04;if(ar.includes('stacc'))dl=.45;if(e.ferm)dl=1.6;const gl=glide.get(e.id);
@@ -1252,9 +1252,15 @@ const pcOpts=v=>PCN.map((n,i)=>`<option value="${i}"${i===v?' selected':''}>${n}
 const scaleOpts=v=>Object.entries(SCALES).map(([k,x])=>`<option value="${k}"${k===v?' selected':''}>${esc(x[0])}</option>`).join('');
 const tonicNow=()=>TONIC_PC(keyAt(sc,sel?sel.m:0));
 let lastGen=null;
-function runGen(kind,opts){const snap=JSON.stringify(sc);commit(()=>{const r=GEN[kind](opts);if(r===false)return false});lastGen={kind,opts,snap}}
-function again(){if(!lastGen)return toast('Generate, harmonize or transform something first.');const cur=JSON.stringify(sc);sc=JSON.parse(lastGen.snap);lastGen.opts.seed=(lastGen.opts.seed+7919)>>>0;
-  const snap=lastGen.snap;try{GEN[lastGen.kind](lastGen.opts)}catch(e){sc=JSON.parse(cur);return toast('That did not work: '+e.message)}undo.push(cur);redo=[];prune();save();render();lastGen.snap=snap;toast('New version. Undo brings back the previous one.')}
+function selSig(){if(!sel||!selEv())return'';const MS=multiSel(),L=MS?scopeList('sel'):sel.am!=null?selList():[];return L.map(x=>x.e.id).join(',')}
+function runGen(kind,opts){const snap=JSON.stringify(sc);commit(()=>{const r=GEN[kind](opts);if(r===false)return false});lastGen={kind,opts,snap,sig:selSig()}}
+function again(){if(!lastGen)return toast('Generate, harmonize or transform something first.');
+  if((lastGen.kind==='xform'||lastGen.kind==='harm')&&selEv()){const MS=multiSel(),dynOp=lastGen.kind==='xform'&&lastGen.opts.op.startsWith('dyn');
+    const list=MS&&dynOp?scopeList('sel').filter(x=>!x.v):(sel.am!=null||MS)?selList():[];const ids=list.map(x=>x.e.id),old=lastGen.opts.ids||[];
+    if(ids.length&&selSig()!==lastGen.sig&&(ids.length!==old.length||ids.some((id,k)=>id!==old[k]))){const o={...lastGen.opts,ids,seed:((lastGen.opts.seed||1)+7919)>>>0};
+      if(lastGen.kind==='harm')o.g=sel.g;if(o.op==='canon'&&+o.out===sel.g)o.out=String(Math.min(sel.g+1,staffList(sc).length-1));
+      runGen(lastGen.kind,o);return toast('Same transformation on the new selection. Tap ↻ Again once more for another version.')}}const cur=JSON.stringify(sc);sc=JSON.parse(lastGen.snap);lastGen.opts.seed=(lastGen.opts.seed+7919)>>>0;
+  const snap=lastGen.snap;try{GEN[lastGen.kind](lastGen.opts)}catch(e){sc=JSON.parse(cur);return toast('That did not work: '+e.message)}undo.push(cur);redo=[];prune();save();render();lastGen.snap=snap;lastGen.sig=selSig();toast('New version. Undo brings back the previous one.')}
 
 /* ---------- marks ---------- */
 function artToggle(a){const evs=selList().filter(x=>!x.e.r).map(x=>x.e);if(!evs.length)return toast('Select notes first.');
@@ -1388,7 +1394,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   const lv=(nm,d)=>`<select name="${nm}">${LEVELS.map(x=>`<option${x===d?' selected':''}>${x}</option>`).join('')}</select>`;
   dialog(`<h2>Transform</h2>
     <label>Kind<select name="cat"><option value="shape">Shapes: retrograde, inversion, sequence, canon…</option><option value="perm">Permutation: shuffle, rotate</option><option value="dyn">Dynamics: crescendo, swell, random…</option></select></label>
-    <label data-cat="shape">Operation<select name="op_shape"><option value="retro">Retrograde (backwards)</option><option value="inv">Inversion (upside down)</option><option value="retroinv">Retrograde inversion</option><option value="aug">Augmentation (twice as long)</option><option value="dim">Diminution (twice as fast)</option><option value="seq">Sequence (repeat, stepping)</option><option value="canon">Canon (imitation on another staff)</option></select></label>
+    <label data-cat="shape">Operation<select name="op_shape"><option value="retro">Retrograde (backwards)</option><option value="inv">Inversion (upside down)</option><option value="retroinv">Retrograde inversion</option><option value="aug">Augmentation (twice as long, written after)</option><option value="dim">Diminution (twice as fast, written after)</option><option value="seq">Sequence (repeat, stepping)</option><option value="canon">Canon (imitation on another staff)</option></select></label>
     <label data-cat="perm">Permutation<select name="op_perm"><option value="perm">Shuffle the pitches, same rhythm</option><option value="permr">Shuffle the notes with their rhythms</option><option value="rotate">Rotate: start from a later note</option></select></label>
     <label data-cat="dyn">Dynamics<select name="op_dyn"><option value="dyncres">Crescendo</option><option value="dyndim">Diminuendo</option><option value="dynswell">Swell (&lt; &gt;)</option><option value="dynfade">Fade and return (&gt; &lt;)</option><option value="dynrand">Random dynamics</option><option value="dynterr">Terraced (a new level each bar)</option><option value="dynclear">Remove dynamics and hairpins</option></select></label>
     <div class="row" data-op="seq"><label>Step each time<select name="step">${[-4,-3,-2,-1,1,2,3,4,5].map(x=>`<option${x===1?' selected':''}>${x}</option>`).join('')}</select></label><label>Repeats<select name="times"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label></div>
@@ -1402,23 +1408,23 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
     <label class="chk" data-op="dynrand"><input type="checkbox" name="pins"> Hairpins between them</label>
     <p class="note" data-op="dyncres dyndim dynswell dynfade dynrand dynterr dynclear">On the selected notes${multiSel()?' of every selected instrument':''}; dynamics already there are replaced. They play back.</p>
     <p class="note" data-op="perm permr rotate">↻ Again (Tools) makes a new random version.</p>
-    <label data-noop="dyncres dyndim dynswell dynfade dynrand dynterr dynclear">Write it<select name="out"><option value="after">After the selection</option><option value="replace">In place of the selection (same length only)</option>${L.map((x,i)=>`<option value="${i}">At the same time on ${esc(x.name)}</option>`).join('')}</select></label>`,
+    <label data-noop="dyncres dyndim dynswell dynfade dynrand dynterr dynclear">Write it<select name="out"><option value="replace" selected>In the same place (replace the selection)</option><option value="after">After the selection</option>${L.map((x,i)=>`<option value="${i}">At the same time on ${esc(x.name)}</option>`).join('')}</select></label>`,
     v=>{const op=v['op_'+v.cat],f=keyAt(sc,sel.m),MS=multiSel(),list=MS&&op.startsWith('dyn')?scopeList('sel').filter(x=>!(x.v)):selList(),iv=+v.int,inst=partInst(sc.parts[L[g].pi]);
       const inPlace=['retro','inv','retroinv','perm','permr','rotate'];xformDlg.last={cat:v.cat,op,d0:v.d0,d1:v.d1,spread:v.spread,out:v.out};
       const o={op,ids:list.map(x=>x.e.id),out:v.out==='replace'&&!inPlace.includes(op)?'after':op==='canon'&&(v.out==='after'||v.out==='replace')?String(Math.min(g+1,L.length-1)):v.out,chromatic:!!v.chrom,step:+v.step,
         times:['perm','permr','rotate'].includes(op)?+v.ptimes:+v.times,delay:+v.delay,interval:iv,dsteps:{'-12':-7,'0':0,'12':7,'-7':-4,'7':4}[iv],flat:f<0,tonic:TONIC_PC(f),mode:'major',
         seed:(Date.now()%100000)+1,spread:+v.spread||0,keep:!!v.keep,rot:+v.rot||1,lo:inst?inst.lo:21,hi:inst?inst.hi:108,d0:v.d0,d1:v.d1,unit:v.unit,pins:!!v.pins};
-      if(o.op==='canon'&&+o.out===g)return toast('Choose another staff for the canon.');if(o.times>1&&o.out==='replace')o.out='after';runGen('xform',o);
+      if(o.op==='canon'&&+o.out===g)return toast('Choose another staff for the canon.');if(['perm','permr','rotate'].includes(op)&&o.times>1&&o.out==='replace')o.out='after';runGen('xform',o);
       toast(op.startsWith('dyn')?(op==='dynclear'?'Dynamics removed.':'Dynamics added. ↻ Again (Tools) for another random version.'):'Done. ↻ Again (Tools) makes another version.')});
   const f=$('#dlg'),cat=f.querySelector('[name=cat]');
   const upd=()=>{const c=cat.value,op=f.querySelector(`[name=op_${c}]`).value;f.querySelectorAll('[data-cat]').forEach(x=>x.hidden=x.dataset.cat!==c);
     f.querySelectorAll('[data-op]').forEach(x=>x.hidden=!x.dataset.op.split(' ').includes(op));f.querySelectorAll('[data-noop]').forEach(x=>x.hidden=x.dataset.noop.split(' ').includes(op));
     const sw=op==='dynswell',fd=op==='dynfade';f.querySelector('[data-lab=d0]').textContent=sw||fd?'Edge':op==='dynrand'?'Softest':'From';f.querySelector('[data-lab=d1]').textContent=sw?'Peak':fd?'Middle':op==='dynrand'?'Loudest':'To'};
-  if(last.cat){cat.value=last.cat;const os=f.querySelector(`[name=op_${last.cat}]`);if(os&&last.op)os.value=last.op;if(last.spread)f.querySelector('[name=spread]').value=last.spread}
+  if(last.cat){cat.value=last.cat;const os=f.querySelector(`[name=op_${last.cat}]`);if(os&&last.op)os.value=last.op;if(last.spread)f.querySelector('[name=spread]').value=last.spread;if(last.out!=null&&[...f.querySelector('[name=out]').options].some(o=>o.value===last.out))f.querySelector('[name=out]').value=last.out}
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10e';
+const APPV='2026.12.10f';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>

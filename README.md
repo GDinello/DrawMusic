@@ -19,6 +19,8 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Selecting:** tap a note, or a single note of a chord. Shift-tap or `Shift`+`←` `→` selects a passage. On a phone, hold a note for half a second to extend the selection to it.
 - **⬚ Range (no keyboard needed):** the Range button next to the status line turns on passage selection: tap the first note, then the last (on the same or another instrument). Tools that need a passage, such as Transform and Harmonize, switch it on by themselves and open once the passage is chosen.
 - **Transform → Permutation:** *Shuffle the pitches* keeps the rhythm and reorders the pitches at random (optionally keeping the first and last note in place); *Shuffle the notes* reorders notes with their rhythms; *Rotate* starts the phrase from a later note. **Spread over ± 1–3 octaves** throws each note into a random octave (kept inside the instrument's range), and **Versions** writes up to four different permutations one after another. **↻ Again** makes a new random version.
+- **Write it** is *in the same place* by default (augmentation, diminution, sequence and several versions are written after the selection). The dialog remembers your last choices.
+- **↻ Again** with a new passage selected applies the same transformation there; with the same passage still selected it makes another random version.
 - **Transform → Dynamics:** crescendo or diminuendo (with hairpin) between two levels, swell (< >) or fade and return (> <), random dynamics on every note, beat or bar between a softest and loudest level (optionally with hairpins between them), terraced (a new level each bar), or remove all dynamics and hairpins. Works on several instruments at once when a passage across staves is selected; existing dynamics in the passage are replaced, and everything plays back.
 - **Passages for several instruments:** Shift-tap (or hold) a note on another staff to select those bars on all the staves in between. **Copy**, **Cut**, **Paste**, **Rpt** and **⌫** then work on all of them (voice 1). `Ctrl`+`Shift`+`A` selects the whole score.
 - **Other staves:** the staff menu in **Write** (▾), or `Alt`+`↑`/`↓`, moves the selection to the piano's bass staff or to any instrument at the same beat, so the next letter writes there (a rest is split at that beat if needed).
@@ -137,6 +139,7 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Tuning:** A4 from 415 to 466 Hz (Mixer), for baroque pitch or orchestras tuning higher.
 - **Audio export:** **Export → Audio (WAV)** saves the whole playback as a sound file.
 - **Expression:** glissandi slide in pitch, slurred notes play legato, and the text marks pizz./arco, trem. and con sord./senza sord. switch to the matching sound.
+- **Dynamics** play with a wide range (pp to ff about 17 dB, ppp to fff more); hairpins grow or shrink towards the dynamic written at their end; soft music stays soft instead of being turned up to full volume.
 - Dynamics, hairpins, accents, staccato, fermatas and grace notes shape the performance, and soft dynamics also sound darker.
 - **iPhone silent switch:** the score is rendered into an audio file and played as media, so it plays even with the silent switch on. Tapping a note plays it the same way.
 
