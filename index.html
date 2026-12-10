@@ -414,8 +414,9 @@ function voltaRuns(sc){const R=[];sc.measures.forEach((M,m)=>{if(!M.volta)return
 function toMEI(sc){
   const L=staffList(sc),ties=tieMap(sc),idx=evIndex(sc),multi=sc.parts.length>1,t0=timeAt(sc,0),per=!!sc._kg,lp=lyricPos(sc);
   const ks=(m,g)=>keySig(keyG(sc,m,g));
+  const msig=(t,m)=>{const M=sc.measures[m]||{},sy=M.timeSym==='common'&&t.n===4&&t.u===4?' sym="common"':M.timeSym==='cut'&&t.n===2&&t.u===2?' sym="cut"':'';return `<meterSig xml:id="ms_${(M._n||m+1)-1}" count="${t.n}" unit="${t.u}"${sy}${M.timeHide?' form="invis"':''}/>`};
   let o=`<?xml version="1.0" encoding="UTF-8"?>\n<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.0"><meiHead><fileDesc><titleStmt><title>${esc(sc.title)}</title></titleStmt><pubStmt/></fileDesc></meiHead><music><body><mdiv><score>`;
-  o+=`<scoreDef midi.bpm="${sc.tempo}">${per?'':`<keySig sig="${keySig(keyAt(sc,0))}"/>`}<meterSig count="${t0.n}" unit="${t0.u}"/><staffGrp bar.thru="false">`;
+  o+=`<scoreDef midi.bpm="${sc.tempo}">${per?'':`<keySig sig="${keySig(keyAt(sc,0))}"/>`}${msig(t0,0)}<staffGrp bar.thru="false">`;
   let g=0,fam=null,open=false;
   sc.parts.forEach((p,pi)=>{const i=partInst(p),f=multi&&i?i.fam:null;
     if(f!==fam){if(open)o+='</staffGrp>';open=!!f&&sc.parts.filter(q=>(partInst(q)||{}).fam===f).length>1;if(open)o+='<staffGrp symbol="bracket" bar.thru="true">';fam=f}
@@ -430,8 +431,8 @@ function toMEI(sc){
   sc.measures.forEach((M,m)=>{
     const run=vr.find(r=>r.a===m);if(run)o+=`<ending n="${run.n}" label="${run.n}.">`;
     if(m>0){const kc=M.key!=null&&M.key!==keyAt(sc,m-1);
-      if(per){const ch=L.map((_,g)=>keyG(sc,m,g)!==keyG(sc,m-1,g));if(ch.some(Boolean)||M.time)o+=`<scoreDef>${M.time?`<meterSig count="${M.time.n}" unit="${M.time.u}"/>`:''}${ch.some(Boolean)?`<staffGrp>${L.map((_,g)=>ch[g]?`<staffDef n="${g+1}"><keySig sig="${ks(m,g)}"/></staffDef>`:'').join('')}</staffGrp>`:''}</scoreDef>`}
-      else if(kc||M.time)o+=`<scoreDef>${kc?`<keySig sig="${keySig(M.key)}"/>`:''}${M.time?`<meterSig count="${M.time.n}" unit="${M.time.u}"/>`:''}</scoreDef>`}
+      if(per){const ch=L.map((_,g)=>keyG(sc,m,g)!==keyG(sc,m-1,g));if(ch.some(Boolean)||M.time)o+=`<scoreDef>${M.time?msig(M.time,m):''}${ch.some(Boolean)?`<staffGrp>${L.map((_,g)=>ch[g]?`<staffDef n="${g+1}"><keySig sig="${ks(m,g)}"/></staffDef>`:'').join('')}</staffGrp>`:''}</scoreDef>`}
+      else if(kc||M.time)o+=`<scoreDef>${kc?`<keySig sig="${keySig(M.key)}"/>`:''}${M.time?msig(M.time,m):''}</scoreDef>`}
     const bl=M.bar||{},right=bl.r==='rptend'&&(sc.measures[m+1]&&(sc.measures[m+1].bar||{}).l==='rptstart')?'rptboth':bl.r||(m===last?'end':'');
     o+=`<measure n="${M._n||m+1}" xml:id="M${m}"${bl.l==='rptstart'&&!(m>0&&(sc.measures[m-1].bar||{}).r==='rptend')?' left="rptstart"':''}${right?` right="${right}"`:''}>`;let ctl='';
     const beat=beatOf(timeAt(sc,m));
@@ -1386,8 +1387,28 @@ function newDlg(welcome){welcome=welcome===true;dialog(`<h2>${welcome?'Welcome t
     f.querySelector('[data-w=example]').onclick=()=>{$('#modal').hidden=true;openExample()};f.querySelector('[data-w=file]').onclick=()=>{$('#modal').hidden=true;$('#fOpen').click()};
     const lb=f.querySelector('[data-w=lib]');if(!Object.keys(libGet()).length)lb.remove();else lb.onclick=()=>{$('#modal').hidden=true;libraryDlg()}}}
 function openExample(){stop();undo.push(JSON.stringify(sc));redo=[];sc=migrate(sample());curId=null;focus=null;sel={g:0,m:0,i:0,ni:null};save();render();toast('The example: a notebook sketch transcribed into DrawMusic. Undo goes back.')}
-function timeDlg(){const m=sel?sel.m:0;dialog(`<h2>Time signature from bar ${m+1}</h2>${timeFields(timeAt(sc,m))}`,v=>commit(()=>{const t={n:+v.n,u:+v.u};
-  sc.measures[m].time=(m>0&&sameTime(t,timeAt(sc,m-1)))?null:t;for(let j=m;j<sc.measures.length&&(j===m||!sc.measures[j].time);j++)refit(sc,j)}))}
+function timeDlg(m0){const m=Number.isInteger(m0)?m0:sel?sel.m:0,M=sc.measures[m],here=m===0||!!M.time,t=timeAt(sc,m),id='ms_'+m,moved=!!(sc.offs&&sc.offs[id]),N=sc.measures.length;
+  const changes=sc.measures.map((x,k)=>k&&x.time?k:-1).filter(k=>k>0);
+  dialog(`<h2>Time signature ${here?'at':'from'} bar ${m+1}</h2>${timeFields(t)}
+    <label data-sym>Show as<select name="sym"><option value="">Numbers</option><option value="common"${M.timeSym==='common'?' selected':''}>C (common time, for 4/4)</option><option value="cut"${M.timeSym==='cut'?' selected':''}>¢ (cut time, for 2/2)</option></select></label>
+    <label class="chk"><input type="checkbox" name="hide"${M.timeHide?' checked':''}> Hide it (the bars still count in this time)</label>
+    ${m>0&&M.time?`<div class="row"><label>Move this change to bar<input name="to" type="number" inputmode="numeric" min="2" max="${N}" value="${m+1}"></label></div><label class="chk"><input type="checkbox" name="del"> Remove this change (back to ${timeAt(sc,m-1).n}/${timeAt(sc,m-1).u})</label>`:''}
+    ${moved?'<label class="chk"><input type="checkbox" name="back"> Put it back in its place</label>':''}
+    ${changes.length?`<p class="note">Time changes: ${changes.map(k=>`<button type="button" class="btn" data-go="${k}" style="min-height:0;padding:3px 9px;margin:2px">bar ${k+1}: ${sc.measures[k].time.n}/${sc.measures[k].time.u}${sc.measures[k].timeHide?' (hidden)':''}</button>`).join('')}</p>`:''}
+    <p class="note">Tap a time signature in the score to open this; drag it to move it on the page.</p>`,
+    v=>{const nt={n:Math.max(1,Math.min(32,+v.n||t.n)),u:+v.u||t.u},to=v.to?Math.max(1,Math.min(N-1,(+v.to||m+1)-1)):m;let msg='';
+      commit(()=>{const reb=a=>{for(let j=a;j<sc.measures.length;j++)refit(sc,j)};
+        if(v.back&&sc.offs)delete sc.offs[id];
+        if(v.del&&m>0){for(const k of ['time','timeHide','timeSym'])delete M[k];if(sc.offs)delete sc.offs[id];reb(m);msg=`Time change at bar ${m+1} removed.`;return}
+        const flags={hide:!!v.hide,sym:v.sym||''};
+        if(to!==m){for(const k of ['time','timeHide','timeSym'])delete M[k];if(sc.offs&&sc.offs[id]){sc.offs['ms_'+to]=sc.offs[id];delete sc.offs[id]}}
+        const T=sc.measures[to],same=to>0&&sameTime(nt,timeAt(sc,to-1));T.time=same?null:nt;
+        if(flags.hide&&!same)T.timeHide=1;else delete T.timeHide;if(flags.sym&&!same)T.timeSym=flags.sym;else delete T.timeSym;
+        if(to===0){T.time=nt}reb(Math.min(m,to));msg=same?`Bar ${to+1} is already in ${nt.n}/${nt.u}.`:to!==m?`Time change moved to bar ${to+1}.`:'';});
+      if(msg)toast(msg)});
+  const f=$('#dlg'),upd=()=>{const n=+f.querySelector('[name=n]').value,u=+f.querySelector('[name=u]').value;f.querySelector('[data-sym]').hidden=!(n===4&&u===4||n===2&&u===2)};
+  f.querySelectorAll('[name=n],[name=u]').forEach(x=>x.addEventListener('input',upd));f.querySelector('[name=u]').addEventListener('change',upd);upd();
+  f.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{sel={g:0,m:+b.dataset.go,i:0,ni:null};timeDlg(+b.dataset.go)})}
 function keyDlg(){const m=sel?sel.m:0;dialog(`<h2>Key from bar ${m+1}</h2><label>Key<select name="key">${keyOpts(keyAt(sc,m))}</select></label>`,v=>commit(()=>{const f=+v.key;sc.measures[m].key=(m>0&&f===keyAt(sc,m-1))?null:f}))}
 
 /* ---------- selection helpers for the tools ---------- */
@@ -1595,7 +1616,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10w';
+const APPV='2026.12.10x';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -1937,10 +1958,10 @@ function textTap(e){const hm=e.target.closest('g.harm');if(hm&&/^h_/.test(hm.id)
   while(n&&n!==paper){if(n.id&&X.has(n.id)){id=n.id;break}n=n.parentElement}if(!id)return;const vs=sy.closest('g.verse'),vi=vs?Math.min(1,[...vs.parentElement.children].filter(c=>c.matches('g.verse')).indexOf(vs)):0;
   const L=X.get(id);sel={g:L.g,m:L.m,i:L.i,ni:null,v:L.v};lyricEdit(vi,id)}
 /* ---------- drag text, dynamics, chord symbols, lyrics, tempo and rehearsal marks to move them ---------- */
-const MOVABLE='g.syl,g.harm,g.dynam,g.dir,g.tempo,g.reh',OWN=/^(ly_|h_|tp_|rh_|nv_|k)/;
+const MOVABLE='g.syl,g.harm,g.dynam,g.dir,g.tempo,g.reh,g.meterSig',OWN=/^(ly_|h_|tp_|rh_|nv_|ms_|k)/;
 function svgMetrics(el){const svg=el.ownerSVGElement,M_=svg&&svg.getScreenCTM();if(!M_)return null;const I=M_.inverse(),px=Math.hypot(I.a,I.b);
   const ms=el.closest('g.measure'),st=(ms&&ms.querySelector('g.staff'))||paper.querySelector('g.staff');const r=st&&staffLines(st),u=r?(r.bottom-r.top)/4:8;return{u,k:px*u}}
-function applyOffsets(root){const O=sc.offs;if(!O)return;for(const id in O){const el=(root||paper).querySelector(`[id="${CSS.escape(id)}"]`);if(!el)continue;const mt=root?{k:root.k}:svgMetrics(el);if(!mt)continue;
+function applyOffsets(root){const O=sc.offs;if(!O)return;for(const id in O)for(const el of (root||paper).querySelectorAll(`[id="${CSS.escape(id)}"]`)){const mt=root?{k:root.k}:svgMetrics(el);if(!mt)continue;
   el.setAttribute('transform',`translate(${(O[id][0]*mt.k).toFixed(1)} ${(O[id][1]*mt.k).toFixed(1)})`)}}
 let tdrag=null;
 paper.addEventListener('pointerdown',e=>{if(pen||!tk||e.button>0||e.pointerType==='pen'&&prefs.pencil!==false)return;const el=e.target.closest(MOVABLE);if(!el||!el.id||!OWN.test(el.id))return;
@@ -1958,6 +1979,7 @@ function textTapAny(T){const id=T.id;
   if(/^ly_/.test(id)){const j=id.lastIndexOf('_'),ev=id.slice(3,j),vi=+id.slice(j+1),X=evIndex(sc).get(ev);if(X){sel={g:X.g,m:X.m,i:X.i,ni:null,v:X.v};return lyricEdit(vi,ev)}return}
   if(/^h_/.test(id))return textTap(T.ev);
   if(/^tp_/.test(id)){const m=+id.slice(3);sel={g:0,m,i:0,ni:null};mark();return tempoDlg()}
+  if(/^ms_/.test(id)){const m=+id.slice(3);sel={g:0,m,i:0,ni:null};mark();status();return timeDlg(m)}
   if(/^(rh_|nv_)/.test(id)){const m=+id.slice(3);sel={g:0,m,i:0,ni:null};mark();status();if(sc.offs&&sc.offs[id])dialog(`<h2>${id[0]==='r'?'Rehearsal mark':'Jump text'}</h2><label class="chk"><input type="checkbox" name="back" checked> Put it back in its place</label>`,v=>{if(v.back)putBack(id)});return}
   const mk=(sc.marks||[]).find(x=>x.id===id);if(!mk)return;const X=evIndex(sc).get(mk.ev);if(X){sel={g:X.g,m:X.m,i:X.i,ni:null,v:X.v};mark();status()}
   editMarkDlg(mk)}
@@ -2227,6 +2249,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Time signatures</b> are now tappable like other marks: tap one to change it, move the change to another bar, remove it, hide it (the bars still count), or show 4/4 as C and 2/2 as ¢. Drag it to nudge it on the page. Score → Time… opens the same dialog, with a list of all time changes.</li>
   <li><b>Tempo changes</b>: the ♩ button (Score) and Tempo… (Marks) open one Tempo dialog at the selected bar. Bar 1 sets the starting tempo; any other bar starts a change there, either suddenly or gradually over 1–8 bars before it (shown as accel. or rit. with a dashed line, and heard in playback). All changes are listed; tap one to edit or remove it.</li>
   <li><b>Contemporary and electronic instruments</b> (Score → Instruments): an <b>empty staff</b> with no clef or name, a <b>synthesizer</b> with a choice of sounds (saw, square, sine, pads, synth bass, FM bells, noise…), an <b>electronics</b> cue line, and <b>fixed media</b>: choose an audio file and its waveform is drawn over as many bars as it lasts and plays with the score, or use a picture of a waveform stretched over the bars you choose. Rests on these staves are faint placeholders and are not printed.</li>
   <li><b>Transform → Rhythm → Stretch or compress</b>: scale a figure by a ratio (2 : 1, 3 : 2, 5 : 4, 2 : 3… or any ratio you choose), or fit it into a set length. When the result can’t be written with plain notes, it’s written exactly as a tuplet, or rounded to sixteenths or 32nds if you prefer.</li>
@@ -2419,6 +2442,7 @@ function mediaDlg(g,id){const L=staffList(sc);if(g==null||!L[g])return toast('Ad
       commit(()=>{const md=ex||{id:nid('md'),g};Object.assign(md,upd,{m1:a0+nb-1});for(const k_ in md)if(md[k_]===undefined)delete md[k_];if(!ex)(sc.media=sc.media||[]).push(md);while(md.m1>=sc.measures.length)addBlankBar(sc)});
       toast(`Fixed media over bars ${a0+1}–${a0+nb}${dur?' ('+fmtDur(dur)+')':''}.`)});
   const f=$('#dlg'),cs=f.querySelector('[name=clip]');if(cs)cs.onchange=()=>{const x=clips.find(c=>c.id===cs.value);f.querySelector('[data-ex]').hidden=!x;if(x){f.querySelector('[name=m0]').value=x.m0+1;f.querySelector('[name=nb]').value=x.m1-x.m0+1}}}
+paper.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('g.meterSig');if(!t||pen||(t.id&&OWN.test(t.id)))return;const ms=t.closest('g.measure');let m=ms&&/^M\d+$/.test(ms.id)?+ms.id.slice(1):0;if(m+1<sc.measures.length&&!sc.measures[m].time&&m>0&&sc.measures[m+1].time)m++;timeDlg(m)});
 const curShape=()=>(sc.graphics||[]).find(g=>g.id===gsel);
 function setPen(v){pen=v;paper.classList.toggle('drawing',pen);if(pen){gsel=null;drawGfx();status()}paintDraw();if(pen)toast('Pen on: draw on the score. Turn it off to scroll.')}
 function paintDraw(){const q=a=>document.querySelector(`[data-a=${a}]`),sh=!pen&&curShape();if(!q('pen'))return;q('pen').classList.toggle('on',pen);
