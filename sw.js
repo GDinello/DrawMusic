@@ -1,7 +1,7 @@
 /* DrawMusic service worker: the app works offline after the first visit.
    The page itself is fetched fresh when online (so updates arrive) and from the cache when offline.
    The engraver, fonts and instrument sounds are kept once downloaded. */
-const VERSION = 'drawmusic-v33';
+const VERSION = 'drawmusic-v34';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const RUNTIME = /(cdn\.jsdelivr\.net|verovio\.org|fonts\.googleapis\.com|fonts\.gstatic\.com|gleitz\.github\.io)/;
 
