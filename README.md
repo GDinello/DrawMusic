@@ -37,13 +37,14 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **View…:** pages or **panorama** (one endless line, scroll sideways), standard or **proportional** spacing, bar numbers on each system, every 5 bars or every bar, and hiding empty staves.
 - **Go to…** (`Ctrl`+`G`) jumps to a bar.
 - **⌕ Find** (`Ctrl`+`K`) finds any command by name, with its shortcut.
-- **Scores** keeps every score on this device, saved as you work: open, duplicate, delete, start a new one or open a file.
+- **Scores** keeps every score on this device, saved as you work: open, duplicate, delete, start a new one or open a file. 🕘 shows earlier versions (one every few minutes, the last 12) and restores any of them; Undo brings back the newer one.
 
 ## Pitch
 
 - **Semitones and octaves:** `↑` `↓` move a semitone, `Ctrl`/`Alt` + `↑` `↓` an octave. The ♯ ♭ ♮ buttons set the accidental directly, and **♯⇄♭** (`J`) respells a note enharmonically.
 - **Microtones:** **+¼** and **−¼** (`=` and `-`) add quarter-tone accidentals. **¢** sets a cents offset, shown above the note.
 - Microtones play back and are kept in MusicXML.
+- **Intervals:** **+3 +4 +5 +6 +8** add a note that interval above the top note (in the key), **−3 −8** below the bottom note; `Shift`+`3`…`8` from the keyboard. Works on a whole selected passage.
 
 ## Marks
 
@@ -52,6 +53,13 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Hairpins:** crescendo and diminuendo, over a selected passage or to the next note.
 - **Expression text:** italic, plain or bold, above or below the staff, with presets (dolce, pizz., sul pont., con sord., flz. …).
 - All of these are engraved, affect playback, and are exported to MusicXML. Importing reads them back.
+
+## Chords, tempo, rehearsal marks
+
+- **Chord symbols:** **Marks → Chords** (`K`) opens a box above the selected note: type C, Am7, F#m7b5, Bb/D, Gsus4, C7#9… and press `Space` for the next note or rest; `Enter` ends. Tap a chord symbol to change it. They are engraved with proper ♯ and ♭, exported and imported as MusicXML harmony, and can play as a soft piano (Mixer).
+- **Tempo:** **Marks → Tempo…** sets a tempo change and/or tempo text (Allegro, Andante…) from the selected bar; on bar 1 it sets the starting tempo and whether ♩ = … is shown. Playback follows every change.
+- **rit., accel., a tempo:** the rit. and accel. buttons (or the text marks rit., rall., accel., a tempo) slow down or speed up the playback over about two bars.
+- **Rehearsal marks:** **Reh.** toggles a boxed letter at the bar; letters follow the order of the score.
 
 ## Draw: graphical notation
 
@@ -108,6 +116,8 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Realistic sounds:** every instrument plays recorded samples from the FluidR3 General MIDI set, loaded the first time it is used. If the samples can't be loaded, the synth plays automatically.
 - **Mixer…** (`M`): realistic or synth sound, room (small room, studio, concert hall, church, dry) and reverb amount, master volume, speed (25–200 %), metronome click, one-bar count-in, and each instrument's volume, pan, mute and solo. Settings are kept on the device; volume, pan, mute and solo are saved with the score.
 - **Loop** (⟲, `O`) repeats the selected bars (or the selected bar) and picks up your edits while it plays. Without loop, playback stops at the end. `Shift`+`Space` plays from the start.
+- **Swing and human feel:** swing from light (58 %) to hard (75 %) on eighth notes, and a human feel slider that adds small timing and loudness variations.
+- **Audio export:** **Export → Audio (WAV)** saves the whole playback as a sound file.
 - **Expression:** glissandi slide in pitch, slurred notes play legato, and the text marks pizz./arco, trem. and con sord./senza sord. switch to the matching sound.
 - Dynamics, hairpins, accents, staccato, fermatas and grace notes shape the performance, and soft dynamics also sound darker.
 - **iPhone silent switch:** the score is rendered into an audio file and played as media, so it plays even with the silent switch on. Tapping a note plays it the same way.
