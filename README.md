@@ -62,6 +62,8 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 
 ## Chords, tempo, rehearsal marks
 
+- **Moving text:** drag any expression text, dynamic, chord symbol, lyric syllable, tempo mark or rehearsal letter to move it; the position is kept with the score and in the parts. Tap a text or dynamic to edit it (wording, above or below, italic, plain or bold, delete, or put it back in its place). **⌕ Find → Put moved text back** resets the selection, **Put all moved text back** the whole score.
+
 - **Typed marks:** **Marks → Text** (`X`) opens a box under the selected note, like a Dorico popover: type a dynamic (`mf`, `pp`, `sfz`), `<` or `>` for a hairpin to the next note (also `p<f`), or words (pizz., dolce, sul pont., rit.). `Space` after a dynamic or hairpin moves to the next note, `Tab` after words, `Enter` ends. The dialog with placement and style options is in **⌕ Find → Expression text with style options**.
 
 - **Chord symbols:** **Marks → Chords** (`K`) opens a box above the selected note: type C, Am7, F#m7b5, Bb/D, Gsus4, C7#9… and press `Space` for the next note or rest; `Enter` ends. Tap a chord symbol to change it. They are engraved with proper ♯ and ♭, exported and imported as MusicXML harmony, and can play as a soft piano (Mixer).
