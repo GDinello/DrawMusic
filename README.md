@@ -94,9 +94,9 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 ## Playback
 
 - Repeats and 1st/2nd endings are played in order, and both voices and tuplets play at their exact timing.
-- Each instrument family has its own sound: strings, flutes and clarinets, reeds, brass, voices, organ, plucked, mallets, piano and synth.
-- Dynamics, hairpins, accents, staccato and fermatas shape the performance.
-- On iPhone it plays even with the silent switch on.
+- **Realistic sounds:** every instrument plays recorded samples from the FluidR3 General MIDI set, loaded the first time it is used, in a hall reverb. **Tools → Sound** switches to the simple built-in synth, which also works offline. If the samples can't be loaded, the synth plays automatically.
+- Dynamics, hairpins, accents, staccato, fermatas and grace notes shape the performance, and soft dynamics also sound darker.
+- **iPhone silent switch:** the score is rendered into an audio file and played as media, so it plays even with the silent switch on. Tapping a note plays it the same way.
 
 ## Files
 
