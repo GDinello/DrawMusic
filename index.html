@@ -1072,7 +1072,8 @@ migrate(sc);
 let libT=0;const save=()=>{try{localStorage.setItem(LS,JSON.stringify(sc))}catch(e){}clearTimeout(libT);libT=setTimeout(()=>{try{libStore()}catch(e){}},700)};
 let tt;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),Math.max(2600,msg.length*55))}
 const selEv=()=>{if(!sel)return null;const evs=lay(sc,sel.m,sel.g,sel.v||0);return evs?evs[sel.i]||null:null};
-function prune(){const X=evIndex(sc);{const tm=tieMap(sc);for(const M of sc.measures)for(const k of VK)for(const evs of M[k]||[])for(const e of evs||[])if(!e.r)for(const n of e.n)if(n.tie&&!tm.has(n.id))delete n.tie}sc.spans=sc.spans.filter(s=>{const A=X.get(s.a),B=X.get(s.b);return A&&B&&s.a!==s.b&&(s.t==='cres'||s.t==='dim'||(!A.e.r&&!B.e.r))});sc.marks=(sc.marks||[]).filter(x=>X.has(x.ev));
+function prune(){const X=evIndex(sc);{const tm=tieMap(sc);for(const M of sc.measures)for(const k of VK)for(const evs of M[k]||[])for(const e of evs||[])if(!e.r)for(const n of e.n)if(n.tie&&!tm.has(n.id))delete n.tie}sc.spans=sc.spans.filter(s=>{const A=X.get(s.a),B=X.get(s.b);return A&&B&&(s.t==='box'||s.a!==s.b&&(s.t==='cres'||s.t==='dim'||(!A.e.r&&!B.e.r)))});sc.marks=(sc.marks||[]).filter(x=>X.has(x.ev));for(const x of sc.marks)if(x.to&&!X.has(x.to))delete x.to;
+  {const N=sc.measures.length;for(const n of sc.notes||[])n.m=Math.min(n.m,N-1);sc.media=(sc.media||[]).filter(md=>md.m0<N);for(const md of sc.media)md.m1=Math.min(md.m1,N-1);for(const sp of sc.spans)if(sp.until!=null)sp.until=Math.min(sp.until,N-1)}
   if(sel){sel.m=Math.min(sel.m,sc.measures.length-1);const evs=lay(sc,sel.m,sel.g,sel.v||0);if(!evs){sel=null;return}sel.i=Math.min(sel.i,evs.length-1);const e=evs[sel.i];if(!e||e.r||sel.ni==null||sel.ni>=e.n.length)sel.ni=null;
     if(sel.am!=null&&!(lay(sc,sel.am,sel.g,sel.v||0)||[])[sel.ai])sel.am=sel.ai=null}}
 function commit(fn){const snap=JSON.stringify(sc);if(fn()===false)return;undo.push(snap);if(undo.length>200)undo.shift();redo=[];prune();save();render();if(play&&play.loop)refreshLoop()}
@@ -1362,7 +1363,8 @@ function needSel(){if(!sel||!selEv())sel={g:0,m:0,i:0,ni:null};return sel}
 function refMidi(g,m,i,v=0){const L=seq(sc,g,v);let k=L.findIndex(x=>x.m===m&&x.i===i);for(k--;k>=0;k--){const e=L[k].e;if(!e.r)return midiOf(e.n[e.n.length-1])}
   return{F4:50,C3:60,C4:57,G8:59}[clefAt(sc,m,g)]||71}
 function nearestOct(s,a,ref){let b=4,bd=1e9;for(let o=0;o<=8;o++){const d=Math.abs(midiOf({s,o,a})-ref);if(d<bd){bd=d;b=o}}return b}
-function addBarAfter(m){sc.measures.splice(m+1,0,{time:null,key:null,st:[]});sc.measures[m+1].st=blankBar(sc,m+1)}
+function shiftBars(from,d){for(const n of sc.notes||[])if(n.m>=from)n.m=Math.max(0,n.m+d);for(const md of sc.media||[]){if(md.m0>=from)md.m0=Math.max(0,md.m0+d);if(md.m1>=from)md.m1=Math.max(md.m0,md.m1+d)}for(const sp of sc.spans||[])if(sp.until!=null&&sp.until>=from)sp.until=Math.max(0,sp.until+d)}
+function addBarAfter(m){sc.measures.splice(m+1,0,{time:null,key:null,st:[]});sc.measures[m+1].st=blankBar(sc,m+1);if(m+1<sc.measures.length-1)shiftBars(m+1,1)}
 function advance(g,m,k,v=0){if(k+1<lay(sc,m,g,v).length){sel={g,m,i:k+1,ni:null,v};return}if(m+1>=sc.measures.length)addBarAfter(m);if(v)ensureV(sc,m+1,g,v);sel={g,m:m+1,i:0,ni:null,v}}
 function pitch(s,add,acc){if(restMode){restMode=false;drawDurs()}needSel();const e=selEv();
   if((add||chordMode)&&e&&!e.r){const a=acc??keyAlt(keyAt(sc,sel.m),s),top=e.n[e.n.length-1];let o=top.o-1;while(midiOf({s,o,a})<=midiOf(top))o++;
@@ -1397,7 +1399,7 @@ const setAcc=a=>editNotes(n=>{n.a=a});
 function tie(){const T=targets();if(!T.length)return toast('Select a note first.');const all=T.every(n=>n.tie);commit(()=>T.forEach(n=>{if(all)delete n.tie;else n.tie=true}))}
 function del(){if(gsel)return gdel();{const MS=multiSel();if(MS){commit(()=>clearMulti(MS));return toast(`Cleared bars ${MS.m0+1}–${MS.m1+1} on ${MS.g1-MS.g0+1} staves.`)}}const e=selEv();if(!e)return;
   if(e.gr&&sel.am==null)return commit(()=>{lay(sc,sel.m,sel.g,sel.v||0).splice(sel.i,1);sel.ni=null});
-  if(sel.am!=null)return commit(()=>{for(const x of rangeEvs()){const M=lay(sc,x.m,sel.g,sel.v||0);M[x.i]={...rest(x.e.d,x.e.dots),...(x.e.tup?{tup:x.e.tup}:{})}}});
+  if(sel.am!=null)return commit(()=>{const R=rangeEvs();for(const x of R.slice().reverse()){const M=lay(sc,x.m,sel.g,sel.v||0);if(x.e.gr)M.splice(x.i,1);else M[x.i]={...rest(x.e.d,x.e.dots),...(x.e.tup?{tup:x.e.tup}:{})}}const L_=lay(sc,sel.m,sel.g,sel.v||0)||[];sel.i=Math.min(sel.i,L_.length-1);if(sel.am===sel.m)sel.ai=Math.min(sel.ai,L_.length-1)});
   if(sel.ni!=null&&e.n.length>1)return commit(()=>{e.n.splice(sel.ni,1);sel.ni=null});
   if(e.r)return move(1);
   commit(()=>{lay(sc,sel.m,sel.g,sel.v||0)[sel.i]={...rest(e.d,e.dots),...(e.tup?{tup:e.tup}:{})};sel.ni=null})}
@@ -1411,7 +1413,8 @@ function move(d,ext){if(sel&&sel.g2!=null){delete sel.g2;delete sel.am;delete se
   if(ext){if(sel.am==null){sel.am=sel.m;sel.ai=sel.i}}else sel.am=sel.ai=null;sel.m=n.m;sel.i=n.i;sel.ni=null;mark();status();
   const el=elOf(n.m,sel.g,n.i,sel.v||0);if(el){const r=el.getBoundingClientRect();if(r.bottom>innerHeight||r.top<70)el.scrollIntoView({block:'center'})}}
 function delBar(){if(sc.measures.length<2)return toast('A score needs at least one bar.');const m=sel?sel.m:sc.measures.length-1;
-  commit(()=>{if(m===0){const nx=sc.measures[1];nx.time=nx.time||sc.measures[0].time;if(nx.key==null)nx.key=sc.measures[0].key}sc.measures.splice(m,1);if(sel)sel={g:sel.g,m:Math.min(m,sc.measures.length-1),i:0,ni:null}})}
+  commit(()=>{const cur=sc.measures[m],nx=sc.measures[m+1];if(nx){if(cur.time&&!nx.time){nx.time=cur.time;if(cur.timeHide)nx.timeHide=cur.timeHide;if(cur.timeSym)nx.timeSym=cur.timeSym}if(cur.key!=null&&nx.key==null)nx.key=cur.key;if(cur.tempo&&cur.tempo.bpm&&!(nx.tempo&&nx.tempo.bpm))nx.tempo={...cur.tempo,ramp:undefined}}
+    sc.measures.splice(m,1);shiftBars(m+1,-1);if(sel)sel={g:sel.g,m:Math.min(m,sc.measures.length-1),i:0,ni:null}})}
 
 /* dialogs */
 function dialog(html,ok){const md=$('#modal'),f=$('#dlg');f.innerHTML=html+'<div class="row end"><button type="button" class="btn" data-x="cancel">Cancel</button><button class="btn pri">OK</button></div>';
@@ -1662,7 +1665,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10zp';
+const APPV='2026.12.10zq';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2376,6 +2379,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Fixes</b>: deleting a selection with grace notes no longer overfills the bar; deleting a bar keeps its time signature, key and tempo change for the bars after it; rehearsal notes, fixed media and box arrows follow bars that are added or deleted; a box around a single note or rest is kept; a technique line whose end note is deleted keeps its first text.</li>
   <li><b>Feathered beams</b> (select eighths or shorter with ⬚ Range, then Marks → More… → Feathered beam): the beam fans out for accelerando or closes in for ritardando, and playback speeds up or slows down to match.</li>
   <li><b>Extended techniques</b> (Marks → More… → Techniques…): col legno, sul pont./tasto, overpressure, flz., slap, air, multiphonics, key clicks, bisb., sprechstimme and more, with the usual noteheads; gradual changes (ord. – – – sul pont.) with a dashed line; clusters on chords. Playback follows pizz., col legno, air, slap and ord.</li>
   <li><b>Aleatoric boxes</b> (Marks → More… → Aleatoric box): box a figure to repeat freely (ad lib., with an arrow to show how long), ×N, or for ≈ N seconds; playback loops it. <b>Time-space bars</b> (Score → Time… or More…): bars that last a number of seconds, showing their length or start time above them.</li>
