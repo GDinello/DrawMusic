@@ -37,6 +37,7 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **View…:** pages or **panorama** (one endless line, scroll sideways), standard or **proportional** spacing, bar numbers on each system, every 5 bars or every bar, and hiding empty staves.
 - **Go to…** (`Ctrl`+`G`) jumps to a bar.
 - **⌕ Find** (`Ctrl`+`K`) finds any command by name, with its shortcut.
+- **Print one part:** **Export → Print one part** prints the selected instrument alone (Save as PDF for a file).
 - **Scores** keeps every score on this device, saved as you work: open, duplicate, delete, start a new one or open a file. 🕘 shows earlier versions (one every few minutes, the last 12) and restores any of them; Undo brings back the newer one.
 
 ## Pitch
@@ -55,6 +56,8 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - All of these are engraved, affect playback, and are exported to MusicXML. Importing reads them back.
 
 ## Chords, tempo, rehearsal marks
+
+- **Typed marks:** **Marks → Text** (`X`) opens a box under the selected note, like a Dorico popover: type a dynamic (`mf`, `pp`, `sfz`), `<` or `>` for a hairpin to the next note (also `p<f`), or words (pizz., dolce, sul pont., rit.). `Space` after a dynamic or hairpin moves to the next note, `Tab` after words, `Enter` ends. The dialog with placement and style options is in **⌕ Find → Expression text with style options**.
 
 - **Chord symbols:** **Marks → Chords** (`K`) opens a box above the selected note: type C, Am7, F#m7b5, Bb/D, Gsus4, C7#9… and press `Space` for the next note or rest; `Enter` ends. Tap a chord symbol to change it. They are engraved with proper ♯ and ♭, exported and imported as MusicXML harmony, and can play as a soft piano (Mixer).
 - **Tempo:** **Marks → Tempo…** sets a tempo change and/or tempo text (Allegro, Andante…) from the selected bar; on bar 1 it sets the starting tempo and whether ♩ = … is shown. Playback follows every change.
@@ -117,6 +120,8 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Mixer…** (`M`): realistic or synth sound, room (small room, studio, concert hall, church, dry) and reverb amount, master volume, speed (25–200 %), metronome click, one-bar count-in, and each instrument's volume, pan, mute and solo. Settings are kept on the device; volume, pan, mute and solo are saved with the score.
 - **Loop** (⟲, `O`) repeats the selected bars (or the selected bar) and picks up your edits while it plays. Without loop, playback stops at the end. `Shift`+`Space` plays from the start.
 - **Swing and human feel:** swing from light (58 %) to hard (75 %) on eighth notes, and a human feel slider that adds small timing and loudness variations.
+- **Playback line:** a line follows the music in the score (Mixer to turn it off).
+- **Tuning:** A4 from 415 to 466 Hz (Mixer), for baroque pitch or orchestras tuning higher.
 - **Audio export:** **Export → Audio (WAV)** saves the whole playback as a sound file.
 - **Expression:** glissandi slide in pitch, slurred notes play legato, and the text marks pizz./arco, trem. and con sord./senza sord. switch to the matching sound.
 - Dynamics, hairpins, accents, staccato, fermatas and grace notes shape the performance, and soft dynamics also sound darker.
