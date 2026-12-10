@@ -768,8 +768,16 @@ function writeAt(sc,m,g,tick,len,notes,tieOut,extra,v=0){let first=null;
     tick+=ticks(q.d,q.dots);len-=ticks(q.d,q.dots);if(notes&&(len>0||tieOut))ev.n.forEach(n=>n.tie=true)}
   return first}
 /* items: [{len, notes:[{s,o,a,c}]|null, art, ferm}] written one after another from bar m, tick; bars are added at the end when needed */
+function tupletRun(items,k){const it=items[k],t=it.tup;let j=k;while(j+1<items.length&&items[j+1].tup&&items[j+1].tup.k===t.k&&j+1-k<t.c)j++;return items.slice(k,j+1)}
+function tupletEvents(run){const t=run[0].tup,id=nid('t'),out=[];for(const it of run){const base=it.len*t.n/t.m,c=CANDS.find(c=>Math.abs(c.t-base)<1);if(!c)return null;
+    const ev=it.notes?{id:nid('e'),d:c.d,dots:c.dots,n:it.notes.map(n=>({id:nid('n'),s:n.s,o:n.o,a:n.a,...(n.c?{c:n.c}:{})}))}:rest(c.d,c.dots);ev.tup={id,n:t.n,m:t.m};if(it.art&&it.notes)ev.art=it.art.slice();if(it.ferm)ev.ferm=1;out.push(ev)}return out}
 function writeLine(sc,g,m,tick,items,v=0){const ids=[];
-  for(const it of items){let len=it.len,first=null;
+  for(let k=0;k<items.length;k++){const it=items[k];
+    if(it.tup){const run=tupletRun(items,k),T=run.reduce((a,x)=>a+x.len,0),evs=tupletEvents(run);
+      if(evs&&run.length===it.tup.c){while(m>=sc.measures.length)addBlankBar(sc);if(tick>=cap(sc,m)){m++;tick=0;while(m>=sc.measures.length)addBlankBar(sc)}
+        if(tick+T>cap(sc,m)&&T<=cap(sc,m)){if(v)ensureV(sc,m,g,v);writeAt(sc,m,g,tick,cap(sc,m)-tick,null,false,null,v);m++;tick=0;while(m>=sc.measures.length)addBlankBar(sc)}
+        if(tick+T<=cap(sc,m)){if(v)ensureV(sc,m,g,v);spliceSpan(sc,m,g,v,tick,T,evs);evs.forEach(e=>ids.push(e.id));tick+=T;k+=run.length-1;continue}}}
+    let len=it.len,first=null;
     while(len>0){while(m>=sc.measures.length)addBlankBar(sc);if(v)ensureV(sc,m,g,v);const C=cap(sc,m);if(tick>=C){m++;tick=0;continue}
       const take=Math.min(len,C-tick),ev=writeAt(sc,m,g,tick,take,it.notes,len>take,first?null:{...(it.art?{art:it.art.slice()}:{}),...(it.ferm?{ferm:1}:{})},v);
       if(!first)first=ev;len-=take;tick+=take;if(tick>=C&&len>0){m++;tick=0}}
@@ -777,9 +785,10 @@ function writeLine(sc,g,m,tick,items,v=0){const ids=[];
   return{m,tick,ids}}
 function posOf(sc,m,g,i,v=0){return starts(lay(sc,m,g,v)||[])[i]||0}
 /* read a range of events back as items, merging tied notes */
-function extractLine(sc,list){const out=[];for(const x of list){const e=x.e,len=evT(e),prev=out[out.length-1];if(e.gr)continue;
-    if(prev&&prev.tied&&!e.r&&prev.notes&&prev.notes.length===e.n.length&&prev.notes.every((n,k)=>midiOf(n)===midiOf(e.n[k]))){prev.len+=len;prev.tied=e.n.some(n=>n.tie);continue}
-    out.push({len,notes:e.r?null:e.n.map(n=>({s:n.s,o:n.o,a:n.a,...(n.c?{c:n.c}:{})})),tied:!e.r&&e.n.some(n=>n.tie),art:e.art,ferm:e.ferm})}
+function extractLine(sc,list){const out=[],cnt={};for(const x of list)if(x.e.tup&&!x.e.gr)cnt[x.e.tup.id]=(cnt[x.e.tup.id]||0)+1;
+  for(const x of list){const e=x.e,len=evT(e),prev=out[out.length-1];if(e.gr)continue;
+    if(prev&&prev.tied&&!prev.tup&&!e.tup&&!e.r&&prev.notes&&prev.notes.length===e.n.length&&prev.notes.every((n,k)=>midiOf(n)===midiOf(e.n[k]))){prev.len+=len;prev.tied=e.n.some(n=>n.tie);continue}
+    out.push({len,notes:e.r?null:e.n.map(n=>({s:n.s,o:n.o,a:n.a,...(n.c?{c:n.c}:{})})),tied:!e.r&&e.n.some(n=>n.tie),art:e.art,ferm:e.ferm,...(e.tup?{tup:{n:e.tup.n,m:e.tup.m,k:e.tup.id,c:cnt[e.tup.id]}}:{})})}
   return out}
 
 /* ---------- transposition ---------- */
@@ -827,7 +836,7 @@ function voiceNear(pcs,center,prev){let best=null,bc=1e9;
 const CENTER={G2:66,F4:50,C3:60,C4:57,G8:57};
 /* opts: style functional|jazz|quartal|planing|cluster|spectral|negative, rhythm note|beat|bar, chords 'same'|g|'none', bass g|'none', tonic pc, mode, seed */
 function harmonize(sc,list,g,opts){const R=rng(opts.seed||1),flat=keyAt(sc,list[0].m)<0,mv=list[0].v||0;
-  const slots=[];if(opts.rhythm==='note'){for(const x of list)slots.push({m:x.m,tick:posOf(sc,x.m,g,x.i,mv),len:evT(x.e),mel:x.e.r?null:hz(x.e.n[x.e.n.length-1]),x})}
+  const slots=[];if(opts.rhythm==='note'){for(const x of list){const pv=slots[slots.length-1];if(x.e.tup&&pv&&pv.tup===x.e.tup.id&&pv.m===x.m){pv.len+=evT(x.e);continue}slots.push({m:x.m,tick:posOf(sc,x.m,g,x.i,mv),len:evT(x.e),mel:x.e.r?null:hz(x.e.n[x.e.n.length-1]),x,tup:x.e.tup&&x.e.tup.id})}}
   else{const byBar={};for(const x of list)(byBar[x.m]=byBar[x.m]||[]).push(x);
     for(const m of Object.keys(byBar).map(Number)){const xs=byBar[m],t0=posOf(sc,m,g,xs[0].i,mv),last=xs[xs.length-1],t1=posOf(sc,m,g,last.i,mv)+evT(last.e),tm=timeAt(sc,m);
       const beat=opts.rhythm==='bar'?t1-t0:(tm.u===8&&tm.n%3===0?3*W/8:W/tm.u);
@@ -886,6 +895,7 @@ function transformItems(items,op,o){const P=n=>hz(n),flat=o.flat;
   const mapPitch=fn=>items.map(it=>({...it,notes:it.notes?it.notes.map(n=>toNote(fn(P(n)),flat)):null}));
   const first=items.find(i=>i.notes),axis=first?P(first.notes[0]):60;
   const diat=fn=>{const S=scaleNotes(o.tonic,SCALES[o.mode==='minor'?'minor':'major'][1],0,127);return mapPitch(v=>{const i=S.indexOf(nearestIn(S,v)),j=fn(i,S.indexOf(nearestIn(S,axis)));return S[Math.max(0,Math.min(S.length-1,j))]+(v-S[i])})};
+  const units=its=>{const U=[];for(let k=0;k<its.length;k++){if(its[k].tup){const r=tupletRun(its,k);U.push(r);k+=r.length-1}else U.push([its[k]])}return U};
   const R=rng((o.seed||1)*2654435761>>>0),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const spread=v=>{const k=o.spread||0;if(!k)return v;let x=v+12*(Math.floor(R()*(2*k+1))-k);const lo=o.lo??21,hi=o.hi??108;while(x>hi)x-=12;while(x<lo)x+=12;return x};
   const respread=its=>o.spread?its.map(it=>it.notes?{...it,notes:(()=>{const d=spread(P(it.notes[0]))-P(it.notes[0]);return it.notes.map(n=>toNote(P(n)+d,flat))})()}:it):its;
@@ -893,14 +903,14 @@ function transformItems(items,op,o){const P=n=>hz(n),flat=o.flat;
     case 'perm':{const idx=items.map((it,k)=>it.notes?k:-1).filter(k=>k>=0),fix=o.keep&&idx.length>2,mid=fix?idx.slice(1,-1):idx.slice(),pool=sh(mid.map(k=>items[k].notes));
       if(!o.keep&&pool.length>1&&mid.every((k,j)=>items[k].notes===pool[j])){pool.push(pool.shift())}
       const out=items.map(it=>({...it,tied:false}));mid.forEach((k,j)=>{out[k]={...out[k],notes:pool[j]}});return respread(out)}
-    case 'permr':{const out=sh(items.map(it=>({...it,tied:false})));if(out.every((it,k)=>it===items[k])&&out.length>1)out.push(out.shift());return respread(out)}
-    case 'rotate':{const n=items.length,k=((o.rot||1)%n+n)%n;return respread(items.slice(k).concat(items.slice(0,k)).map(i=>({...i,tied:false})))}
+    case 'permr':{const U=units(items),out=sh(U.slice());if(out.length>1&&out.every((u,k)=>u===U[k]))out.push(out.shift());return respread(out.flat().map(it=>({...it,tied:false})))}
+    case 'rotate':{const U=units(items),n=U.length,k=((o.rot||1)%n+n)%n;return respread(U.slice(k).concat(U.slice(0,k)).flat().map(i=>({...i,tied:false})))}
     case 'retro':return items.slice().reverse().map(i=>({...i,tied:false}));
     case 'inv':return o.chromatic?mapPitch(v=>2*axis-v):diat((i,a)=>2*a-i);
     case 'retroinv':return transformItems(transformItems(items,'inv',o),'retro',o);
     case 'aug':return items.map(i=>({...i,len:i.len*2}));
     case 'dim':return items.map(i=>({...i,len:Math.max(W/64,i.len/2)}));
-    case 'seq':{let out=[];for(let r=0;r<=o.times;r++)out=out.concat(r?(o.chromatic?mapPitch(v=>v+o.step*r):diat((i)=>i+o.step*r)):items.map(i=>({...i})));return out}
+    case 'seq':{let out=[];for(let r=o.out==='replace'?0:1;r<=o.times;r++)out=out.concat(r?(o.chromatic?mapPitch(v=>v+o.step*r):diat((i)=>i+o.step*r)):items.map(i=>({...i})));return out}
     case 'canon':return o.chromatic||o.interval%12===0?mapPitch(v=>v+o.interval):diat(i=>i+o.dsteps)}
   return items}
 /* sample a drawing as a melodic contour: pts in staff spaces (y down from the top staff line) */
@@ -946,7 +956,7 @@ migrate(sc);
 let libT=0;const save=()=>{try{localStorage.setItem(LS,JSON.stringify(sc))}catch(e){}clearTimeout(libT);libT=setTimeout(()=>{try{libStore()}catch(e){}},700)};
 let tt;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),Math.max(2600,msg.length*55))}
 const selEv=()=>{if(!sel)return null;const evs=lay(sc,sel.m,sel.g,sel.v||0);return evs?evs[sel.i]||null:null};
-function prune(){const X=evIndex(sc);sc.spans=sc.spans.filter(s=>{const A=X.get(s.a),B=X.get(s.b);return A&&B&&s.a!==s.b&&(s.t==='cres'||s.t==='dim'||(!A.e.r&&!B.e.r))});sc.marks=(sc.marks||[]).filter(x=>X.has(x.ev));
+function prune(){const X=evIndex(sc);{const tm=tieMap(sc);for(const M of sc.measures)for(const k of VK)for(const evs of M[k]||[])for(const e of evs||[])if(!e.r)for(const n of e.n)if(n.tie&&!tm.has(n.id))delete n.tie}sc.spans=sc.spans.filter(s=>{const A=X.get(s.a),B=X.get(s.b);return A&&B&&s.a!==s.b&&(s.t==='cres'||s.t==='dim'||(!A.e.r&&!B.e.r))});sc.marks=(sc.marks||[]).filter(x=>X.has(x.ev));
   if(sel){sel.m=Math.min(sel.m,sc.measures.length-1);const evs=lay(sc,sel.m,sel.g,sel.v||0);if(!evs){sel=null;return}sel.i=Math.min(sel.i,evs.length-1);const e=evs[sel.i];if(!e||e.r||sel.ni==null||sel.ni>=e.n.length)sel.ni=null;
     if(sel.am!=null&&!(lay(sc,sel.am,sel.g,sel.v||0)||[])[sel.ai])sel.am=sel.ai=null}}
 function commit(fn){const snap=JSON.stringify(sc);if(fn()===false)return;undo.push(snap);if(undo.length>200)undo.shift();redo=[];prune();save();render();if(play&&play.loop)refreshLoop()}
@@ -1346,6 +1356,10 @@ function genDlg(){const g=sel?sel.g:0,m0=sel?sel.m:0,L=staffList(sc);
 const capsFrom=(m,n)=>Array.from({length:n},(_,k)=>cap(sc,Math.min(m+k,sc.measures.length-1)));
 function phraseOpts(o,k,over){const[lo,hi]=rangeFor(o.g,o.reg);return{seed:o.seed+k*101,flat:keyAt(sc,o.m)<0,scale:o.scale,root:o.root,lo,hi,contour:o.contour,density:o.density,cadence:true,...over}}
 const label=(id,v)=>{if(id)sc.marks.push({id:nid('k'),t:'text',ev:id,v,plain:1,bold:1})};
+/* a passage that starts or ends inside a tuplet takes the whole tuplet */
+function wholeTuplets(list){if(!list.length)return list;const have=new Set(list.map(x=>x.e.id)),grow=x=>{if(!x.e.tup)return[];const evs=lay(sc,x.m,x.g,x.v||0),[a,b]=groupSpan(evs,x.i),r=[];
+    for(let k=a;k<=b;k++){const e=evs[k];if(!have.has(e.id))r.push({m:x.m,g:x.g,i:k,e,v:x.v||0})}return r};
+  const f=list[0],l=list[list.length-1],head=grow(f).filter(y=>y.i<f.i),tail=grow(l).filter(y=>y.i>l.i&&!head.some(h=>h.e.id===y.e.id));return head.concat(list,tail)}
 const GEN={
   phrase:o=>{const[lo,hi]=rangeFor(o.g,o.reg);writeLine(sc,o.g,o.m,0,genPhrase({...phraseOpts(o,0),caps:capsFrom(o.m,o.bars),cadence:o.cad}));sel={g:o.g,m:o.m,i:0,ni:null}},
   form:o=>{const n=o.pl,caps=capsFrom(o.m,n);const A=genPhrase({...phraseOpts(o,0),caps});const opp={arch:'valley',rising:'falling',falling:'rising',wave:'arch',valley:'arch',walk:'walk'}[o.contour];
@@ -1365,8 +1379,8 @@ const GEN={
     else if(o.tk==='spectrum'){let f0=root;while(f0>lo-12)f0-=12;const P=[];for(let k=1;k<=o.np;k++){const v=f0+12*Math.log2(k);if(v>=lo-12&&v<=hi+12)P.push(toNote(v,flat))}items=[{len:total,notes:P.length?P:[toNote(root,flat)]}]}
     else{const step=o.np>12?Q/2:o.np>6?Q:2*Q;items=Array.from({length:Math.floor(total/step)},()=>({len:step,notes:[toNote(root,flat)]}))}
     writeLine(sc,o.g,o.m,0,items);sel={g:o.g,m:o.m,i:0,ni:null}},
-  harm:o=>{const X=evIndex(sc),list=o.ids.map(id=>X.get(id)).filter(x=>x&&!x.e.gr).map(x=>({m:x.m,g:x.g,i:x.i,e:x.e,v:x.v}));if(!list.length)return false;harmonize(sc,list,o.g,o)},
-  xform:o=>{const X=evIndex(sc),list=o.ids.map(id=>X.get(id)).filter(Boolean);if(!list.length)return false;if(o.op.startsWith('dyn'))return applyDyn(list,o);
+  harm:o=>{const X=evIndex(sc),list=wholeTuplets(o.ids.map(id=>X.get(id)).filter(Boolean)).filter(x=>x&&!x.e.gr).map(x=>({m:x.m,g:x.g,i:x.i,e:x.e,v:x.v}));if(!list.length)return false;harmonize(sc,list,o.g,o)},
+  xform:o=>{const X=evIndex(sc),list=wholeTuplets(o.ids.map(id=>X.get(id)).filter(Boolean));if(!list.length)return false;if(o.op.startsWith('dyn'))return applyDyn(list,o);
     const src=extractLine(sc,list);let items=transformItems(src,o.op,o);
     if(['perm','permr','rotate'].includes(o.op)&&o.times>1)for(let k=1;k<o.times;k++)items=items.concat(transformItems(src,o.op,{...o,seed:(o.seed||1)+k*7919,rot:(o.rot||1)*(k+1)}));
     const a=list[0],z=list[list.length-1];let m,t,g;
@@ -1394,7 +1408,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   const lv=(nm,d)=>`<select name="${nm}">${LEVELS.map(x=>`<option${x===d?' selected':''}>${x}</option>`).join('')}</select>`;
   dialog(`<h2>Transform</h2>
     <label>Kind<select name="cat"><option value="shape">Shapes: retrograde, inversion, sequence, canon…</option><option value="perm">Permutation: shuffle, rotate</option><option value="dyn">Dynamics: crescendo, swell, random…</option></select></label>
-    <label data-cat="shape">Operation<select name="op_shape"><option value="retro">Retrograde (backwards)</option><option value="inv">Inversion (upside down)</option><option value="retroinv">Retrograde inversion</option><option value="aug">Augmentation (twice as long, written after)</option><option value="dim">Diminution (twice as fast, written after)</option><option value="seq">Sequence (repeat, stepping)</option><option value="canon">Canon (imitation on another staff)</option></select></label>
+    <label data-cat="shape">Operation<select name="op_shape"><option value="retro">Retrograde (backwards)</option><option value="inv">Inversion (upside down)</option><option value="retroinv">Retrograde inversion</option><option value="aug">Augmentation (twice as long, written after)</option><option value="dim">Diminution (twice as fast, written after)</option><option value="seq">Sequence (repeat, stepping; in place keeps the original first)</option><option value="canon">Canon (imitation on another staff)</option></select></label>
     <label data-cat="perm">Permutation<select name="op_perm"><option value="perm">Shuffle the pitches, same rhythm</option><option value="permr">Shuffle the notes with their rhythms</option><option value="rotate">Rotate: start from a later note</option></select></label>
     <label data-cat="dyn">Dynamics<select name="op_dyn"><option value="dyncres">Crescendo</option><option value="dyndim">Diminuendo</option><option value="dynswell">Swell (&lt; &gt;)</option><option value="dynfade">Fade and return (&gt; &lt;)</option><option value="dynrand">Random dynamics</option><option value="dynterr">Terraced (a new level each bar)</option><option value="dynclear">Remove dynamics and hairpins</option></select></label>
     <div class="row" data-op="seq"><label>Step each time<select name="step">${[-4,-3,-2,-1,1,2,3,4,5].map(x=>`<option${x===1?' selected':''}>${x}</option>`).join('')}</select></label><label>Repeats<select name="times"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label></div>
@@ -1410,7 +1424,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
     <p class="note" data-op="perm permr rotate">↻ Again (Tools) makes a new random version.</p>
     <label data-noop="dyncres dyndim dynswell dynfade dynrand dynterr dynclear">Write it<select name="out"><option value="replace" selected>In the same place (replace the selection)</option><option value="after">After the selection</option>${L.map((x,i)=>`<option value="${i}">At the same time on ${esc(x.name)}</option>`).join('')}</select></label>`,
     v=>{const op=v['op_'+v.cat],f=keyAt(sc,sel.m),MS=multiSel(),list=MS&&op.startsWith('dyn')?scopeList('sel').filter(x=>!(x.v)):selList(),iv=+v.int,inst=partInst(sc.parts[L[g].pi]);
-      const inPlace=['retro','inv','retroinv','perm','permr','rotate'];xformDlg.last={cat:v.cat,op,d0:v.d0,d1:v.d1,spread:v.spread,out:v.out};
+      const inPlace=['retro','inv','retroinv','perm','permr','rotate','seq'];xformDlg.last={cat:v.cat,op,d0:v.d0,d1:v.d1,spread:v.spread,out:v.out==='after'||v.out==='replace'?v.out:undefined};
       const o={op,ids:list.map(x=>x.e.id),out:v.out==='replace'&&!inPlace.includes(op)?'after':op==='canon'&&(v.out==='after'||v.out==='replace')?String(Math.min(g+1,L.length-1)):v.out,chromatic:!!v.chrom,step:+v.step,
         times:['perm','permr','rotate'].includes(op)?+v.ptimes:+v.times,delay:+v.delay,interval:iv,dsteps:{'-12':-7,'0':0,'12':7,'-7':-4,'7':4}[iv],flat:f<0,tonic:TONIC_PC(f),mode:'major',
         seed:(Date.now()%100000)+1,spread:+v.spread||0,keep:!!v.keep,rot:+v.rot||1,lo:inst?inst.lo:21,hi:inst?inst.hi:108,d0:v.d0,d1:v.d1,unit:v.unit,pins:!!v.pins};
@@ -1424,7 +1438,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10f';
+const APPV='2026.12.10g';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
