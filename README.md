@@ -47,6 +47,8 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 
 ## Pitch
 
+- **Hold a letter for its accidentals:** in Write, hold C, D, E… for half a second: a menu with 𝄫 ♭ ♮ ♯ 𝄪 and the quarter tones (¼♭ ¾♭ ¼♯ ¾♯) opens above it. Slide to one and let go, or tap it. The key signature's own accidental is outlined. A quick tap still writes the note as the key says.
+
 - **Semitones and octaves:** `↑` `↓` move a semitone, `Ctrl`/`Alt` + `↑` `↓` an octave. The ♯ ♭ ♮ buttons set the accidental directly, and **♯⇄♭** (`J`) respells a note enharmonically.
 - **Microtones:** **+¼** and **−¼** (`=` and `-`) add quarter-tone accidentals. **¢** sets a cents offset, shown above the note.
 - Microtones play back and are kept in MusicXML.

@@ -157,6 +157,10 @@ h1 span{color:var(--acc)}
 #focusbar[hidden]{display:none}#focusbar span{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#focusbar .btn{min-height:34px;padding:0 10px}
 #lyed{position:absolute;z-index:6;display:flex;gap:3px;align-items:center;transform:translateX(-50%)}
 #lyed[hidden]{display:none}
+#accpop{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px;display:grid;gap:5px}#accpop[hidden]{display:none}
+#accpop .ar{display:flex;gap:5px}#accpop button{min-width:46px;height:50px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:600 17px var(--f-b);display:flex;align-items:center;justify-content:center;gap:1px;touch-action:none}
+#accpop .q button{height:38px;font-size:14px;flex:1}#accpop button span{font-size:1.15em}#accpop button.key{border-color:var(--acc)}#accpop button.hov,#accpop button:active{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+#pitches .pitch{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
 #paper g.syl,#paper g.harm,#paper g.dynam,#paper g.dir,#paper g.tempo,#paper g.reh{cursor:move}#paper .tmove{opacity:.75}#paper .tmove *{fill:var(--acc)!important}
 #pline{position:absolute;width:2px;margin-left:-1px;background:var(--play);opacity:.75;border-radius:1px;pointer-events:none;transition:left .09s linear,top .2s,height .2s;z-index:3}#pline[hidden]{display:none}#lyed.cs #lyin{font:600 16px/1.2 var(--f-b);font-style:normal}#lyed.cs [data-l=verse],#lyed.mk [data-l=verse]{display:none}#lyed.mk #lyin{font:italic 600 16px/1.2 Georgia,serif}
 #lyin{font:italic 16px/1.2 Georgia,'Times New Roman',serif;min-width:3.2ch;width:4ch;max-width:16ch;padding:3px 6px;border:2px solid var(--acc);border-radius:7px;background:#fff;color:#000;text-align:center;outline:none}
@@ -196,6 +200,7 @@ h1 span{color:var(--acc)}
   <div class="grp" data-tab="write" id="durs"></div>
   <div class="grp" data-tab="write" id="pitches"></div>
   <div class="grp" data-tab="write" id="piano" hidden></div>
+  <div id="accpop" hidden role="menu" aria-label="Sharps and flats"></div>
   <div class="grp" data-tab="write"><button class="btn" data-a="rest" title="Rest mode: the duration buttons enter rests (or press 0)">Rest</button><button class="btn" data-a="chord" title="When on, letters add notes to the chord (or hold Shift)">+Chd</button><button class="btn" data-a="tie" title="Tie to the next note (T)">Tie</button><button class="btn" data-a="slur" title="Slur to the next note, or over a Shift-selected range (S)">Slur</button><button class="btn" data-a="del" title="Delete: note becomes a rest, or deletes the selected drawing (Del)" aria-label="Delete">⌫</button><button class="btn" data-a="prev" title="Previous (←)" aria-label="Previous">‹</button><button class="btn" data-a="next" title="Next (→)" aria-label="Next">›</button></div>
   <div class="grp" data-tab="write"><button class="btn" data-a="voice" title="Voice 1 to 4 on the same staff: tap to step through (Alt+1, Alt+2, Alt+4)">V1</button><button class="btn" data-a="trip" title="Triplet of the current duration (Alt+3)">3:2</button><button class="btn" data-a="tuplet" title="Any tuplet, or remove one">n:m</button><button class="btn" data-a="grace" title="Grace note before the selected note (/); again switches slashed and unslashed">Grace</button><button class="btn" data-a="lyrics" title="Type lyrics under the notes: Space moves to the next note, a hyphen splits a word (L)">Lyrics</button><select class="btn wide span2" id="stsel" title="Write on another staff or instrument at the same beat: the bass staff, the instrument below… (Alt ↑ ↓)" aria-label="Staff to write on"></select></div>
   <div class="grp" data-tab="write"><button class="btn" data-a="copy" title="Copy (Ctrl C)">Copy</button><button class="btn" data-a="cut" title="Cut (Ctrl X)">Cut</button><button class="btn" data-a="paste" title="Paste at the selected note (Ctrl V)">Paste</button><button class="btn" data-a="repeat" title="Repeat the selection right after itself (R)">Rpt</button><button class="btn" data-a="piano" title="On-screen piano keyboard">🎹</button><button class="btn wide span2" data-a="focus" title="Focus: show only this instrument, larger (Z)">Focus</button></div>
@@ -1164,10 +1169,10 @@ function refMidi(g,m,i,v=0){const L=seq(sc,g,v);let k=L.findIndex(x=>x.m===m&&x.
 function nearestOct(s,a,ref){let b=4,bd=1e9;for(let o=0;o<=8;o++){const d=Math.abs(midiOf({s,o,a})-ref);if(d<bd){bd=d;b=o}}return b}
 function addBarAfter(m){sc.measures.splice(m+1,0,{time:null,key:null,st:[]});sc.measures[m+1].st=blankBar(sc,m+1)}
 function advance(g,m,k,v=0){if(k+1<lay(sc,m,g,v).length){sel={g,m,i:k+1,ni:null,v};return}if(m+1>=sc.measures.length)addBarAfter(m);if(v)ensureV(sc,m+1,g,v);sel={g,m:m+1,i:0,ni:null,v}}
-function pitch(s,add){if(restMode){restMode=false;drawDurs()}needSel();const e=selEv();
-  if((add||chordMode)&&e&&!e.r){const a=keyAlt(keyAt(sc,sel.m),s),top=e.n[e.n.length-1];let o=top.o-1;while(midiOf({s,o,a})<=midiOf(top))o++;
+function pitch(s,add,acc){if(restMode){restMode=false;drawDurs()}needSel();const e=selEv();
+  if((add||chordMode)&&e&&!e.r){const a=acc??keyAlt(keyAt(sc,sel.m),s),top=e.n[e.n.length-1];let o=top.o-1;while(midiOf({s,o,a})<=midiOf(top))o++;
     if(e.n.some(n=>n.s===s&&n.o===o))return;const nn={id:nid('n'),s,o,a};commit(()=>{e.n.push(nn);sortN(e);sel.ni=e.n.indexOf(nn)});audition({n:[nn]});return}
-  const{g,m,i}=sel,v=sel.v||0,a=keyAlt(keyAt(sc,m),s);placeNotes([{id:nid('n'),s,o:nearestOct(s,a,refMidi(g,m,i,v)),a}])}
+  const{g,m,i}=sel,v=sel.v||0,a=acc??keyAlt(keyAt(sc,m),s);placeNotes([{id:nid('n'),s,o:nearestOct(s,a,refMidi(g,m,i,v)),a}])}
 /* write a note or chord at the cursor (used by letters, the on-screen piano and a MIDI keyboard) */
 function placeNotes(ns){needSel();const e=selEv(),{g,m,i}=sel,v=sel.v||0,nn=ns[0];if(restMode){restMode=false;drawDurs()}
   if(e&&e.gr){commit(()=>{e.n=[nn];sel.i=i+1;sel.ni=null});return audition({n:[nn]})}
@@ -1365,7 +1370,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
       if(o.op==='canon'&&+o.out===g)return toast('Choose another staff for the canon.');runGen('xform',o)});switcher()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10c';
+const APPV='2026.12.10d';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -1377,6 +1382,7 @@ function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var
   <p><b>Edit.</b> Copy, Cut, Paste (<kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd>) paste at the selected note and run on over bar lines; Rpt (<kbd>R</kbd>) repeats the selection after itself; <kbd>Ctrl</kbd>+<kbd>A</kbd> selects the staff. 🎹 shows a piano keyboard; View… turns on a MIDI keyboard (Chrome, Edge, Android).</p>
   <p><b>See.</b> Focus (<kbd>Z</kbd>) shows only the instrument you are writing for, larger; ‹ › steps through the instruments, Choose… picks several. Pinch the score to zoom, Fit resets it. View…: pages or panorama, proportional spacing, bar numbers, hiding empty staves. Go to… (<kbd>Ctrl</kbd>+<kbd>G</kbd>) jumps to a bar. ⌕ (<kbd>Ctrl</kbd>+<kbd>K</kbd>) finds any command by name. Scores keeps all your scores on this device, with 🕘 earlier versions (one every few minutes).</p>
   <p><b>Move text.</b> Drag any expression text, dynamic, chord symbol, lyric syllable, tempo mark or rehearsal letter to move it. Tap it to edit it (style, above or below, delete, or put it back in its place). ⌕ Find → “Put all moved text back” resets everything.</p>
+  <p><b>Sharps and flats while writing.</b> Hold a letter (C D E…): a menu with 𝄫 ♭ ♮ ♯ 𝄪 and quarter tones opens; slide to one and let go, or tap it. A quick tap writes the note as the key signature says.</p>
   <p><b>Other staves.</b> The staff menu in Write (▾, or <kbd>Alt</kbd>+<kbd>↑</kbd><kbd>↓</kbd>) moves to the piano’s bass staff or to any instrument at the same beat, so the next letter writes there.</p>
   <p><b>Listen.</b> Playback stops at the end. ⟲ Loop (<kbd>O</kbd>): the first tap loops everything written so far, the second only the selected bar (or bars), the third turns it off; your edits are picked up while it plays. Mixer… (<kbd>M</kbd>): realistic or synth sound, room and reverb amount, volume, speed, metronome, count-in, swing, human feel, chord symbol playback, and each instrument’s volume, pan, mute and solo. Export → Audio (WAV) saves the playback as a sound file. Glissandi slide, slurs play legato, pizz./arco, trem. and con sord./senza sord. change the sound.</p>
   <p><b>Other keys.</b> <kbd>Shift</kbd>+<kbd>Space</kbd> play from the start ·  <kbd>Space</kbd> play from the selected bar · <kbd>T</kbd> tie · <kbd>S</kbd> slur · <kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo · <kbd>?</kbd> this help.</p></div>`,()=>{});const ok=$('#dlg').querySelector('.pri');if(ok)ok.textContent='Close';const c=$('#dlg').querySelector('[data-x=cancel]');if(c)c.remove()}
@@ -1636,6 +1642,24 @@ function jumpStaff(g2){needSel();const L=staffList(sc);if(g2<0||g2>=L.length||g2
   sel={g:g2,m,i:k,ni:null,v:0};if(focus&&!focus.includes(g2))focusOn([L[g2].pi],true);mark();status();const el=elOf(m,g2,k);if(el)el.scrollIntoView({block:'nearest',inline:'nearest'});
   const ev=selEv();toast(`Writing on ${staffLabel(g2)}${ev&&ev.r?': type a letter to put a note here':''}.`)}
 $('#stsel').addEventListener('change',e=>{jumpStaff(+e.target.value);e.target.blur()});
+/* ---------- hold a letter for its sharps and flats (like holding a key on the phone keyboard) ---------- */
+const ACCOPT=[[-2,'𝄫'],[-1,'♭'],[0,'♮'],[1,'♯'],[2,'𝄪']],ACCQ=[[-1.5,'¾♭'],[-.5,'¼♭'],[.5,'¼♯'],[1.5,'¾♯']];
+const accHold={t:0,skip:false,open:false,btn:null,hover:null};
+function accPop(btn){const s=btn.dataset.p,ka=sel&&selEv()?keyAlt(keyAt(sc,sel.m),s):0,pop=$('#accpop');
+  pop.innerHTML=`<div class="ar">${ACCOPT.map(([a,t])=>`<button type="button" data-acc="${a}"${a===ka?' class="key"':''} aria-label="${s}${t}">${s}<span>${t}</span></button>`).join('')}</div><div class="ar q">${ACCQ.map(([a,t])=>`<button type="button" data-acc="${a}" aria-label="${s} ${t}">${s}<span>${t}</span></button>`).join('')}</div>`;
+  pop.hidden=false;pop.dataset.p=s;const r=btn.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
+  pop.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';pop.style.top=Math.max(6,r.top-h-8)+'px';accHold.open=true;try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}}
+function accClose(){const pop=$('#accpop');pop.hidden=true;accHold.open=false;accHold.hover=null}
+function accPick(a){const s=$('#accpop').dataset.p;accClose();pitch(s,false,a)}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('#pitches .pitch');if(!b){if(accHold.open&&!e.target.closest('#accpop'))accClose();return}
+  clearTimeout(accHold.t);accHold.skip=false;accHold.btn=b;accHold.x=e.clientX;accHold.y=e.clientY;accHold.t=setTimeout(()=>{accHold.skip=true;accPop(b)},380)});
+document.addEventListener('pointermove',e=>{if(accHold.t&&!accHold.open&&Math.hypot(e.clientX-accHold.x,e.clientY-accHold.y)>12)clearTimeout(accHold.t);
+  if(!accHold.open)return;const o=document.elementFromPoint(e.clientX,e.clientY),b=o&&o.closest&&o.closest('#accpop [data-acc]');
+  $('#accpop').querySelectorAll('.hov').forEach(x=>x.classList.remove('hov'));if(b)b.classList.add('hov');accHold.hover=b});
+document.addEventListener('pointerup',e=>{clearTimeout(accHold.t);if(accHold.open&&accHold.hover){const a=+accHold.hover.dataset.acc;accPick(a)}});
+document.addEventListener('pointercancel',()=>clearTimeout(accHold.t));
+document.addEventListener('click',e=>{const b=e.target.closest('#accpop [data-acc]');if(b&&accHold.open)accPick(+b.dataset.acc)});
+document.body.appendChild($('#accpop'));document.addEventListener('touchmove',e=>{if(accHold.open)e.preventDefault()},{passive:false});
 /* ---------- go to bar ---------- */
 function gotoDlg(){const n=sc.measures.length;dialog(`<h2>Go to bar</h2><label>Bar (1 to ${n})<input name="m" type="number" inputmode="numeric" min="1" max="${n}" value="${sel?sel.m+1:1}"></label>`,
   v=>{const m=Math.max(0,Math.min(n-1,(+v.m||1)-1)),g=sel?sel.g:(focus?focus[0]:0);sel={g,m,i:0,ni:null};mark();status();const el=elOf(m,g,0);if(el)el.scrollIntoView({block:'center',inline:'center',behavior:'smooth'})});
@@ -1741,7 +1765,6 @@ paper.addEventListener('touchend',e=>{if(!pinch||e.touches.length>=2)return;cons
 /* the page itself never zooms: only the score does (pinch on the score) */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!(e.target.closest&&e.target.closest('#paper')))e.preventDefault()},{passive:false});
-let lastTouchEnd=0;document.addEventListener('touchend',e=>{const now=Date.now();if(now-lastTouchEnd<320&&!(e.target.closest&&e.target.closest('input,textarea,select,#paper')))e.preventDefault();lastTouchEnd=now},{passive:false});
 const reflow=()=>{pinch=null;paper.style.transform='';clearTimeout(reflow.t);reflow.t=setTimeout(()=>{if(lastW!==paper.clientWidth)render();if(lyr)lyPlace(false)},250)};
 addEventListener('orientationchange',reflow);if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(Math.abs(visualViewport.scale-1)>.01)return;reflow()});
 drawPiano();paintToggles();if(prefs.midi)startMidi();
@@ -1835,6 +1858,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Tempo…</b> changes, <b>rehearsal marks</b>, <b>View…</b> panorama and proportional spacing, bar numbers.</li>
   <li><b>Scores</b>: all your scores on this device, with earlier versions; Export → Audio (WAV) and one-part printing.</li>
   <li><b>Text</b> (X): type mf, p&lt;f, pizz., rit. right under the note.</li>
+  <li><b>Hold a letter</b> in Write for ♭ ♯ ♮ 𝄫 𝄪 and quarter tones, like holding a key on the phone keyboard.</li>
   <li><b>Drag text</b>: expression text, dynamics, chord symbols, lyrics, tempo and rehearsal marks can be moved with a finger or the mouse; tap to edit.</li>
   <li><b>⬚ Range</b> (next to the status line): tap the first and the last note to select a passage, also across instruments, without a keyboard. Transform and Harmonize ask for it by themselves.</li>
   <li><b>Open MIDI files</b>: tracks become instruments, quantized to sixteenths. Apple Pencil draws without turning on the pen.</li>
@@ -1923,7 +1947,7 @@ const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,ch
   marktype:()=>lyricEdit(0,null,'mk'),textstyled:textDlg,staffdown:()=>{needSel();jumpStaff(sel.g+1)},staffup:()=>{needSel();jumpStaff(sel.g-1)},parts:()=>partsDlg(),range:toggleRange,resetoffs:()=>resetOffsets(false),resetoffsall:()=>resetOffsets(true),focus:toggleFocus,focuspick:focusDlg,goto:gotoDlg,lyricstext:lyricsDlg,chords:()=>lyricEdit(0,null,'cs'),tempo:tempoDlg,reh:toggleReh,rit:()=>quickText('rit.'),accel:()=>quickText('accel.'),atempo:()=>quickText('a tempo'),
   i3:()=>addInterval(3),i4:()=>addInterval(4),i5:()=>addInterval(5),i6:()=>addInterval(6),i8:()=>addInterval(8),im3:()=>addInterval(-3),im8:()=>addInterval(-8),wav:exportWav,whatsnew:whatsNew};
 A.lyrics=()=>lyricEdit(0);A.text=A.marktype;
-$('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab)return setTab(b.dataset.tab);if(b.dataset.dyn)return addDyn(b.dataset.dyn);if(b.dataset.d)setDur(+b.dataset.d);else if(b.dataset.p)pitch(b.dataset.p,false);else if(A[b.dataset.a])A[b.dataset.a]()});
+$('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab)return setTab(b.dataset.tab);if(b.dataset.dyn)return addDyn(b.dataset.dyn);if(b.dataset.d)setDur(+b.dataset.d);else if(b.dataset.p){if(accHold.skip){accHold.skip=false;return}pitch(b.dataset.p,false)}else if(A[b.dataset.a])A[b.dataset.a]()});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea,.modal,summary'))return;const k=e.key,mod=e.ctrlKey||e.metaKey;
   if(gsel&&!mod&&k.startsWith('Arrow')){e.preventDefault();const st=e.shiftKey?1:.25;return nudge(k==='ArrowLeft'?-st:k==='ArrowRight'?st:0,k==='ArrowUp'?-st:k==='ArrowDown'?st:0)}
   if(k==='?'){e.preventDefault();return helpDlg()}
