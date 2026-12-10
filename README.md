@@ -18,6 +18,7 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Chords:** `Shift`+letter or **+Chd** adds a note to the chord.
 - **Selecting:** tap a note, or a single note of a chord. Shift-tap or `Shift`+`←` `→` selects a passage. On a phone, hold a note for half a second to extend the selection to it.
 - **Passages for several instruments:** Shift-tap (or hold) a note on another staff to select those bars on all the staves in between. **Copy**, **Cut**, **Paste**, **Rpt** and **⌫** then work on all of them (voice 1). `Ctrl`+`Shift`+`A` selects the whole score.
+- **Other staves:** the staff menu in **Write** (▾), or `Alt`+`↑`/`↓`, moves the selection to the piano's bass staff or to any instrument at the same beat, so the next letter writes there (a rest is split at that beat if needed).
 - **Linking notes:** tie (`T`), slur (`S`), and glissando (wavy).
 - **Bars:** add or delete bars, and change the time or key signature from any bar.
 - **Voices:** up to four per staff. **Voice** steps through them, or use `Alt`+`1`, `Alt`+`2`, `Alt`+`Shift`+`3` and `Alt`+`4`. Voices 1 and 3 have stems up, voices 2 and 4 stems down. Accidentals carry across all voices in a bar. The cursor stays at the same beat when you switch.
@@ -33,12 +34,14 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 
 ## Seeing the score
 
+- **Zoom only the score:** pinching zooms the music, never the buttons; the page itself stays fixed in portrait and landscape.
+
 - **Focus** (`Z`) shows only the instrument you are writing for, larger. ‹ › step to the previous or next instrument, **Choose…** shows several, **Show all** returns. Playback still plays everything.
 - **Zoom:** pinch the score on a phone or tablet, or **− Zoom** / **+ Zoom**; **Fit** goes back to the page width.
 - **View…:** pages or **panorama** (one endless line, scroll sideways), standard or **proportional** spacing, bar numbers on each system, every 5 bars or every bar, and hiding empty staves.
 - **Go to…** (`Ctrl`+`G`) jumps to a bar.
 - **⌕ Find** (`Ctrl`+`K`) finds any command by name, with its shortcut.
-- **Print one part:** **Export → Print one part** prints the selected instrument alone (Save as PDF for a file).
+- **Parts for the players:** **Export → Parts for the players** makes a part for each chosen instrument: written (transposed) pitch, empty bars joined into multi-bar rests, A4 pages with the title, composer, instrument name and page numbers, in three staff sizes. Print or save as PDF, or get every part as MusicXML in one .zip for Sibelius, MuseScore, Finale or Dorico.
 - **Scores** keeps every score on this device, saved as you work: open, duplicate, delete, start a new one or open a file. 🕘 shows earlier versions (one every few minutes, the last 12) and restores any of them; Undo brings back the newer one.
 
 ## Pitch
@@ -121,7 +124,7 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - Repeats and 1st/2nd endings are played in order, and both voices and tuplets play at their exact timing.
 - **Realistic sounds:** every instrument plays recorded samples from the FluidR3 General MIDI set, loaded the first time it is used. If the samples can't be loaded, the synth plays automatically.
 - **Mixer…** (`M`): realistic or synth sound, room (small room, studio, concert hall, church, dry) and reverb amount, master volume, speed (25–200 %), metronome click, one-bar count-in, and each instrument's volume, pan, mute and solo. Settings are kept on the device; volume, pan, mute and solo are saved with the score.
-- **Loop** (⟲, `O`) repeats the selected bars (or the selected bar) and picks up your edits while it plays. Without loop, playback stops at the end. `Shift`+`Space` plays from the start.
+- **Loop** (⟲, `O`): the first tap loops everything written so far, the second loops only the selected bar (or selected bars), the third turns it off. Your edits are picked up while it plays. Without loop, playback stops at the end. `Shift`+`Space` plays from the start.
 - **Swing and human feel:** swing from light (58 %) to hard (75 %) on eighth notes, and a human feel slider that adds small timing and loudness variations.
 - **Playback line:** a line follows the music in the score (Mixer to turn it off).
 - **Tuning:** A4 from 415 to 466 Hz (Mixer), for baroque pitch or orchestras tuning higher.
