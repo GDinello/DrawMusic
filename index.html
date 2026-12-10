@@ -159,6 +159,7 @@ h1 span{color:var(--acc)}
 }
 
 #paper{touch-action:pan-x pan-y}
+#paper g.abox{cursor:pointer}
 #micbar{position:fixed;z-index:40;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;background:#12151c;color:#fff;font:500 14px 'Instrument Sans',sans-serif;box-shadow:0 6px 24px #0004}#micbar .mn{font:600 15px 'DM Mono',monospace;min-width:7.5ch}#micbar .lv{width:46px;height:6px;border-radius:3px;background:#ffffff26;overflow:hidden}#micbar .lv i{display:block;height:100%;width:0;background:#38d39f}#micbar button{border:0;border-radius:999px;padding:6px 12px;background:#fff;color:#12151c;font:600 13px 'Instrument Sans',sans-serif}[data-a=mic].on{background:#d93a3a!important;color:#fff!important}
 #paper g.rnote{cursor:pointer}@media print{body:not(.printnotes) #paper g.rnote{display:none}}.rnl{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px;max-height:44vh;overflow:auto}.rnl li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;padding:7px 9px;border:1px solid var(--line);border-radius:10px}.rnl li.done{opacity:.55}.rnl li.done .rt{text-decoration:line-through}.rnl .rb{font:600 12px 'DM Mono',monospace;white-space:nowrap}.rnl .rt{white-space:pre-wrap;word-break:break-word;cursor:pointer}
 .stl{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px 10px;margin:6px 0}
@@ -541,8 +542,8 @@ function toMusicXML(sc0){
             o+=`<note>${e.gr?`<grace${e.gr==='acc'?' slash="yes"':''}/>`:''}${j?'<chord/>':''}<pitch><step>${n.s}</step>${n.a||n.c?`<alter>${+(n.a+(n.c||0)/100).toFixed(2)}</alter>`:''}<octave>${n.o}</octave></pitch>${e.gr?'':`<duration>${t}</duration>`}${tt?'<tie type="stop"/>':''}${ts?'<tie type="start"/>':''}<voice>${v}</voice>${ty}${a!=null?`<accidental>${ACCX[a]}</accidental>`:''}${tm}${e.hd&&HEADS[e.hd]?`<notehead>${HEADS[e.hd][1]}</notehead>`:''}${stf}${j===0?beam:''}${nots.length?`<notations>${nots.join('')}</notations>`:''}${j===0?lyr:''}</note>`})})})});
       if(pi===0&&M.nav){const nv=M.nav,tx=NAVTXT[nv.jump]||(nv.tocoda?'To Coda':nv.fine?'Fine':'');if(tx){const snd=nv.jump?(nv.jump.startsWith('dc')?'dacapo="yes"':'dalsegno="s1"'):nv.tocoda?'tocoda="c1"':'fine="yes"';o+=`<direction placement="above"><direction-type><words font-style="italic" font-weight="bold">${tx}</words></direction-type><sound ${snd}/></direction>`}}
       {const bl=M.bar||{},vr=voltaRuns(sc),st=vr.find(r=>r.a===m),en=vr.find(r=>r.b===m),last=m===sc.measures.length-1;
-        if(bl.r==='rptend'||bl.r==='dbl'||bl.r==='end'||en||last){const nextV=en&&vr.find(r=>r.a===m+1);
-          o+=`<barline location="right"><bar-style>${bl.r==='rptend'||bl.r==='end'||(last&&!bl.r)?'light-heavy':bl.r==='dbl'?'light-light':'regular'}</bar-style>${en?`<ending number="${en.n}" type="${bl.r==='rptend'||nextV?'stop':'discontinue'}"/>`:''}${bl.r==='rptend'?'<repeat direction="backward"/>':''}</barline>`}}
+        if(bl.r==='rptend'||bl.r==='dbl'||bl.r==='dashed'||bl.r==='end'||en||last){const nextV=en&&vr.find(r=>r.a===m+1);
+          o+=`<barline location="right"><bar-style>${bl.r==='rptend'||bl.r==='end'||(last&&!bl.r)?'light-heavy':bl.r==='dbl'?'light-light':bl.r==='dashed'?'dashed':'regular'}</bar-style>${en?`<ending number="${en.n}" type="${bl.r==='rptend'||nextV?'stop':'discontinue'}"/>`:''}${bl.r==='rptend'?'<repeat direction="backward"/>':''}</barline>`}}
       o+='</measure>'});
     o+='</part>';g0+=ns});
   return o+'</score-partwise>'}
@@ -1271,14 +1272,25 @@ function collectNotes(range){
             else if(on.includes('arp')){const d=Math.min(W/48,L_/(base.length+1));out.push({...x,s:x.s+j*d})}
             else out.push(x)});notes.push(...out)}}
       t+=len}})}));
+  /* aleatoric boxes: the boxed figure repeats (N times, freely until the arrow ends, or for N seconds) */
+  {const tbx=m=>{const M=sc.measures[m];return M&&M.secs?cap(sc,m)/Q*60/M.secs:tempoAt(sc,m)};
+    for(const sp of sc.spans||[]){if(sp.t!=='box')continue;const A=evIndex(sc).get(sp.a),B=evIndex(sc).get(sp.b);if(!A||!B||A.g!==B.g)continue;
+      order.forEach((m,k)=>{if(m!==A.m)return;const kb=order.indexOf(B.m,k);if(kb<0)return;const a=ms[k]+posOf(sc,A.m,A.g,A.i,A.v||0),b=ms[kb]+posOf(sc,B.m,B.g,B.i,B.v||0)+evT(B.e),L=b-a;if(L<=0)return;
+        let E=b;if(sp.until!=null){const ku=order.indexOf(sp.until,kb);if(ku>=0)E=Math.max(b,ms[ku]+cap(sc,sp.until))}if(sp.rep==='secs'&&sp.secs)E=a+Math.round(sp.secs*Q*tbx(A.m)/60);
+        const src=notes.filter(x=>x.g===A.g&&x.s>=a&&x.s<b),reps=[];
+        if(sp.rep==='n'){for(let j=1;j<Math.max(1,sp.n||2);j++)reps.push(a+L*j)}else{let st=b;while(st<E-1&&reps.length<400){if(sp.rep==='free')st+=Math.round(L*.3*Math.random());if(st>=E)break;reps.push(st);st+=L}
+          if(E<b)for(const x of src){if(x.s>=E)x.mute=1;else x.end=Math.min(x.end,E)}
+          for(const x of notes)if(x.g===A.g&&x.s>=b&&x.s<E)x.mute=1}
+        for(const st of reps){const d=st-a;for(const x of src){const s_=x.s+d;if(sp.rep!=='n'&&s_>=E)continue;if(s_>=t0)notes.push({...x,s:s_,end:sp.rep!=='n'?Math.min(x.end+d,E):x.end+d})}}})}}
   /* sustain pedal: notes keep sounding until the pedal is released */
   {const ped=[];for(const sp of sc.spans||[])if(sp.t==='ped'){const A=evIndex(sc).get(sp.a),B=evIndex(sc).get(sp.b);if(!A||!B)continue;const pi=staffList(sc)[A.g].pi,ka=order.indexOf(A.m),kb=order.indexOf(B.m,Math.max(0,ka));if(ka<0||kb<0)continue;
       ped.push({pi,a:ms[ka]+posOf(sc,A.m,A.g,A.i,A.v||0),b:ms[kb]+posOf(sc,B.m,B.g,B.i,B.v||0)+evT(B.e)})}
     if(ped.length){const L=staffList(sc);for(const x of notes){const pi=L[x.g]&&L[x.g].pi;for(const P_ of ped)if(P_.pi===pi&&x.s>=P_.a&&x.s<P_.b&&x.end<P_.b){x.end=P_.b;x.dl=1}}}}
   /* the clock: tempo changes from bars, rit./accel./a tempo from text marks, swing */
   const kOf=t=>{let lo=0,hi=order.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(ms[mid]<=t)lo=mid;else hi=mid-1}return lo};
-  let cur=tempoAt(sc,order[0]??0),ramp=null;const pts=[{t:0,b:cur}],evs_=[...tchg.values()];
-  order.forEach((m,k)=>{if(!k)return;const tp=sc.measures[m].tempo,pm=order[k-1];if(tp&&tp.bpm&&tp.ramp&&m===pm+1){evs_.push({t:ms[Math.max(0,k-tp.ramp)],k:'ramp',t1:ms[k],b:tp.bpm});return}if((tp&&tp.bpm)||tempoAt(sc,m)!==tempoAt(sc,pm)||m!==pm+1)evs_.push({t:ms[k],k:'set',b:tempoAt(sc,m)})});
+  const tb=m=>{const M=sc.measures[m];return M&&M.secs?cap(sc,m)/Q*60/M.secs:tempoAt(sc,m)};
+  let cur=tb(order[0]??0),ramp=null;const pts=[{t:0,b:cur}],evs_=[...tchg.values()];
+  order.forEach((m,k)=>{if(!k)return;const tp=sc.measures[m].tempo,pm=order[k-1],ts=sc.measures[m].secs||sc.measures[pm].secs;if(!ts&&tp&&tp.bpm&&tp.ramp&&m===pm+1){evs_.push({t:ms[Math.max(0,k-tp.ramp)],k:'ramp',t1:ms[k],b:tp.bpm});return}if(ts||(tp&&tp.bpm)||tempoAt(sc,m)!==tempoAt(sc,pm)||m!==pm+1)evs_.push({t:ms[k],k:'set',b:tb(m)})});
   evs_.sort((a,b)=>a.t-b.t);
   for(const x of evs_){if(ramp&&x.t<ramp.t1){const bi=ramp.b0+(ramp.b1-ramp.b0)*(x.t-ramp.t0)/(ramp.t1-ramp.t0);pts.pop();pts.push({t:x.t,b:bi});cur=bi}ramp=null;
     if(x.k==='ramp'){if(x.t1<=x.t){pts.push({t:x.t1,b:cur},{t:x.t1,b:x.b});cur=x.b;continue}pts.push({t:x.t,b:cur},{t:x.t1,b:x.b});ramp={t0:x.t,t1:x.t1,b0:cur,b1:x.b};cur=x.b;continue}
@@ -1299,7 +1311,7 @@ function buildPlayback(range,loop){const P=collectNotes(range),L=staffList(sc),s
   const MS_=mediaSpecs(P,audible);if(!P.notes.length&&!MS_.length)return null;const total=Math.min(Math.max(P.total,...(loop?[]:MS_.map(x=>x.end))),600);
   const m0=P.order[P.startK]??0,bt=beatOf(timeAt(sc,m0)),beatsIn=Math.round(cap(sc,m0)/bt),cin=prefs.countin&&!loop?beatsIn*bt*P.spt:0,OFF=(loop?0:LEAD)+cin;
   const tun=12*Math.log2((prefs.a4||440)/440),hu=(prefs.human||0)/100,rnd=x=>{const h=Math.sin(x.s*12.9898+x.md*78.233+x.g*37.719)*43758.5453;return h-Math.floor(h)};
-  const specs=P.notes.filter(x=>x.sn!=='none'&&audible(L[x.g].pi)&&P.sec(x.s)-P.S0<total).slice(0,12000).map(x=>{const vo=x.pad?{}:voiceOf(x.g),inst=x.pad?'pno':instOfStaff(x.g),f=hu?rnd(x):.5,tg=x.tq&&TECH_GM[x.tq]&&TECH_GM[x.tq][inst];
+  const specs=P.notes.filter(x=>!x.mute&&x.sn!=='none'&&audible(L[x.g].pi)&&P.sec(x.s)-P.S0<total).slice(0,12000).map(x=>{const vo=x.pad?{}:voiceOf(x.g),inst=x.pad?'pno':instOfStaff(x.g),f=hu?rnd(x):.5,tg=x.tq&&TECH_GM[x.tq]&&TECH_GM[x.tq][inst];
     return{md:x.md+tun,t:OFF+Math.max(0,P.sec(x.s)-P.S0+(f-.5)*.036*hu),dur:Math.max(.03,(P.sec(x.end)-P.sec(x.s))*x.dl*.97),sn:tg&&x.tq==='pizz'?'pluck':x.sn,vel:Math.min(1,x.vel*(1+((f*7)%1-.5)*.26*hu)),inst,gm:tg||vo.gm||undefined,nos:vo.nos||undefined,pi:L[x.g].pi,...(x.glide!=null?{glide:x.glide+tun}:{})}});
   for(const x of MS_)specs.push({...x,t:OFF+x.t});
   for(let j=0;cin&&j<beatsIn;j++)specs.push({click:true,acc:j===0,t:(loop?0:LEAD)+j*bt*P.spt});
@@ -1414,6 +1426,7 @@ function timeDlg(m0){const m=Number.isInteger(m0)?m0:sel?sel.m:0,M=sc.measures[m
     <label class="chk"><input type="checkbox" name="hide"${M.timeHide?' checked':''}> Hide it (the bars still count in this time)</label>
     ${m>0&&M.time?`<div class="row"><label>Move this change to bar<input name="to" type="number" inputmode="numeric" min="2" max="${N}" value="${m+1}"></label></div><label class="chk"><input type="checkbox" name="del"> Remove this change (back to ${timeAt(sc,m-1).n}/${timeAt(sc,m-1).u})</label>`:''}
     ${moved?'<label class="chk"><input type="checkbox" name="back"> Put it back in its place</label>':''}
+    <p class="note">For bars in seconds instead of beats: <button type="button" class="btn" data-ts style="min-height:0;padding:3px 10px">⏱ Time-space bars…</button></p>
     ${changes.length?`<p class="note">Time changes: ${changes.map(k=>`<button type="button" class="btn" data-go="${k}" style="min-height:0;padding:3px 9px;margin:2px">bar ${k+1}: ${sc.measures[k].time.n}/${sc.measures[k].time.u}${sc.measures[k].timeHide?' (hidden)':''}</button>`).join('')}</p>`:''}
     <p class="note">Tap a time signature in the score to open this; drag it to move it on the page.</p>`,
     v=>{const nt={n:Math.max(1,Math.min(32,+v.n||t.n)),u:+v.u||t.u},to=v.to?Math.max(1,Math.min(N-1,(+v.to||m+1)-1)):m;let msg='';
@@ -1428,7 +1441,7 @@ function timeDlg(m0){const m=Number.isInteger(m0)?m0:sel?sel.m:0,M=sc.measures[m
       if(msg)toast(msg)});
   const f=$('#dlg'),upd=()=>{const n=+f.querySelector('[name=n]').value,u=+f.querySelector('[name=u]').value;f.querySelector('[data-sym]').hidden=!(n===4&&u===4||n===2&&u===2)};
   f.querySelectorAll('[name=n],[name=u]').forEach(x=>x.addEventListener('input',upd));f.querySelector('[name=u]').addEventListener('change',upd);upd();
-  f.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{sel={g:0,m:+b.dataset.go,i:0,ni:null};timeDlg(+b.dataset.go)})}
+  f.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{sel={g:0,m:+b.dataset.go,i:0,ni:null};timeDlg(+b.dataset.go)});f.querySelector('[data-ts]').onclick=()=>{sel=sel||{g:0,m,i:0,ni:null};tsDlg()}}
 function keyDlg(){const m=sel?sel.m:0;dialog(`<h2>Key from bar ${m+1}</h2><label>Key<select name="key">${keyOpts(keyAt(sc,m))}</select></label>`,v=>commit(()=>{const f=+v.key;sc.measures[m].key=(m>0&&f===keyAt(sc,m-1))?null:f}))}
 
 /* ---------- selection helpers for the tools ---------- */
@@ -1636,7 +1649,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10zj';
+const APPV='2026.12.10zl';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -1871,7 +1884,7 @@ const CMDS=()=>[
   ['Instruments…','instr',''],['Transpose…','transpose',''],['Harmonize…','harm',''],['Generate…','gen',''],['Transform…','xform',''],['Generate again','again',''],['Concert / transposed pitch','concert',''],['Add bars from a photo…','photo',''],
   ['Add a bar','addbar',''],['Delete the bar','delbar',''],['Time signature…','time',''],['Key signature…','key',''],['Clef…','clef',''],['Repeats and endings…','repeats',''],['Jumps (D.C., D.S., coda)…','jumps',''],
   ['View options…','view',''],['Focus on this instrument (zoomed)','focus','Z'],['Focus on instruments…','focuspick',''],['Go to bar…','goto','Ctrl+G'],['Fit to width','zfit',''],['Panorama / page view','pano',''],['On-screen piano on/off','piano',''],['MIDI keyboard on/off','midi',''],['Zoom in','zin',''],['Zoom out','zout',''],
-  ['Rehearsal notes…','notes',''],['Microphone input (sing or play notes)','mic',''],['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export stems and click track','x:stems',''],['Share as a link','x:share',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
+  ['Rehearsal notes…','notes',''],['Aleatoric box (repeat freely, ×N, ≈ seconds)…','box',''],['Time-space bars (seconds, senza misura)…','tspace',''],['Microphone input (sing or play notes)','mic',''],['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export stems and click track','x:stems',''],['Share as a link','x:share',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
 function runCmd(k){if(k.startsWith('dyn:'))return addDyn(k.slice(4));if(k.startsWith('x:'))return actions[k.slice(2)]();if(A[k])return A[k]()}
 function cmdDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;let hi=0,list=CMDS();
   f.innerHTML=`<input class="cmdq" type="search" placeholder="Type a command: paste, crescendo, transpose…" aria-label="Search commands" autocomplete="off"><ul class="cmdl" role="listbox"></ul>`;
@@ -2162,7 +2175,7 @@ function lineSpan(t){const L=selList().filter(x=>!x.e.gr);if(!L.length)return to
 function moreMarksDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;
   const it=[['art:stacciss','▾','Staccatissimo'],['art:upbow','V','Up-bow'],['art:dnbow','⊓','Down-bow'],['art:harm','o','Harmonic'],['art:snap','ⓢ','Snap pizzicato'],['art:stop','+','Left-hand pizz.'],
     ['orn:tr','tr','Trill'],['orn:mord','<svg viewBox="0 0 26 14" width="24" height="13" aria-hidden="true"><path d="M2 10l4-6 4 6 4-6 4 6 4-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13 0v14" stroke="currentColor" stroke-width="1.6"/></svg>','Mordent'],['orn:mordinv','<svg viewBox="0 0 26 14" width="24" height="13" aria-hidden="true"><path d="M2 10l4-6 4 6 4-6 4 6 4-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>','Inverted mordent'],['orn:turn','∾','Turn'],['orn:arp','⌇','Arpeggio'],['orn:breath','’','Breath mark'],['orn:caes','//','Caesura'],
-    ['trem','≡','Tremolo'],['head','◇','Notehead…'],['line:8va','8va','8va line'],['line:8vb','8vb','8vb line'],['line:15ma','15ma','15ma line'],['line:15mb','15mb','15mb line'],['line:ped','Ped.','Pedal'],['gliss','⟋','Glissando'],['split','✂','Split…'],['join','⁀','Join']];
+    ['trem','≡','Tremolo'],['head','◇','Notehead…'],['line:8va','8va','8va line'],['line:8vb','8vb','8vb line'],['line:15ma','15ma','15ma line'],['line:15mb','15mb','15mb line'],['line:ped','Ped.','Pedal'],['gliss','⟋','Glissando'],['split','✂','Split…'],['join','⁀','Join'],['box','▭','Aleatoric box…'],['tspace','⏱','Time-space bars…']];
   f.innerHTML=`<h2>More marks</h2><p class="note">For the selected notes. Tap again to remove.</p><div class="palette">${it.map(([k,g,t])=>`<button type="button" class="btn" data-mm="${k}"><b>${g}</b><small>${t}</small></button>`).join('')}</div><div class="row end"><button class="btn">Close</button></div>`;
   f.onclick=e=>{const b=e.target.closest('[data-mm]');if(!b)return;const[k,v]=b.dataset.mm.split(':');md.hidden=true;f.onclick=null;
     setTimeout(()=>{if(k==='art')artToggle(v);else if(k==='orn')ornToggle(v);else if(k==='line')lineSpan(v);else if(k==='trem')tremCycle();else if(k==='head')headDlg();else if(k==='split')splitDlg();else if(k==='join')joinNotes();else if(A[k])A[k]()},10)};
@@ -2349,6 +2362,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Aleatoric boxes</b> (Marks → More… → Aleatoric box): box a figure to repeat freely (ad lib., with an arrow to show how long), ×N, or for ≈ N seconds; playback loops it. <b>Time-space bars</b> (Score → Time… or More…): bars that last a number of seconds, showing their length or start time above them.</li>
   <li><b>Microphone input</b> (🎤 in the Write tab): sing or play, hold each note, and it is written at the cursor with the selected duration. A small bar shows the pitch you’re making.</li>
   <li><b>Rehearsal notes</b> (Score → 📝 Notes…): pin a note to a bar, for one instrument or the whole score. Notes show as small numbered yellow tags; tap one to edit it, tick it done, or jump from the list. They don’t print unless you choose to.</li>
   <li><b>Share as a link</b> (Export): the whole score travels inside the link, so anyone can open it in a browser; it opens as a new score in their library.</li>
@@ -2449,7 +2463,7 @@ const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,ch
   sound:()=>{soundMode=soundMode==='real'?'synth':'real';try{localStorage.setItem('drawmusic.sound',soundMode)}catch(e){}paint();toast(soundMode==='real'?'Realistic sounds: recorded instruments with hall reverb (loaded on first use, needs a connection).':'Simple synth: works offline.')},grace:insertGrace,clef:clefDlg,jumps:jumpsDlg,voice:()=>setVoice(sel?((sel.v||0)+1)%4:1),trip:()=>makeTuplet(3,2,cur.d),tuplet:tupletDlg,lyrics:lyricsDlg,repeats:repeatsDlg,instr:instrDlg,transpose:transposeDlg,harm:harmDlg,gen:genDlg,xform:xformDlg,again,help:helpDlg,photo:()=>photoDlg(),
   concert:()=>{sc.concert=sc.concert===false;save();render();toast(sc.concert?'Concert pitch: everything is shown as it sounds.':'Transposed score: transposing instruments are shown as they read.')},
   undo:doUndo,redo:doRedo,zout:()=>zoomBy(-4),zin:()=>zoomBy(4),zfit:()=>{zoom=0;try{localStorage.removeItem(LZ)}catch(e){}render()},
-  copy:()=>copySel(),cut,paste,repeat:repeatSel,selall:()=>selectAll(),selscore:()=>selectAll(true),playstart:()=>{stop();togglePlay(true)},loop:toggleLoop,mixer:mixerDlg,offline:offlineDlg,mic:()=>micToggle(),notes:()=>notesDlg(),view:viewDlg,pano:togglePano,library:libraryDlg,cmd:cmdDlg,new:newDlg,save:()=>$('#bSave').click(),
+  copy:()=>copySel(),cut,paste,repeat:repeatSel,selall:()=>selectAll(),selscore:()=>selectAll(true),playstart:()=>{stop();togglePlay(true)},loop:toggleLoop,mixer:mixerDlg,offline:offlineDlg,box:()=>boxDlg(),tspace:tsDlg,mic:()=>micToggle(),notes:()=>notesDlg(),view:viewDlg,pano:togglePano,library:libraryDlg,cmd:cmdDlg,new:newDlg,save:()=>$('#bSave').click(),
   piano:()=>{prefs.piano=!prefs.piano;savePrefs();drawPiano();paintToggles();if(prefs.piano)setTab('write')},midi:()=>{prefs.midi=!prefs.midi;savePrefs();if(prefs.midi)startMidi();else{stopMidi();toast('MIDI input off.')}},
   marktype:()=>lyricEdit(0,null,'mk'),textstyled:textDlg,split:splitDlg,join:joinNotes,trem:tremCycle,head:headDlg,more:moreMarksDlg,o_tr:()=>ornToggle('tr'),o_mord:()=>ornToggle('mord'),o_turn:()=>ornToggle('turn'),o_arp:()=>ornToggle('arp'),o_breath:()=>ornToggle('breath'),l_8va:()=>lineSpan('8va'),staffdown:()=>{needSel();jumpStaff(sel.g+1)},staffup:()=>{needSel();jumpStaff(sel.g-1)},parts:()=>partsDlg(),range:toggleRange,tempo0:()=>tempoDlg(sel&&sel.m>0?sel.m:0),example:openExample,resetoffs:()=>resetOffsets(false),resetoffsall:()=>resetOffsets(true),focus:toggleFocus,focuspick:focusDlg,focuspick:focusDlg,goto:gotoDlg,lyricstext:lyricsDlg,chords:()=>lyricEdit(0,null,'cs'),tempo:tempoDlg,reh:toggleReh,rit:()=>quickText('rit.'),accel:()=>quickText('accel.'),atempo:()=>quickText('a tempo'),
   i3:()=>addInterval(3),i4:()=>addInterval(4),i5:()=>addInterval(5),i6:()=>addInterval(6),i8:()=>addInterval(8),im3:()=>addInterval(-3),im8:()=>addInterval(-8),wav:exportWav,whatsnew:whatsNew};
@@ -2488,7 +2502,7 @@ function origin(a,X=evIndex(sc)){let m=Math.min(a.m,sc.measures.length-1),g=a.g,
   const st=staffEl(m,g);if(!st)return null;const r=staffLines(st),u=(r.bottom-r.top)/4||8;
   return{x:ex??(r.left+a.fx*(r.right-r.left)),y:r.top,u,m,g}}
 const HANDLES={nw:[0,0],n:[.5,0],ne:[1,0],e:[1,.5],se:[1,1],s:[.5,1],sw:[0,1],w:[0,.5]};
-function drawGfx(){paper.querySelectorAll('g.gfx').forEach(g=>g.remove());const pages=[...paper.querySelectorAll('.page')];if(!pages.length)return;drawNav();try{drawMedia()}catch(e){console.error(e)}try{drawNotes()}catch(e){console.error(e)}const X=(sc.graphics||[]).length?evIndex(sc):null;
+function drawGfx(){paper.querySelectorAll('g.gfx').forEach(g=>g.remove());const pages=[...paper.querySelectorAll('.page')];if(!pages.length)return;drawNav();try{drawMedia()}catch(e){console.error(e)}try{drawNotes()}catch(e){console.error(e)}try{drawTS();drawBoxes()}catch(e){console.error(e)}const X=(sc.graphics||[]).length?evIndex(sc):null;
   for(const sh of sc.graphics||[]){const o=origin(sh.anchor,X);if(!o)continue;
     const pg=pages.find(p=>{const r=p.getBoundingClientRect();return o.y>=r.top-4&&o.y<=r.bottom+4})||pages[0];
     const svg=pg.querySelector('svg.definition-scale')||pg.querySelector('svg');const M=svg&&svg.getScreenCTM();if(!M)continue;const I=M.inverse(),px=Math.hypot(I.a,I.b),k=px*o.u;
@@ -2614,6 +2628,46 @@ async function micToggle(){if(mic)return micStop();if(!navigator.mediaDevices||!
   mic.raf=requestAnimationFrame(tick)}
 function micStop(){if(!mic)return;cancelAnimationFrame(mic.raf);mic.stream.getTracks().forEach(t=>t.stop());try{mic.ac.close()}catch(e){}mic.bar.remove();mic=null;document.querySelectorAll('[data-a=mic]').forEach(b=>b.classList.remove('on'))}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mic)micStop()});
+/* ---------- time-space bars and aleatoric boxes ---------- */
+const svgOf=st=>{const svg=st.closest('svg.definition-scale')||st.ownerSVGElement,M=svg&&svg.getScreenCTM();if(!M)return null;const I=M.inverse();let gx=svg.querySelector(':scope > g.gfx');if(!gx){gx=document.createElementNS(NS,'g');gx.setAttribute('class','gfx');svg.append(gx)}return{svg,gx,I,map:(X,Y)=>[I.a*X+I.c*Y+I.e,I.b*X+I.d*Y+I.f],k:Math.hypot(I.a,I.b)}};
+const fmtClock=t=>{const m_=Math.floor(t/60),s_=t-m_*60;return m_+':'+(s_<10?'0':'')+(Math.round(s_*10)/10).toString().replace(/\.0$/,'')};
+function barStarts(){const out=[];let t=0;sc.measures.forEach((M,m)=>{out.push(t);t+=M.secs||cap(sc,m)/Q*60/(tempoAt(sc,m)||72)});return out}
+function drawTS(){if(!sc.measures.some(M=>M.secs))return;const L=staffList(sc),g0=(focus||L.map((_,g)=>g))[0],T0=barStarts();
+  sc.measures.forEach((M,m)=>{if(!M.secs)return;const st=staffEl(m,g0);if(!st)return;const S=svgOf(st);if(!S)return;const r=staffLines(st),u=(r.bottom-r.top)/4||8,k=S.k*u,f=v=>(v*k).toFixed(1);
+    const sty=M.secsShow||'dur',txt=sty==='tc'?fmtClock(T0[m]):sty==='both'?`${fmtClock(T0[m])} · ${M.secs}″`:`${M.secs}″`,top=(st.closest('.page')||S.svg).getBoundingClientRect().top+2.2*u,[x,y]=S.map(r.left+.6*u,Math.max(top,r.top-3.4*u)),w=(txt.length*.62+.9)*1.5;
+    S.gx.insertAdjacentHTML('beforeend',`<g class="tsl" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><rect x="0" y="${f(-1.45)}" width="${f(w)}" height="${f(2)}" rx="${f(.25)}" fill="#fff" stroke="#000" stroke-width="${f(.12)}"/><text x="${f(.45)}" y="${f(.1)}" font-size="${f(1.5)}" font-family="Times New Roman,serif" font-weight="bold">${esc(txt)}</text></g>`)})}
+function boxLabel(sp){return sp.rep==='n'?`×${sp.n||2}`:sp.rep==='secs'?`≈ ${sp.secs||5}″`:'ad lib.'}
+function drawBoxes(){const B_=(sc.spans||[]).filter(sp=>sp.t==='box');if(!B_.length)return;const idx=evIndex(sc),shown=focus||staffList(sc).map((_,g)=>g);
+  for(const sp of B_){const A=idx.get(sp.a),B=idx.get(sp.b);if(!A||!B||A.g!==B.g||!shown.includes(A.g))continue;const Ls=seq(sc,A.g,A.v||0),i0=Ls.findIndex(x=>x.e.id===sp.a),i1=Ls.findIndex(x=>x.e.id===sp.b);if(i0<0||i1<i0)continue;
+    const rows=new Map();for(let q=i0;q<=i1;q++){const x=Ls[q],el=document.getElementById(x.e.id),st=staffEl(x.m,A.g);if(!el||!st)continue;const r=el.getBoundingClientRect(),sl=staffLines(st),key=Math.round(sl.top);const R=rows.get(key)||{st,l:1e9,r:-1e9,t:sl.top,b:sl.bottom,u:(sl.bottom-sl.top)/4||8};R.l=Math.min(R.l,r.left);R.r=Math.max(R.r,r.right);R.t=Math.min(R.t,r.top);R.b=Math.max(R.b,r.bottom);rows.set(key,R)}
+    let first=true,last=null;for(const R of rows.values()){const S=svgOf(R.st);if(!S)continue;const u=R.u,p0=S.map(R.l-.7*u,R.t-.9*u),p1=S.map(R.r+.7*u,R.b+.9*u),k=S.k*u,f=v=>(v*k).toFixed(1);
+      S.gx.insertAdjacentHTML('beforeend',`<g class="abox" data-box="${sp.a}"><rect x="${p0[0].toFixed(1)}" y="${p0[1].toFixed(1)}" width="${(p1[0]-p0[0]).toFixed(1)}" height="${(p1[1]-p0[1]).toFixed(1)}" fill="none" stroke="#000" stroke-width="${f(.16)}"/>${first?`<text x="${p0[0].toFixed(1)}" y="${(p0[1]-.45*k).toFixed(1)}" font-size="${f(1.45)}" font-family="Times New Roman,serif" font-style="italic" font-weight="bold">${esc(boxLabel(sp))}</text>`:''}<rect x="${p0[0].toFixed(1)}" y="${p0[1].toFixed(1)}" width="${(p1[0]-p0[0]).toFixed(1)}" height="${(p1[1]-p0[1]).toFixed(1)}" fill="#000" fill-opacity="0"/></g>`);first=false;last={R,S,x:p1[0],y:(p0[1]+p1[1])/2}}
+    /* the arrow: from the box to the end of the "until" bar, row by row */
+    if(last&&sp.rep!=='n'&&sp.until!=null&&sp.until>=B.m){const segs=new Map();for(let m=B.m;m<=Math.min(sp.until,sc.measures.length-1);m++){const st=staffEl(m,A.g);if(!st)continue;const sl=staffLines(st),key=Math.round(sl.top),G=segs.get(key)||{st,l:sl.left,r:sl.right,mid:(sl.top+sl.bottom)/2};G.l=Math.min(G.l,sl.left);G.r=Math.max(G.r,sl.right);segs.set(key,G)}
+      const all=[...segs.values()];all.forEach((G,j)=>{const S=svgOf(G.st);if(!S)return;const u=last.R.u,k=S.k*u,f=v=>(v*k).toFixed(1),y=S.map(0,G.mid)[1],x0=j===0?last.x:S.map(G.l,0)[0],x1=S.map(G.r-.4*u,0)[0];if(x1<=x0+2)return;
+        S.gx.insertAdjacentHTML('beforeend',`<g class="abox" data-box="${sp.a}"><path d="M${x0.toFixed(1)},${y.toFixed(1)}H${x1.toFixed(1)}" stroke="#000" stroke-width="${f(.16)}"/>${j===all.length-1?`<path d="M${(x1-.9*k).toFixed(1)},${(y-.45*k).toFixed(1)}L${x1.toFixed(1)},${y.toFixed(1)}L${(x1-.9*k).toFixed(1)},${(y+.45*k).toFixed(1)}" fill="none" stroke="#000" stroke-width="${f(.16)}"/>`:''}</g>`)})}}}
+paper.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('g.abox');if(t&&!pen){const sp=(sc.spans||[]).find(x=>x.t==='box'&&x.a===t.dataset.box);if(sp)boxDlg(sp)}});
+function boxDlg(cur){let a,b,g;if(cur){a=cur.a;b=cur.b}else{const e=selEv();if(!e)return toast('Select the notes to put in a box (use ⬚ Range for more than one).');
+    if(sel.am!=null){const r=rangeEvs();if(!r.length)return toast('Select some notes first.');if(new Set(r.map(x=>x.g)).size>1)return toast('A box is for one staff: select notes on a single staff.');a=r[0].e.id;b=r[r.length-1].e.id}else{a=b=e.id}
+    const ex=(sc.spans||[]).find(sp=>sp.t==='box'&&(sp.a===a||sp.b===b));if(ex)cur=ex}
+  const B=evIndex(sc).get(cur?cur.b:b),bm=B?B.m:0;const c=cur||{rep:'free',n:3,secs:10,until:bm};
+  dialog(`<h2>Aleatoric box</h2><p class="note">The boxed notes repeat on their own, out of time with the others.</p>
+    <label>Repeat<select name="rep"><option value="free"${c.rep==='free'?' selected':''}>Freely (ad lib.), with an arrow</option><option value="n"${c.rep==='n'?' selected':''}>A number of times (×N)</option><option value="secs"${c.rep==='secs'?' selected':''}>For a number of seconds (≈ N″)</option></select></label>
+    <div class="row"><label data-r="n">Times<input name="n" type="number" min="2" max="99" value="${c.n||3}"></label><label data-r="secs">Seconds<input name="secs" type="number" min="1" max="600" step="0.5" value="${c.secs||10}"></label><label data-r="until">Arrow until the end of bar<input name="until" type="number" min="${bm+1}" max="${sc.measures.length}" value="${(c.until??bm)+1}"></label></div>
+    ${cur?'<label class="chk"><input type="checkbox" name="del"> Remove the box</label>':''}<p class="note">Playback loops the figure inside its time (free repeats with small random gaps). Tap a box in the score to change it.</p>`,
+    v=>{commit(()=>{sc.spans=sc.spans||[];if(v.del&&cur){sc.spans=sc.spans.filter(x=>x!==cur);return}const o=cur||{t:'box',a,b};o.rep=v.rep;o.n=Math.max(2,+v.n||3);o.secs=Math.max(1,+v.secs||10);o.until=Math.max(bm,(+v.until||bm+1)-1);if(!cur)sc.spans.push(o)});toast(v.del?'Box removed.':'Box: '+boxLabel(cur||sc.spans[sc.spans.length-1])+'.')});
+  const f=$('#dlg'),upd=()=>{const r=f.querySelector('[name=rep]').value;f.querySelector('[data-r=n]').hidden=r!=='n';f.querySelector('[data-r=secs]').hidden=r!=='secs';f.querySelector('[data-r=until]').hidden=r==='n'};f.querySelector('[name=rep]').onchange=upd;upd()}
+function tsDlg(){const N=sc.measures.length,m=sel?sel.m:0,M=sc.measures[m];
+  dialog(`<h2>Time-space bars</h2><p class="note">Bars measured in seconds instead of beats (senza misura). Playback stretches or squeezes each bar to last its seconds; the bar shows its length or its time above it.</p>
+    <div class="row"><label>From bar<input name="a" type="number" min="1" max="${N}" value="${m+1}"></label><label>Bars<input name="n" type="number" min="1" max="${N}" value="1"></label><label>Seconds each<input name="secs" type="number" min="0" max="600" step="0.5" value="${M.secs||8}"></label></div>
+    <label>Show above the bar<select name="show"><option value="dur"${M.secsShow==='dur'||!M.secsShow?' selected':''}>Its length (8″)</option><option value="tc"${M.secsShow==='tc'?' selected':''}>The time it starts (0:12)</option><option value="both"${M.secsShow==='both'?' selected':''}>Both</option></select></label>
+    <label class="chk"><input type="checkbox" name="dash"${(M.bar||{}).r==='dashed'?' checked':''}> Dashed bar lines</label>
+    <label class="chk"><input type="checkbox" name="hide" checked> Hide the time signature</label>
+    <label class="chk"><input type="checkbox" name="off"> Turn time-space off for these bars (back to beats)</label>`,
+    v=>{const a=Math.max(0,Math.min(N-1,(+v.a||1)-1)),n=Math.max(1,Math.min(N-a,+v.n||1)),secs=Math.max(0,+v.secs||0);
+      commit(()=>{for(let q=a;q<a+n;q++){const X=sc.measures[q];if(v.off||!secs){delete X.secs;delete X.secsShow;if(X.bar&&X.bar.r==='dashed')delete X.bar.r;continue}X.secs=secs;X.secsShow=v.show;if(v.dash){X.bar=X.bar||{};if(!X.bar.r)X.bar.r='dashed'}else if(X.bar&&X.bar.r==='dashed')delete X.bar.r}
+        if(!v.off&&secs&&v.hide){if(a===0||sc.measures[a].time)sc.measures[a].timeHide=1}});
+      toast(v.off||!secs?`Bars ${a+1}–${a+n} count in beats again.`:`Bars ${a+1}–${a+n}: ${secs}″ each.`)})}
 const curShape=()=>(sc.graphics||[]).find(g=>g.id===gsel);
 function setPen(v){pen=v;paper.classList.toggle('drawing',pen);if(pen){gsel=null;drawGfx();status()}paintDraw();if(pen)toast('Pen on: draw on the score. Turn it off to scroll.')}
 function paintDraw(){const q=a=>document.querySelector(`[data-a=${a}]`),sh=!pen&&curShape();if(!q('pen'))return;q('pen').classList.toggle('on',pen);
