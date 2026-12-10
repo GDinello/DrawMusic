@@ -1217,7 +1217,7 @@ function keyDlg(){const m=sel?sel.m:0;dialog(`<h2>Key from bar ${m+1}</h2><label
 /* ---------- selection helpers for the tools ---------- */
 const selList=()=>sel&&selEv()?rangeEvs().map(x=>({m:x.m,g:sel.g,i:x.i,e:x.e,v:sel.v||0})):[];
 function barSpan(){if(!sel)return[0,sc.measures.length-1];const a=sel.am??sel.m;return[Math.min(a,sel.m),Math.max(a,sel.m)]}
-function scopeList(scope){const out=[];if(scope==='sel')return selList();
+function scopeList(scope){const out=[],MS=multiSel();if(scope==='sel'&&MS){for(let m=MS.m0;m<=MS.m1;m++)for(let g=MS.g0;g<=MS.g1;g++)VS.forEach(v=>(lay(sc,m,g,v)||[]).forEach((e,i)=>out.push({m,g,i,e,v})));return out}if(scope==='sel')return selList();
   const[b0,b1]=scope==='bars'?barSpan():[0,sc.measures.length-1];
   sc.measures.forEach((M,m)=>{if(m<b0||m>b1)return;VS.map(v=>[M[VK[v]]||[],v]).forEach(([A,v])=>A.forEach((evs,g)=>{if(!evs||(scope==='staff'&&sel&&g!==sel.g))return;evs.forEach((e,i)=>out.push({m,g,i,e,v}))}))});return out}
 const staffOpts=(selG,extra)=>(extra||'')+staffList(sc).map((x,i)=>`<option value="${i}"${i===selG?' selected':''}>${esc(x.name)}</option>`).join('');
@@ -1267,7 +1267,7 @@ function instrDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;
   f.onsubmit=e=>{e.preventDefault();md.hidden=true;f.onclick=f.onchange=null}}
 
 /* ---------- transpose ---------- */
-function transposeDlg(){const hasSel=!!selEv();
+function transposeDlg(){const hasSel=!!selEv()||!!multiSel();
   dialog(`<h2>Transpose</h2><label>What<select name="scope">${hasSel?'<option value="sel">The selection</option><option value="bars">The selected bars, all instruments</option><option value="staff">The whole staff</option>':''}<option value="all"${hasSel?'':' selected'}>The whole score</option></select></label>
     <label>How<select name="how" data-sw><option value="int">By interval</option><option value="key">To a key</option><option value="dia">By steps of the scale (diatonic)</option></select></label>
     <div class="row" data-show="int"><label>Interval<select name="iv">${INTERVALS.map((x,i)=>`<option value="${i}"${i===3?' selected':''}>${x[0]}</option>`).join('')}</select></label><label>Direction<select name="dir"><option value="1">Up</option><option value="-1">Down</option></select></label><label>Plus octaves<select name="oc"><option>0</option><option>1</option><option>2</option></select></label></div>
