@@ -4,6 +4,20 @@ A score editor in one web page, in the spirit of Sibelius and MuseScore, with th
 
 Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 
+## Where things are
+
+| Tab | Contents |
+|---|---|
+| **Write** | durations · letters C–B · Rest, +Chd, Tie, Slur, Gliss, Grace, ⌫ · V1, 3:2, n:m, ✂ Split, Join, staff menu · Copy, Cut, Paste, Rpt, 🎹 Piano |
+| **Pitch** | ♯ ♭ ♮, semitone ↑ ↓, Oct ↑ ↓ · +¼ −¼, cents, ♯⇄♭ Respell · intervals +3 … −8 |
+| **Marks** | articulations, Text, remove marks · dynamics · cresc, dim, 8va, More… · tr, mordent, turn, arpeggio, breath, ≡ tremolo, ◇ notehead · Lyrics, Chords, Tempo…, Reh., rit., accel. |
+| **Draw** | pen, exact or free, snap, dash, fill, sizes and colours, notes from drawing |
+| **Score** | Instruments, Concert, Time…, Key… · +Bar, −Bar, Clef…, Repeats… · Jumps…, ♩ = (starting tempo), Go to…, Parts… |
+| **Tools** | Transpose, Harmonize, Generate, Transform · Again, Photo |
+| **⋯** (top) | zoom −/+, fit, View…, Mixer…, Focus, Loop, Go to…, Find, sound |
+
+Undo, Redo, Loop and Play sit next to the tabs (on a phone, on the row under them); **‹ ›** next to **⬚ Range** step through the notes.
+
 ## Layout
 
 - **On a computer**, a Sibelius-style ribbon at the top has five tabs: **Write · Pitch · Marks · Draw · Tools**. Undo, Redo and Play are always visible.
