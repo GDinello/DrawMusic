@@ -16,7 +16,8 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Notes:** `A`–`G` or the letter buttons enter a note and move on, at the octave nearest the previous note and with the key's accidentals applied. Set durations with `1`–`7` or the note buttons, and use `.` for a dot.
 - **Rests:** `0` enters one. **Rest** mode turns the duration buttons into rest symbols.
 - **Chords:** `Shift`+letter or **+Chd** adds a note to the chord.
-- **Selecting:** tap a note, or a single note of a chord. Shift-tap or `Shift`+`←` `→` selects a passage.
+- **Selecting:** tap a note, or a single note of a chord. Shift-tap or `Shift`+`←` `→` selects a passage. On a phone, hold a note for half a second to extend the selection to it.
+- **Passages for several instruments:** Shift-tap (or hold) a note on another staff to select those bars on all the staves in between. **Copy**, **Cut**, **Paste**, **Rpt** and **⌫** then work on all of them (voice 1). `Ctrl`+`Shift`+`A` selects the whole score.
 - **Linking notes:** tie (`T`), slur (`S`), and glissando (wavy).
 - **Bars:** add or delete bars, and change the time or key signature from any bar.
 - **Voices:** up to four per staff. **Voice** steps through them, or use `Alt`+`1`, `Alt`+`2`, `Alt`+`Shift`+`3` and `Alt`+`4`. Voices 1 and 3 have stems up, voices 2 and 4 stems down. Accidentals carry across all voices in a bar. The cursor stays at the same beat when you switch.
