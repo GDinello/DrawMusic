@@ -66,6 +66,8 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 
 ## Draw: graphical notation
 
+- **Apple Pencil:** on an iPad the Pencil always draws, even with the pen tool off, while fingers select notes and scroll; a Pencil tap still selects. **View…** turns this off.
+
 - **Before drawing:** pick a stroke size (fine to heavy), a colour, dashed or solid, and a fill. Then turn on **✎ Pen** (`P`) and draw on the score.
 - **Cleanup:** each stroke becomes a clean shape:
   - a straight line, made level or upright when it's close
@@ -128,6 +130,8 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **iPhone silent switch:** the score is rendered into an audio file and played as media, so it plays even with the silent switch on. Tapping a note plays it the same way.
 
 ## Files
+
+- **MIDI files** (.mid) open too: each track becomes an instrument (named from the track or its General MIDI sound; piano parts get two staves split at middle C), with the file's tempo, time and key signature. Notes are quantized to sixteenths, chords are kept, notes crossing a bar line are tied, and drum tracks are left out. Overlapping notes are shortened to one voice per staff.
 
 - **Open:** MusicXML (`.musicxml`, `.xml`, `.mxl`) and DrawMusic projects (`.drawmusic.json`). You can also drop a file onto the page.
 - **Export:** MusicXML, with written pitch and transposition for transposing instruments, up to four voices, grace notes, tuplets, beams, lyrics, clef changes, repeats, endings, segno, coda and D.C./D.S., dynamics, articulations, hairpins and text. Also MIDI, MEI, SVG pages and Print or PDF.
