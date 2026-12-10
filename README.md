@@ -113,4 +113,13 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 
 ## Run it
 
-Open `index.html`, or publish the repository with GitHub Pages (Settings → Pages → deploy from the `main` branch, root folder).
+Live at **https://gdinello.github.io/DrawMusic/** once GitHub Pages is on (Settings → Pages → Deploy from a branch → `main`, root folder).
+
+### Install it as an app
+
+- **iPhone or iPad:** open the page in Safari → Share → **Add to Home Screen**.
+- **Android or desktop Chrome or Edge:** use the install icon in the address bar, or the menu's **Install app** option.
+
+It opens full screen like a native app. After the first visit it works offline: the page, the engraver and fonts, and any instrument sounds you have already played are kept. Scores autosave on the device.
+
+When you update the code, change `VERSION` in `sw.js` so installed copies pick up the new files.

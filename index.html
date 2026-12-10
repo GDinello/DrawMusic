@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2340d0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DrawMusic">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>DrawMusic</title>
 <meta name="claude:search" content="DrawMusic is a browser score editor in the spirit of Sibelius or MuseScore, with graphical notation. You write notes in up to four voices with grace notes, tuplets, lyrics, repeats, jumps, clef changes, dynamics and articulations, orchestrate for any ensemble, draw lines and shapes that are cleaned up and pinned to the score, transpose, harmonize and generate phrases and forms, play it back and export MusicXML, MIDI, SVG and PDF. A white manuscript page under a tabbed ribbon.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1510,6 +1518,7 @@ async function boot(){render();
   try{tk=new verovio.toolkit()}catch(e){paper.innerHTML='<p class="wait">The engraver failed to start in this browser.</p>';return}
   if(!sel)sel={g:0,m:0,i:0,ni:null};render()}
 window.DM={get score(){return sc},set score(v){sc=v;render()},render};
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 boot();
 }
 </script>
