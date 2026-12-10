@@ -2,7 +2,7 @@
    The page itself is fetched fresh when online (so updates arrive) and from the cache when offline.
    The engraver, fonts and instrument sounds go to their own cache, which updates never clear,
    so they stay available offline once downloaded (also with "Make available offline" in the app). */
-const VERSION = 'drawmusic-v39';
+const VERSION = 'drawmusic-v40';
 const RUNTIME_CACHE = 'drawmusic-runtime';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const RUNTIME = /(cdn\.jsdelivr\.net|verovio\.org|fonts\.googleapis\.com|fonts\.gstatic\.com|gleitz\.github\.io)/;
