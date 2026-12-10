@@ -40,6 +40,7 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 ## Seeing the score
 
 - **Fold the tools away:** on a phone, drag the handle at the top of the tools down (in landscape: to the right), or tap it, and they fold into a small bar with an icon and ▶ Play, giving the score the whole screen. Drag it up (or tap it) to bring them back. The choice is remembered.
+- **Safari's address bar** shrinks again while you scroll; the tools follow the visible bottom of the screen as Safari's bars grow and shrink. If they ever drift on your phone, **View… → Phones: keep the page still** locks the page (the tools can never move, but the address bar stays full size).
 
 - **Zoom only the score:** pinching zooms the music, never the buttons; the page itself stays fixed in portrait and landscape.
 

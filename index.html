@@ -212,10 +212,13 @@ h1 span{color:var(--acc)}
   body.mini #grab .mplay{display:inline-flex;min-height:42px!important;width:44px;font-size:16px}
   body.mini header.top,body.mini main{margin-right:56px!important}body.mini #toast{left:calc(50% - 28px)!important}}
 .bar{transition:transform .22s ease}
+#bar .tabbtn.on{background:#f59a3c!important;color:#1d0f00!important;border-color:#f59a3c!important;box-shadow:none!important;font-weight:600}#bar .tabbtn.on::after{display:none}
 /* phones: the page itself never scrolls (so Safari never resizes it and the tools stay glued to the bottom); the body scrolls inside instead */
 @media (max-width:700px),(orientation:landscape) and (max-height:540px){
-  html{height:100%;overflow:hidden;overscroll-behavior:none}
-  body{height:100%;height:100dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}}
+  html.lockpage{height:100%;overflow:hidden;overscroll-behavior:none}
+  html.lockpage body{height:100%;height:100dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+  html:not(.lockpage) .bar{bottom:calc(100% - var(--vvt,0px) - var(--vvh,100%))}}
+@media (orientation:landscape) and (max-height:540px){html:not(.lockpage) .bar{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%)}}
 </style>
 <div class="bar" id="bar" data-tab="write" aria-label="Notation ribbon">
   <div id="grab" role="button" tabindex="0" aria-label="Hide or show the tools (drag or tap)" title="Drag down (or tap) to hide the tools; drag up to show them"><span class="pill"></span><span class="mini"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="17" r="2.4" fill="currentColor"/></svg><b>Tools</b><span class="chev">⌃</span></span><button type="button" class="btn mplay" data-a="play" aria-label="Play">▶</button></div>
@@ -1509,7 +1512,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10n';
+const APPV='2026.12.10o';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -1682,10 +1685,11 @@ function viewDlg(){dialog(`<h2>View</h2>
     <label>Note spacing<select name="spacing"><option value="std"${prefs.spacing!=='prop'?' selected':''}>Standard engraving</option><option value="prop"${prefs.spacing==='prop'?' selected':''}>Proportional (space follows time)</option></select></label>
     <label>Bar numbers<select name="mnum"><option value="sys"${!prefs.mnum||prefs.mnum==='sys'?' selected':''}>At the start of each system</option><option value="five"${prefs.mnum==='five'?' selected':''}>Every 5 bars</option><option value="all"${prefs.mnum==='all'?' selected':''}>Every bar</option></select></label>
     <label class="chk"><input type="checkbox" name="condense"${prefs.condense?' checked':''}> Hide empty staves in systems (large scores)</label>
+    <label class="chk"><input type="checkbox" name="lockpage"${prefs.lockpage?' checked':''}> Phones: keep the page still (the tools can never move, but Safari's address bar stays big)</label>
     <label class="chk"><input type="checkbox" name="pencil"${prefs.pencil!==false?' checked':''}> Apple Pencil or stylus always draws (fingers select and scroll)</label>
     <label class="chk"><input type="checkbox" name="piano"${prefs.piano?' checked':''}> On-screen piano keyboard in Write</label>
     <label class="chk"><input type="checkbox" name="midi"${prefs.midi?' checked':''}> MIDI keyboard input (Chrome, Edge, Android)</label>`,
-  v=>{prefs.view=v.view;prefs.spacing=v.spacing;prefs.mnum=v.mnum;prefs.pencil=!!v.pencil;prefs.condense=!!v.condense;const pi=!!v.piano,mi=!!v.midi;prefs.piano=pi;savePrefs();drawPiano();paintToggles();if(mi!==prefs.midi){prefs.midi=mi;savePrefs();if(mi)startMidi();else stopMidi()}render()})}
+  v=>{prefs.view=v.view;prefs.spacing=v.spacing;prefs.mnum=v.mnum;prefs.pencil=!!v.pencil;setLockPage(!!v.lockpage);prefs.condense=!!v.condense;const pi=!!v.piano,mi=!!v.midi;prefs.piano=pi;savePrefs();drawPiano();paintToggles();if(mi!==prefs.midi){prefs.midi=mi;savePrefs();if(mi)startMidi();else stopMidi()}render()})}
 function togglePano(){prefs.view=prefs.view==='pano'?'page':'pano';savePrefs();render();toast(prefs.view==='pano'?'Panorama: the music runs on one line; scroll sideways.':'Page view.')}
 
 /* ---------- on-screen piano ---------- */
@@ -1920,6 +1924,16 @@ addEventListener('orientationchange',reflow);if(window.visualViewport)visualView
   grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end);
   grab.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();setMini(!document.body.classList.contains('mini'))}});
   if(prefs.mini)document.body.classList.add('mini')}
+/* ---------- keep the tools glued to the visible bottom while Safari's bars grow and shrink ---------- */
+{const vv=window.visualViewport,R=document.documentElement;let raf=0;
+  const phone=()=>matchMedia('(max-width:700px),(orientation:landscape) and (max-height:540px)').matches;
+  const glue=()=>{raf=0;if(!vv||R.classList.contains('lockpage')||!phone()){R.style.removeProperty('--vvt');R.style.removeProperty('--vvh');return}
+    const a=document.activeElement,typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='range'&&a.type!=='checkbox';
+    if(typing||vv.scale>1.01){R.style.removeProperty('--vvt');R.style.removeProperty('--vvh');return}
+    R.style.setProperty('--vvt',vv.offsetTop.toFixed(1)+'px');R.style.setProperty('--vvh',vv.height.toFixed(1)+'px')};
+  const q=()=>{if(!raf)raf=requestAnimationFrame(glue)};
+  if(vv){vv.addEventListener('resize',q);vv.addEventListener('scroll',q)}addEventListener('scroll',q,{passive:true});addEventListener('resize',q);document.addEventListener('focusin',q);document.addEventListener('focusout',()=>setTimeout(q,80));
+  window.setLockPage=on=>{R.classList.toggle('lockpage',!!on);prefs.lockpage=!!on;savePrefs();q()};if(prefs.lockpage)R.classList.add('lockpage');q()}
 drawPiano();paintToggles();if(prefs.midi)startMidi();
 
 /* ---------- parts for the players: written pitch, multi-bar rests, A4 pages ---------- */
