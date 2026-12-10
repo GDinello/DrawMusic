@@ -12,7 +12,7 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 | **Pitch** | ♯ ♭ ♮, semitone ↑ ↓, Oct ↑ ↓ · +¼ −¼, cents, ♯⇄♭ Respell · intervals +3 … −8 |
 | **Marks** | articulations, Text, remove marks · dynamics · cresc, dim, 8va, More… · tr, mordent, turn, arpeggio, breath, ≡ tremolo, ◇ notehead · Lyrics, Chords, Tempo…, Reh., rit., accel. |
 | **Draw** | pen, exact or free, snap, dash, fill, sizes and colours, notes from drawing |
-| **Score** | Instruments, Concert, Time…, Key… · +Bar, −Bar, Clef…, Repeats… · Jumps…, ♩ = (tempo and tempo changes), Go to… |
+| **Score** | Instruments, Concert, Time…, Key… · +Bar, −Bar, Clef…, Repeats… · Jumps…, ♩ = (tempo and tempo changes), Go to… · ◎ Focus…, 👁 View… |
 | **Tools** | Transpose, Harmonize, Generate, Transform · Again, Photo |
 | **⋯** (top) | zoom −/+, fit, View…, Mixer…, Focus, Loop, Go to…, Find, sound |
 
