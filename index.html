@@ -1253,7 +1253,7 @@ async function audition(e){if(!e||e.r||play||mic)return;const g=sel?sel.g:0,inst
   const specs=e.n.map(n=>({md:hz(n),t:.02,dur:.55,sn:sndOf(g),vel:.62,inst,gm:vo.gm}));let synth=soundMode!=='real'||!!vo.nos;
   if(!synth){const b=bank[nm];if(!b||!b.raw){loadBank(nm);synth=true}}
   try{const buf=await renderAudio(specs,.7,null,synth);if(my!==audN||play)return;await playBlob(aud,toWav(buf))}catch(err){}}
-function stop(){pline(null);if(!play)return;try{player.pause();player.loop=false}catch(e){}cancelAnimationFrame(play.raf);paper.querySelectorAll('.play').forEach(e=>e.classList.remove('play'));play=null;paint()}
+function stop(){pline(null);midiStop();if(!play)return;try{player.pause();player.loop=false}catch(e){}cancelAnimationFrame(play.raf);paper.querySelectorAll('.play').forEach(e=>e.classList.remove('play'));play=null;paint()}
 function collectNotes(range){
   const spd=Math.max(.25,(prefs.speed||100)/100);let order=playOrder(sc),startK=Math.max(0,order.indexOf(sel?sel.m:0));
   if(range){order=[];for(let m=range[0];m<=range[1];m++)order.push(m);startK=0}
@@ -1342,14 +1342,15 @@ function buildPlayback(range,loop){const P=collectNotes(range),L=staffList(sc),s
 async function start(fromStart){unlockMedia();const me={pending:1,raf:0};play=me;paint();
   const loop=!!prefs.loop,range=loop?loopRange():null;if(fromStart&&!loop)sel=null;
   const B=buildPlayback(range,loop);if(!B){play=null;paint();return toast('There are no notes to play.')}
+  if(midiOn()&&!loop){const d=.3;B.specs.forEach(x=>x.t+=d);B.OFF+=d;B.total+=d}
   if(B.P.total>600)toast('Playing the first 10 minutes.');
   me.loop=loop;me.range=range;me.OFF=B.OFF;me.marks=B.P.marks;me.total=B.total;
   const slow=setTimeout(()=>{if(play===me)toast('Preparing playback…')},350);
-  const buf=await renderAudio(B.specs,B.total+B.cin,msg=>{if(play===me)toast(msg)},false,loop?1.6:2.6);clearTimeout(slow);if(play!==me)return;
+  if(midiOn())await midiReady();const buf=midiOn()&&!prefs.midiOut.sound?silentBuf(B.total+B.cin+(loop?1.6:2.6)):await renderAudio(B.specs,B.total+B.cin,msg=>{if(play===me)toast(msg)},false,loop?1.6:2.6);clearTimeout(slow);if(play!==me)return;me.mspecs=B.specs;
   player.loop=loop;me.loopLen=loop?B.total:0;
   try{await playBlob(player,toWav(loop?loopBuf(buf,B.total):buf))}catch(err){play=null;paint();return toast('Tap Play again to start the sound (the browser asked for a tap).')}
   if(play!==me){player.pause();return}
-  me.pending=0;paint();if(loop)toast(`Looping bar${range[1]>range[0]?`s ${range[0]+1}–${range[1]+1}`:' '+(range[0]+1)}. Keep writing: changes are heard on the next pass.`);
+  me.pending=0;paint();midiStart(me);if(loop)toast(`Looping bar${range[1]>range[0]?`s ${range[0]+1}–${range[1]+1}`:' '+(range[0]+1)}. Keep writing: changes are heard on the next pass.`);
   const on=new Set();
   const tick=()=>{if(play!==me)return;let now=player.currentTime-me.OFF;if(me.loopLen)now%=me.loopLen;const act=new Set();
     for(const k of me.marks)if(now>=k.a&&now<k.b)act.add(k.id);
@@ -1362,7 +1363,7 @@ player.addEventListener('ended',()=>{if(play&&!play.loop)stop()});
 /* while looping, edits are rendered in the background and swapped in at the same moment of the loop */
 let loopT=0;
 function refreshLoop(){const me=play;if(!me||!me.loop||me.pending)return;clearTimeout(loopT);loopT=setTimeout(async()=>{if(play!==me)return;
-  if(prefs.loop==='all')me.range=loopRange();const B=buildPlayback(me.range,true);if(!B)return;try{const buf=await renderAudio(B.specs,B.total,null,false,1.6);if(play!==me)return;
+  if(prefs.loop==='all')me.range=loopRange();const B=buildPlayback(me.range,true);if(!B)return;try{const buf=midiOn()&&!prefs.midiOut.sound?silentBuf(B.total+1.6):await renderAudio(B.specs,B.total,null,false,1.6);if(play!==me)return;me.mspecs=B.specs;me.mh=null;me.pass=0;me.pst=null;
     const old=me.loopLen||B.total,pos=player.currentTime%old,len=B.total;me.marks=B.P.marks;me.total=B.total;me.loopLen=len;await playBlob(player,toWav(loopBuf(buf,len)));player.currentTime=len?pos%len:0;player.loop=true}catch(e){console.error(e)}},450)}
 const togglePlay=fromStart=>{if(play)return stop();start(fromStart===true).catch(err=>{console.error(err);play=null;paint();toast('Playback failed: '+(err&&err.message||err))})};
 
@@ -1673,7 +1674,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.11a';
+const APPV='2026.12.11b';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -1908,7 +1909,7 @@ const CMDS=()=>[
   ['Instruments…','instr',''],['Transpose…','transpose',''],['Harmonize…','harm',''],['Generate…','gen',''],['Transform…','xform',''],['Generate again','again',''],['Concert / transposed pitch','concert',''],['Add bars from a photo…','photo',''],
   ['Add a bar','addbar',''],['Delete the bar','delbar',''],['Time signature…','time',''],['Key signature…','key',''],['Clef…','clef',''],['Repeats and endings…','repeats',''],['Jumps (D.C., D.S., coda)…','jumps',''],
   ['View options…','view',''],['Focus on this instrument (zoomed)','focus','Z'],['Focus on instruments…','focuspick',''],['Go to bar…','goto','Ctrl+G'],['Fit to width','zfit',''],['Panorama / page view','pano',''],['On-screen piano on/off','piano',''],['MIDI keyboard on/off','midi',''],['Zoom in','zin',''],['Zoom out','zout',''],
-  ['Rehearsal notes…','notes',''],['Performance view (full screen, page turns)','perform',''],['Extended techniques (col legno, sul pont., air, flz., cluster…)','tech',''],['Feathered beam (accel./rit.)…','fbeam',''],['Aleatoric box (repeat freely, ×N, ≈ seconds)…','box',''],['Time-space bars (seconds, senza misura)…','tspace',''],['Microphone input (sing or play notes)','mic',''],['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export stems and click track','x:stems',''],['Share as a link','x:share',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
+  ['Rehearsal notes…','notes',''],['MIDI out to a DAW or synth…','midiout',''],['Performance view (full screen, page turns)','perform',''],['Extended techniques (col legno, sul pont., air, flz., cluster…)','tech',''],['Feathered beam (accel./rit.)…','fbeam',''],['Aleatoric box (repeat freely, ×N, ≈ seconds)…','box',''],['Time-space bars (seconds, senza misura)…','tspace',''],['Microphone input (sing or play notes)','mic',''],['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export stems and click track','x:stems',''],['Share as a link','x:share',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
 function runCmd(k){if(k.startsWith('dyn:'))return addDyn(k.slice(4));if(k.startsWith('x:'))return actions[k.slice(2)]();if(A[k])return A[k]()}
 function cmdDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;let hi=0,list=CMDS();
   f.innerHTML=`<input class="cmdq" type="search" placeholder="Type a command: paste, crescendo, transpose…" aria-label="Search commands" autocomplete="off"><ul class="cmdl" role="listbox"></ul>`;
@@ -2264,7 +2265,7 @@ function paintChips(){const box=$('#chips');if(!box)return;const L=(sel&&selEv()
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(!b)return;const c=chipActs[+b.dataset.ck];if(!c)return;commit(()=>c.fn());toast(c.label+' removed. Undo brings it back.')});
 /* ---------- ⋯ View and sound ---------- */
 function viewSoundDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;
-  const it=[['zout','−','Smaller'],['zin','+','Larger'],['zfit','↔','Fit width'],['view','👁','View…'],['mixer','🎚','Mixer…'],['focus','◎',focus?'Show all':'Focus'],['loop','⟲','Loop'],['goto','#','Go to bar…'],['cmd','⌕','Find a command'],['perform','🎼','Performance view'],['offline','⤓','Offline…'],['sound','♪',soundMode==='real'?'Sound: realistic':'Sound: synth']];
+  const it=[['zout','−','Smaller'],['zin','+','Larger'],['zfit','↔','Fit width'],['view','👁','View…'],['mixer','🎚','Mixer…'],['focus','◎',focus?'Show all':'Focus'],['loop','⟲','Loop'],['goto','#','Go to bar…'],['cmd','⌕','Find a command'],['perform','🎼','Performance view'],['midiout','⇥','MIDI out…'],['offline','⤓','Offline…'],['sound','♪',soundMode==='real'?'Sound: realistic':'Sound: synth']];
   f.innerHTML=`<h2>View and sound</h2><div class="palette">${it.map(([k,g,t])=>`<button type="button" class="btn" data-vs="${k}"><b>${g}</b><small>${t}</small></button>`).join('')}</div><div class="row end"><button class="btn">Close</button></div>`;
   f.onclick=e=>{const b=e.target.closest('[data-vs]');if(!b)return;const k=b.dataset.vs;if(!['zout','zin','zfit'].includes(k)){md.hidden=true;f.onclick=null}setTimeout(()=>A[k]&&A[k](),10)};
   f.onsubmit=e=>{e.preventDefault();md.hidden=true;f.onclick=null}}
@@ -2387,6 +2388,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>MIDI out</b> (⋯ → MIDI out…, on computers in Chrome or Edge): playback is sent to a DAW, your VSTs or a synth, one channel per instrument, with General MIDI sounds, microtones as pitch bend and a delay setting; DrawMusic’s own sound can stay on or go silent.</li>
   <li><b>Performance view</b> (Score → 🎼 Perform): full screen, a page at a time (two side by side on wide screens). Tap the right side, swipe, or use the arrow keys or a Bluetooth page-turner pedal for the next page; the left side to go back. Choose the full score or one part, make it larger or smaller, switch to night mode, and play from the page you see: the pages turn by themselves. The screen stays on.</li>
   <li><b>Fixes</b>: deleting a selection with grace notes no longer overfills the bar; deleting a bar keeps its time signature, key and tempo change for the bars after it; rehearsal notes, fixed media and box arrows follow bars that are added or deleted; a box around a single note or rest is kept; a technique line whose end note is deleted keeps its first text.</li>
   <li><b>Feathered beams</b> (select eighths or shorter with ⬚ Range, then Marks → More… → Feathered beam): the beam fans out for accelerando or closes in for ritardando, and playback speeds up or slows down to match.</li>
@@ -2492,7 +2494,7 @@ const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,ch
   sound:()=>{soundMode=soundMode==='real'?'synth':'real';try{localStorage.setItem('drawmusic.sound',soundMode)}catch(e){}paint();toast(soundMode==='real'?'Realistic sounds: recorded instruments with hall reverb (loaded on first use, needs a connection).':'Simple synth: works offline.')},grace:insertGrace,clef:clefDlg,jumps:jumpsDlg,voice:()=>setVoice(sel?((sel.v||0)+1)%4:1),trip:()=>makeTuplet(3,2,cur.d),tuplet:tupletDlg,lyrics:lyricsDlg,repeats:repeatsDlg,instr:instrDlg,transpose:transposeDlg,harm:harmDlg,gen:genDlg,xform:xformDlg,again,help:helpDlg,photo:()=>photoDlg(),
   concert:()=>{sc.concert=sc.concert===false;save();render();toast(sc.concert?'Concert pitch: everything is shown as it sounds.':'Transposed score: transposing instruments are shown as they read.')},
   undo:doUndo,redo:doRedo,zout:()=>zoomBy(-4),zin:()=>zoomBy(4),zfit:()=>{zoom=0;try{localStorage.removeItem(LZ)}catch(e){}render()},
-  copy:()=>copySel(),cut,paste,repeat:repeatSel,selall:()=>selectAll(),selscore:()=>selectAll(true),playstart:()=>{stop();togglePlay(true)},loop:toggleLoop,mixer:mixerDlg,offline:offlineDlg,perform:perfOpen,tech:techDlg,fbeam:featherDlg,box:()=>boxDlg(),tspace:tsDlg,mic:()=>micToggle(),notes:()=>notesDlg(),view:viewDlg,pano:togglePano,library:libraryDlg,cmd:cmdDlg,new:newDlg,save:()=>$('#bSave').click(),
+  copy:()=>copySel(),cut,paste,repeat:repeatSel,selall:()=>selectAll(),selscore:()=>selectAll(true),playstart:()=>{stop();togglePlay(true)},loop:toggleLoop,mixer:mixerDlg,offline:offlineDlg,perform:perfOpen,midiout:midiOutDlg,tech:techDlg,fbeam:featherDlg,box:()=>boxDlg(),tspace:tsDlg,mic:()=>micToggle(),notes:()=>notesDlg(),view:viewDlg,pano:togglePano,library:libraryDlg,cmd:cmdDlg,new:newDlg,save:()=>$('#bSave').click(),
   piano:()=>{prefs.piano=!prefs.piano;savePrefs();drawPiano();paintToggles();if(prefs.piano)setTab('write')},midi:()=>{prefs.midi=!prefs.midi;savePrefs();if(prefs.midi)startMidi();else{stopMidi();toast('MIDI input off.')}},
   marktype:()=>lyricEdit(0,null,'mk'),textstyled:textDlg,split:splitDlg,join:joinNotes,trem:tremCycle,head:headDlg,more:moreMarksDlg,o_tr:()=>ornToggle('tr'),o_mord:()=>ornToggle('mord'),o_turn:()=>ornToggle('turn'),o_arp:()=>ornToggle('arp'),o_breath:()=>ornToggle('breath'),l_8va:()=>lineSpan('8va'),staffdown:()=>{needSel();jumpStaff(sel.g+1)},staffup:()=>{needSel();jumpStaff(sel.g-1)},parts:()=>partsDlg(),range:toggleRange,tempo0:()=>tempoDlg(sel&&sel.m>0?sel.m:0),example:openExample,resetoffs:()=>resetOffsets(false),resetoffsall:()=>resetOffsets(true),focus:toggleFocus,focuspick:focusDlg,focuspick:focusDlg,goto:gotoDlg,lyricstext:lyricsDlg,chords:()=>lyricEdit(0,null,'cs'),tempo:tempoDlg,reh:toggleReh,rit:()=>quickText('rit.'),accel:()=>quickText('accel.'),atempo:()=>quickText('a tempo'),
   i3:()=>addInterval(3),i4:()=>addInterval(4),i5:()=>addInterval(5),i6:()=>addInterval(6),i8:()=>addInterval(8),im3:()=>addInterval(-3),im8:()=>addInterval(-8),wav:exportWav,whatsnew:whatsNew};
@@ -2772,6 +2774,41 @@ function perfPlay(){if(play){stop();return}const pg=paper.querySelectorAll('.pag
   document.addEventListener('keydown',e=>{if(!perf||!$('#modal').hidden)return;const k=e.key;let d=0;if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k))d=1;else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k))d=-1;
     if(k==='Escape'){perfClose();e.preventDefault();e.stopImmediatePropagation();return}if(d){perfTurn(d);e.preventDefault();e.stopImmediatePropagation();return}e.stopImmediatePropagation()},true);
   let rz=0;addEventListener('resize',()=>{if(!perf)return;clearTimeout(rz);rz=setTimeout(()=>{if(perf)render()},250)})}
+/* ---------- MIDI out: playback sent to a DAW or a synth (and the VSTs in it) through Web MIDI ---------- */
+const GMLIST='acoustic_grand_piano bright_acoustic_piano electric_grand_piano honkytonk_piano electric_piano_1 electric_piano_2 harpsichord clavinet celesta glockenspiel music_box vibraphone marimba xylophone tubular_bells dulcimer drawbar_organ percussive_organ rock_organ church_organ reed_organ accordion harmonica tango_accordion acoustic_guitar_nylon acoustic_guitar_steel electric_guitar_jazz electric_guitar_clean electric_guitar_muted overdriven_guitar distortion_guitar guitar_harmonics acoustic_bass electric_bass_finger electric_bass_pick fretless_bass slap_bass_1 slap_bass_2 synth_bass_1 synth_bass_2 violin viola cello contrabass tremolo_strings pizzicato_strings orchestral_harp timpani string_ensemble_1 string_ensemble_2 synth_strings_1 synth_strings_2 choir_aahs voice_oohs synth_choir orchestra_hit trumpet trombone tuba muted_trumpet french_horn brass_section synth_brass_1 synth_brass_2 soprano_sax alto_sax tenor_sax baritone_sax oboe english_horn bassoon clarinet piccolo flute recorder pan_flute blown_bottle shakuhachi whistle ocarina lead_1_square lead_2_sawtooth lead_3_calliope lead_4_chiff lead_5_charang lead_6_voice lead_7_fifths lead_8_bass__lead pad_1_new_age pad_2_warm pad_3_polysynth pad_4_choir pad_5_bowed pad_6_metallic pad_7_halo pad_8_sweep fx_1_rain fx_2_soundtrack fx_3_crystal fx_4_atmosphere fx_5_brightness fx_6_goblins fx_7_echoes fx_8_scifi sitar banjo shamisen koto kalimba bagpipe fiddle shanai tinkle_bell agogo steel_drums woodblock taiko_drum melodic_tom synth_drum reverse_cymbal guitar_fret_noise breath_noise seashore bird_tweet telephone_ring helicopter applause gunshot'.split(' ');
+prefs.midiOut=Object.assign({on:false,port:'',sound:false,prog:true,bend:false,lat:0},prefs.midiOut||{});
+const MO={acc:null,out:null};
+const midiOn=()=>!!prefs.midiOut.on;
+async function midiReady(){if(MO.out&&MO.out.state!=='disconnected')return MO.out;if(!navigator.requestMIDIAccess)return null;try{MO.acc=MO.acc||await navigator.requestMIDIAccess();const outs=[...MO.acc.outputs.values()];MO.out=outs.find(o=>o.id===prefs.midiOut.port||o.name===prefs.midiOut.port)||outs[0]||null}catch(e){MO.out=null}if(!MO.out)toast('MIDI out is on, but no MIDI output is available. ⋯ → MIDI out… to choose one.');return MO.out}
+function silentBuf(secs){const sr=8000,n=Math.max(1,Math.ceil(secs*sr)),z=new Float32Array(n);return{numberOfChannels:1,length:n,sampleRate:sr,duration:n/sr,getChannelData:()=>z}}
+const partCh=pi=>{const p=sc.parts[pi];if(p&&p.ch>=1&&p.ch<=16)return p.ch-1;let c=pi%15;return c>=9?c+1:c};
+function partProg(pi){let g=0;for(let q=0;q<pi;q++)g+=sc.parts[q].staves.length;const v=voiceOf(g),nm=v.gm||GM[instOfStaff(g)]||'acoustic_grand_piano',k=GMLIST.indexOf(nm);return k<0?0:k}
+function midiStart(me){if(!midiOn()||!MO.out||!me.mspecs)return;const o=MO.out,P=prefs.midiOut;me.mh=null;
+  if(P.prog)sc.parts.forEach((_,pi)=>{try{o.send([0xC0|partCh(pi),partProg(pi)])}catch(e){}});
+  clearInterval(me.miv);me.miv=setInterval(()=>midiTick(me),90);midiTick(me)}
+function midiTick(me){if(play!==me||!MO.out||me.pending||player.paused||player.currentTime<=.001)return;const o=MO.out,P=prefs.midiOut,now=performance.now(),L=me.loopLen||0,look=.45,lat=+P.lat||0;
+  let st=player.currentTime-me.OFF;if(L){st=((st%L)+L)%L;if(me.pst!=null&&st<me.pst-L/2)me.pass=(me.pass||0)+1;me.pst=st}const abs=(L?(me.pass||0)*L:0)+st;
+  if(me.mh==null||me.mh<abs-.25||me.mh>abs+look+.5)me.mh=abs;const to=abs+look;
+  const send=(x,shift)=>{const ch=x.pi!=null?partCh(x.pi):0,md=x.md,n=Math.max(0,Math.min(127,Math.round(md))),vel=Math.max(1,Math.min(127,Math.round((x.vel||.7)*127))),at0=now+(x.t-me.OFF+shift-abs)*1000+lat;if(at0<now-350)return;const at=Math.max(now,at0);
+    try{if(P.bend){const b=Math.max(0,Math.min(16383,Math.round(8192+(md-n)*4096)));o.send([0xE0|ch,b&127,b>>7],Math.max(now,at-1))}o.send([0x90|ch,n,vel],Math.max(now,at));o.send([0x80|ch,n,0],Math.max(now,at)+Math.max(20,(x.dur||.2)*1000))}catch(e){}};
+  const range=(a,b,shift)=>{for(const x of me.mspecs){if(x.click||x.mediaId)continue;const t=x.t-me.OFF;if(t>=a&&t<b)send(x,shift)}};
+  if(!L)range(me.mh,to,0);else for(let q=Math.floor(me.mh/L);q*L<to;q++){const a=Math.max(me.mh,q*L)-q*L,b=Math.min(to,(q+1)*L)-q*L;if(b>a)range(a,b,q*L)}
+  me.mh=to}
+function midiStop(){const me=play;if(me&&me.miv)clearInterval(me.miv);if(!MO.out)return;try{MO.out.clear&&MO.out.clear()}catch(e){}try{for(let c=0;c<16;c++){MO.out.send([0xB0|c,64,0]);MO.out.send([0xB0|c,123,0])}}catch(e){}}
+async function midiOutDlg(){if(!navigator.requestMIDIAccess)return toast('This browser has no MIDI. MIDI out works in Chrome or Edge on a computer (and Chrome on Android); iPhone and iPad browsers don’t support it.');
+  try{MO.acc=MO.acc||await navigator.requestMIDIAccess()}catch(e){return toast('MIDI access was refused.')}const outs=[...MO.acc.outputs.values()],P=prefs.midiOut;
+  dialog(`<h2>MIDI out</h2><p class="note">Playback is sent as MIDI to another program, a DAW with your VSTs, or a hardware synth, one channel per instrument.</p>
+    <label class="chk"><input type="checkbox" name="on"${P.on?' checked':''}> Send playback to MIDI out</label>
+    ${outs.length?`<label>Output<select name="port">${outs.map(o=>`<option value="${esc(o.id)}"${o.id===P.port||o.name===P.port?' selected':''}>${esc(o.name)}</option>`).join('')}</select></label>`:'<p class="note"><b>No MIDI outputs found.</b> To reach a DAW on the same computer, turn on a virtual port (on a Mac: Audio MIDI Setup → MIDI Studio → IAC Driver → “Device is online”; on Windows: install loopMIDI), then reload this page.</p>'}
+    <label class="chk"><input type="checkbox" name="sound"${P.sound?' checked':''}> Also play DrawMusic’s own sound</label>
+    <label class="chk"><input type="checkbox" name="prog"${P.prog?' checked':''}> Send each instrument’s General MIDI sound (program change)</label>
+    <label class="chk"><input type="checkbox" name="bend"${P.bend?' checked':''}> Microtones as pitch bend (±2 semitone range)</label>
+    <div class="row"><label>Delay (ms)<input name="lat" type="number" min="-200" max="1000" step="5" value="${P.lat||0}"></label></div>
+    <p class="note" style="margin:8px 0 4px"><b>Channels</b></p><div class="stl">${sc.parts.map((p,i)=>`<label>${esc(p.name||partInst(p)?.name||'Staff '+(i+1))}<select name="ch${i}">${Array.from({length:16},(_,c)=>`<option value="${c+1}"${partCh(i)===c?' selected':''}>${c+1}${c===9?' (drums)':''}</option>`).join('')}</select></label>`).join('')}</div>
+    ${outs.length?'<div class="row"><button type="button" class="btn" data-mt>Send a test note</button></div>':''}`,
+    v=>{Object.assign(P,{on:!!v.on,port:v.port||P.port,sound:!!v.sound,prog:!!v.prog,bend:!!v.bend,lat:+v.lat||0});savePrefs();MO.out=null;
+      commit(()=>{sc.parts.forEach((p,i)=>{const c=+v['ch'+i];if(c)p.ch=c})});if(P.on)midiReady().then(o=>{if(o)toast(`Playback goes to ${o.name}${P.sound?' and to DrawMusic’s sound':''}.`)});else toast('MIDI out is off.')});
+  const t=$('#dlg [data-mt]');if(t)t.onclick=()=>{const id=$('#dlg [name=port]').value,o=outs.find(x=>x.id===id);if(!o)return;try{const n=performance.now();o.send([0x90,60,100],n);o.send([0x80,60,0],n+400);toast('Sent middle C on channel 1 to '+o.name+'.')}catch(e){toast('Could not send to '+o.name+'.')}}}
 const curShape=()=>(sc.graphics||[]).find(g=>g.id===gsel);
 function setPen(v){pen=v;paper.classList.toggle('drawing',pen);if(pen){gsel=null;drawGfx();status()}paintDraw();if(pen)toast('Pen on: draw on the score. Turn it off to scroll.')}
 function paintDraw(){const q=a=>document.querySelector(`[data-a=${a}]`),sh=!pen&&curShape();if(!q('pen'))return;q('pen').classList.toggle('on',pen);
