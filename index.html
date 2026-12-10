@@ -212,6 +212,10 @@ h1 span{color:var(--acc)}
   body.mini #grab .mplay{display:inline-flex;min-height:42px!important;width:44px;font-size:16px}
   body.mini header.top,body.mini main{margin-right:56px!important}body.mini #toast{left:calc(50% - 28px)!important}}
 .bar{transition:transform .22s ease}
+/* phones: the page itself never scrolls (so Safari never resizes it and the tools stay glued to the bottom); the body scrolls inside instead */
+@media (max-width:700px),(orientation:landscape) and (max-height:540px){
+  html{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{height:100%;height:100dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}}
 </style>
 <div class="bar" id="bar" data-tab="write" aria-label="Notation ribbon">
   <div id="grab" role="button" tabindex="0" aria-label="Hide or show the tools (drag or tap)" title="Drag down (or tap) to hide the tools; drag up to show them"><span class="pill"></span><span class="mini"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="17" r="2.4" fill="currentColor"/></svg><b>Tools</b><span class="chev">⌃</span></span><button type="button" class="btn mplay" data-a="play" aria-label="Play">▶</button></div>
@@ -1505,7 +1509,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10m';
+const APPV='2026.12.10n';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
