@@ -17,6 +17,7 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Rests:** `0` enters one. **Rest** mode turns the duration buttons into rest symbols.
 - **Chords:** `Shift`+letter or **+Chd** adds a note to the chord.
 - **Selecting:** tap a note, or a single note of a chord. Shift-tap or `Shift`+`←` `→` selects a passage. On a phone, hold a note for half a second to extend the selection to it.
+- **⬚ Range (no keyboard needed):** the Range button next to the status line turns on passage selection: tap the first note, then the last (on the same or another instrument). Tools that need a passage, such as Transform and Harmonize, switch it on by themselves and open once the passage is chosen.
 - **Passages for several instruments:** Shift-tap (or hold) a note on another staff to select those bars on all the staves in between. **Copy**, **Cut**, **Paste**, **Rpt** and **⌫** then work on all of them (voice 1). `Ctrl`+`Shift`+`A` selects the whole score.
 - **Other staves:** the staff menu in **Write** (▾), or `Alt`+`↑`/`↓`, moves the selection to the piano's bass staff or to any instrument at the same beat, so the next letter writes there (a rest is split at that beat if needed).
 - **Linking notes:** tie (`T`), slur (`S`), and glissando (wavy).
@@ -132,6 +133,10 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Expression:** glissandi slide in pitch, slurred notes play legato, and the text marks pizz./arco, trem. and con sord./senza sord. switch to the matching sound.
 - Dynamics, hairpins, accents, staccato, fermatas and grace notes shape the performance, and soft dynamics also sound darker.
 - **iPhone silent switch:** the score is rendered into an audio file and played as media, so it plays even with the silent switch on. Tapping a note plays it the same way.
+
+## Updates
+
+The app checks for a new version whenever it comes back to the screen and reloads itself (your score is saved first). **?** shows the version number.
 
 ## Files
 
