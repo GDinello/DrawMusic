@@ -66,6 +66,11 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Expression text:** italic, plain or bold, above or below the staff, with presets (dolce, pizz., sul pont., con sord., flz. …).
 - All of these are engraved, affect playback, and are exported to MusicXML. Importing reads them back.
 
+## Seeing and removing what a note has
+
+- **Lit buttons:** when a note or chord is selected, the buttons for what it has light up with an outline: its duration and dot, the letters of its notes (and the keys of the on-screen piano), tie, slur, glissando and hairpins, articulations, fermata, dynamics, ornaments, tremolo (the button shows the slashes), notehead, tuplet, grace, lyrics, chord symbol, text, rit./accel., rehearsal mark and tempo of the bar, and More… when it has something from there. Tap a lit button to remove that thing, another button to change or add. A lit Slur, Gliss., cresc or dim removes the line that touches the note even if it starts elsewhere. With **+Chd** on, tapping a lit letter takes that note out of the chord.
+- **Chips:** a row under the status line lists everything attached to the selection, each with a ✕: the notes of a chord, ties going out and coming in, slurs, glissandi, hairpins, 8va lines and pedal that start, end or pass through it, dynamics and text, articulations, ornaments, tremolo, notehead, cents, lyrics, chord symbols, tuplets and grace notes. With a passage selected they summarise it (e.g. *Staccato ×5*) and ✕ removes it from all. Undo brings anything back.
+
 ## Splitting notes, tremolos, ornaments and more
 
 - **✂ Split…** (Pitch tab) turns each selected note into a series of shorter notes on the same pitch: eighths, sixteenths or 32nds, 2 or 4 equal notes, or a triplet, quintuplet, sextuplet or septuplet. Dynamics, lyrics and chord symbols stay on the first note, a tie to the next note stays on the last. **Join** does the opposite: the selected notes become one long note (tied over bar lines when needed).
