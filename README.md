@@ -147,6 +147,10 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 
 The app checks for a new version whenever it comes back to the screen and reloads itself (your score is saved first). **?** shows the version number.
 
+## First visit
+
+The first time DrawMusic opens it asks for a new score (title, composer, instruments, time, key, bars, tempo), with buttons to open the example (the notebook sketch), open a file, or start from a blank piano score. The example is always available from **⌕ Find → Open the example score**.
+
 ## Files
 
 - **MIDI files** (.mid) open too: each track becomes an instrument (named from the track or its General MIDI sound; piano parts get two staves split at middle C), with the file's tempo, time and key signature. Notes are quantized to sixteenths, chords are kept, notes crossing a bar line are tied, and drum tracks are left out. Overlapping notes are shortened to one voice per staff.
