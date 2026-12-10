@@ -23,10 +23,21 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Grace notes:** **Grace** (`/`) adds a grace note before the selected note. Type a letter or use ↑ ↓ to set its pitch, and press Grace on it again to switch between acciaccatura (slashed) and appoggiatura. ⌫ removes it. Grace notes sound just before the beat.
 - **Tuplets:** **3:2** (`Alt`+`3`) makes a triplet of the current note value at the cursor. **n:m** makes any ratio: 2, 3, 4, 5, 6, 7 or 9 notes in the time of 2, 3, 4, 6 or 8. Write into the tuplet as usual. **n:m** on a tuplet note removes it.
 - **Beams** are added automatically by beat: quarter notes in simple time, dotted quarters in 6/8, 9/8 and 12/8. Tuplets are beamed on their own.
-- **Lyrics:** **Lyrics…** (`L`) has two verses. Type or paste the words from the selected note on; hyphens split syllables (hap-py), and `_` leaves a note without a syllable. Rests and tied notes are skipped. Lyrics are engraved with hyphens and saved in MusicXML.
+- **Lyrics:** **Lyrics** (`L`) opens a small box right under the selected note. Type a syllable and press `Space` for the next note or `-` to split a word (hap-py); `_` holds a vowel over a note, `Backspace` in an empty box goes back, `Tab`/`Shift`+`Tab` move without changing anything, `Enter` or ✓ ends. **V1/V2** switches verse. Tap any syllable in the score to fix it in place. A whole session is one undo step. To paste a block of text, use **⌕ Find → Lyrics from a block of text**. Rests and tied notes are skipped; lyrics are engraved with hyphens and saved in MusicXML.
+- **Copy and paste:** **Copy**, **Cut**, **Paste** (`Ctrl`+`C`/`X`/`V`) paste at the selected note and run on over bar lines (notes that cross a bar line are split and tied; tuplets stay whole). Marks, slurs, glissandi and hairpins come along. **Rpt** (`R`) repeats the selection right after itself. `Ctrl`+`A` selects the whole staff.
+- **Piano and MIDI:** 🎹 shows a two-octave keyboard (‹ › change octave) in place of the letter buttons. **View… → MIDI keyboard** writes what you play on a connected keyboard; notes played together become a chord (Chrome, Edge, Android).
 - **Repeats:** **Tools → Repeats…** adds repeat signs, 1st, 2nd and 3rd endings, and double or final bar lines to the selected bars.
 - **Jumps:** **Tools → Jumps…** adds segno, coda, To Coda and Fine, and D.C. or D.S. (plain, al Fine or al Coda). Playback follows repeats and jumps. After a D.C. or D.S. the repeats are not taken again, playback stops at Fine, or goes from To Coda to the coda.
 - **Clefs:** **Tools → Clef…** changes a staff's clef from any bar (treble, bass, alto, tenor, treble 8vb). Notes keep their pitch.
+
+## Seeing the score
+
+- **Focus** (`Z`) shows only the instrument you are writing for, larger. ‹ › step to the previous or next instrument, **Choose…** shows several, **Show all** returns. Playback still plays everything.
+- **Zoom:** pinch the score on a phone or tablet, or **− Zoom** / **+ Zoom**; **Fit** goes back to the page width.
+- **View…:** pages or **panorama** (one endless line, scroll sideways), standard or **proportional** spacing, bar numbers on each system, every 5 bars or every bar, and hiding empty staves.
+- **Go to…** (`Ctrl`+`G`) jumps to a bar.
+- **⌕ Find** (`Ctrl`+`K`) finds any command by name, with its shortcut.
+- **Scores** keeps every score on this device, saved as you work: open, duplicate, delete, start a new one or open a file.
 
 ## Pitch
 
@@ -94,7 +105,10 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 ## Playback
 
 - Repeats and 1st/2nd endings are played in order, and both voices and tuplets play at their exact timing.
-- **Realistic sounds:** every instrument plays recorded samples from the FluidR3 General MIDI set, loaded the first time it is used, in a hall reverb. **Tools → Sound** switches to the simple built-in synth, which also works offline. If the samples can't be loaded, the synth plays automatically.
+- **Realistic sounds:** every instrument plays recorded samples from the FluidR3 General MIDI set, loaded the first time it is used. If the samples can't be loaded, the synth plays automatically.
+- **Mixer…** (`M`): realistic or synth sound, room (small room, studio, concert hall, church, dry) and reverb amount, master volume, speed (25–200 %), metronome click, one-bar count-in, and each instrument's volume, pan, mute and solo. Settings are kept on the device; volume, pan, mute and solo are saved with the score.
+- **Loop** (⟲, `O`) repeats the selected bars (or the selected bar) and picks up your edits while it plays. Without loop, playback stops at the end. `Shift`+`Space` plays from the start.
+- **Expression:** glissandi slide in pitch, slurred notes play legato, and the text marks pizz./arco, trem. and con sord./senza sord. switch to the matching sound.
 - Dynamics, hairpins, accents, staccato, fermatas and grace notes shape the performance, and soft dynamics also sound darker.
 - **iPhone silent switch:** the score is rendered into an audio file and played as media, so it plays even with the silent switch on. Tapping a note plays it the same way.
 
