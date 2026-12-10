@@ -886,7 +886,15 @@ function transformItems(items,op,o){const P=n=>hz(n),flat=o.flat;
   const mapPitch=fn=>items.map(it=>({...it,notes:it.notes?it.notes.map(n=>toNote(fn(P(n)),flat)):null}));
   const first=items.find(i=>i.notes),axis=first?P(first.notes[0]):60;
   const diat=fn=>{const S=scaleNotes(o.tonic,SCALES[o.mode==='minor'?'minor':'major'][1],0,127);return mapPitch(v=>{const i=S.indexOf(nearestIn(S,v)),j=fn(i,S.indexOf(nearestIn(S,axis)));return S[Math.max(0,Math.min(S.length-1,j))]+(v-S[i])})};
+  const R=rng((o.seed||1)*2654435761>>>0),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const spread=v=>{const k=o.spread||0;if(!k)return v;let x=v+12*(Math.floor(R()*(2*k+1))-k);const lo=o.lo??21,hi=o.hi??108;while(x>hi)x-=12;while(x<lo)x+=12;return x};
+  const respread=its=>o.spread?its.map(it=>it.notes?{...it,notes:(()=>{const d=spread(P(it.notes[0]))-P(it.notes[0]);return it.notes.map(n=>toNote(P(n)+d,flat))})()}:it):its;
   switch(op){
+    case 'perm':{const idx=items.map((it,k)=>it.notes?k:-1).filter(k=>k>=0),fix=o.keep&&idx.length>2,mid=fix?idx.slice(1,-1):idx.slice(),pool=sh(mid.map(k=>items[k].notes));
+      if(!o.keep&&pool.length>1&&mid.every((k,j)=>items[k].notes===pool[j])){pool.push(pool.shift())}
+      const out=items.map(it=>({...it,tied:false}));mid.forEach((k,j)=>{out[k]={...out[k],notes:pool[j]}});return respread(out)}
+    case 'permr':{const out=sh(items.map(it=>({...it,tied:false})));if(out.every((it,k)=>it===items[k])&&out.length>1)out.push(out.shift());return respread(out)}
+    case 'rotate':{const n=items.length,k=((o.rot||1)%n+n)%n;return respread(items.slice(k).concat(items.slice(0,k)).map(i=>({...i,tied:false})))}
     case 'retro':return items.slice().reverse().map(i=>({...i,tied:false}));
     case 'inv':return o.chromatic?mapPitch(v=>2*axis-v):diat((i,a)=>2*a-i);
     case 'retroinv':return transformItems(transformItems(items,'inv',o),'retro',o);
@@ -1352,25 +1360,65 @@ const GEN={
     else{const step=o.np>12?Q/2:o.np>6?Q:2*Q;items=Array.from({length:Math.floor(total/step)},()=>({len:step,notes:[toNote(root,flat)]}))}
     writeLine(sc,o.g,o.m,0,items);sel={g:o.g,m:o.m,i:0,ni:null}},
   harm:o=>{const X=evIndex(sc),list=o.ids.map(id=>X.get(id)).filter(x=>x&&!x.e.gr).map(x=>({m:x.m,g:x.g,i:x.i,e:x.e,v:x.v}));if(!list.length)return false;harmonize(sc,list,o.g,o)},
-  xform:o=>{const X=evIndex(sc),list=o.ids.map(id=>X.get(id)).filter(Boolean);if(!list.length)return false;const items=transformItems(extractLine(sc,list),o.op,o);
+  xform:o=>{const X=evIndex(sc),list=o.ids.map(id=>X.get(id)).filter(Boolean);if(!list.length)return false;if(o.op.startsWith('dyn'))return applyDyn(list,o);
+    const src=extractLine(sc,list);let items=transformItems(src,o.op,o);
+    if(['perm','permr','rotate'].includes(o.op)&&o.times>1)for(let k=1;k<o.times;k++)items=items.concat(transformItems(src,o.op,{...o,seed:(o.seed||1)+k*7919,rot:(o.rot||1)*(k+1)}));
     const a=list[0],z=list[list.length-1];let m,t,g;
     let vv=0;if(o.out==='replace'){m=a.m;g=a.g;vv=a.v;t=posOf(sc,a.m,a.g,a.i,a.v)}else if(o.out==='after'){m=z.m;g=z.g;vv=z.v;t=posOf(sc,z.m,z.g,z.i,z.v)+evT(z.e)}else{m=a.m;g=+o.out;t=posOf(sc,a.m,a.g,a.i,a.v)}
     if(o.op==='canon'){t+=o.delay;while(t>=cap(sc,m)){t-=cap(sc,m);m++}}
     writeLine(sc,g,m,t,items,vv)}};
 
+/* ---------- dynamics over a passage: crescendo, diminuendo, swell, random, terraced ---------- */
+const LEVELS=['ppp','pp','p','mp','mf','f','ff','fff'];
+function applyDyn(list,o){const byG=new Map();for(const x of list){if(x.e.gr||x.e.r)continue;const k=x.g+'_'+(x.v||0);if(!byG.has(k))byG.set(k,[]);byG.get(k).push(x)}
+  if(!byG.size)return false;const R=rng((o.seed||1)*2246822519>>>0),a=LEVELS.indexOf(o.d0),b=LEVELS.indexOf(o.d1),lo=Math.min(a,b),hi=Math.max(a,b);
+  const dyn=(e,v)=>{sc.marks=sc.marks.filter(x=>!(x.t==='dyn'&&x.ev===e.id));sc.marks.push({id:nid('k'),t:'dyn',ev:e.id,v})},pin=(t,A_,B_)=>{if(A_!==B_)sc.spans.push({t,a:A_.id,b:B_.id})};
+  for(const L of byG.values()){const ids=new Set(L.map(x=>x.e.id)),es=L.map(x=>x.e),first=es[0],last=es[es.length-1],mid=es[Math.floor((es.length-1)/2)];
+    if(o.replace!==false){sc.marks=sc.marks.filter(x=>!(x.t==='dyn'&&ids.has(x.ev)));sc.spans=sc.spans.filter(x=>!((x.t==='cres'||x.t==='dim')&&ids.has(x.a)))}
+    if(o.op==='dynclear')continue;
+    if(o.op==='dyncres'||o.op==='dyndim'){const up=o.op==='dyncres',s0=LEVELS[up?lo:hi],s1=LEVELS[up?hi:lo];dyn(first,s0);if(es.length>1){pin(up?'cres':'dim',first,last);dyn(last,s1)}}
+    else if(o.op==='dynswell'||o.op==='dynfade'){const sw=o.op==='dynswell',edge=LEVELS[sw?lo:hi],peak=LEVELS[sw?hi:lo];dyn(first,edge);if(es.length>2){pin(sw?'cres':'dim',first,mid);dyn(mid,peak);pin(sw?'dim':'cres',mid,last);dyn(last,edge)}else if(es.length===2){pin(sw?'cres':'dim',first,last);dyn(last,peak)}}
+    else if(o.op==='dynrand'){const pick=prev=>{let v;let n=0;do{v=lo+Math.floor(R()*(hi-lo+1))}while(v===prev&&hi>lo&&++n<20);return v};
+      const groups=[];let key=null;for(const x of L){const t=posOf(sc,x.m,x.g,x.i,x.v||0),k=o.unit==='note'?x.e.id:o.unit==='bar'?x.m:x.m+'_'+Math.floor(t/beatOf(timeAt(sc,x.m)));if(k!==key){groups.push(x.e);key=k}}
+      let prev=-1,pe=null;for(const e of groups){const v=pick(prev);dyn(e,LEVELS[v]);if(o.pins&&pe&&prev!==v)pin(v>prev?'cres':'dim',pe,e);prev=v;pe=e}}
+    else if(o.op==='dynterr'){const bars=[...new Set(L.map(x=>x.m))],n=bars.length,up=b>=a;bars.forEach((m,k)=>{const e=L.find(x=>x.m===m).e,lv=n>1?Math.round(a+(b-a)*k/(n-1)):a;dyn(e,LEVELS[lv])})}}
+}
 /* ---------- transform ---------- */
-function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xformDlg,'to transform');const g=sel.g,L=staffList(sc);
-  dialog(`<h2>Transform</h2><label>Operation<select name="op" data-sw><option value="retro">Retrograde (backwards)</option><option value="inv">Inversion (upside down)</option><option value="retroinv">Retrograde inversion</option><option value="aug">Augmentation (twice as long)</option><option value="dim">Diminution (twice as fast)</option><option value="seq">Sequence (repeat, stepping)</option><option value="canon">Canon (imitation on another staff)</option></select></label>
-    <div class="row" data-show="seq"><label>Step each time<select name="step">${[-4,-3,-2,-1,1,2,3,4,5].map(x=>`<option${x===1?' selected':''}>${x}</option>`).join('')}</select></label><label>Repeats<select name="times"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label></div>
-    <div class="row" data-show="canon"><label>Delay<select name="delay"><option value="${Q}">1 beat</option><option value="${2*Q}" selected>2 beats</option><option value="${W}">1 bar</option></select></label><label>Interval<select name="int"><option value="-12">Octave below</option><option value="0">Unison</option><option value="12">Octave above</option><option value="-7">Fifth below</option><option value="7">Fifth above</option></select></label></div>
-    <label class="chk" data-show="inv retroinv seq canon"><input type="checkbox" name="chrom"> Exact intervals (chromatic) instead of the scale</label>
-    <label>Write it<select name="out"><option value="after">After the selection</option><option value="replace">In place of the selection (same length only)</option>${staffList(sc).map((x,i)=>`<option value="${i}">At the same time on ${esc(x.name)}</option>`).join('')}</select></label>`,
-    v=>{const f=keyAt(sc,sel.m),list=selList(),iv=+v.int;
-      const o={op:v.op,ids:list.map(x=>x.e.id),out:v.out==='replace'&&!['retro','inv','retroinv'].includes(v.op)?'after':v.op==='canon'&&(v.out==='after'||v.out==='replace')?String(Math.min(g+1,L.length-1)):v.out,chromatic:!!v.chrom,step:+v.step,times:+v.times,delay:+v.delay,interval:iv,dsteps:{'-12':-7,'0':0,'12':7,'-7':-4,'7':4}[iv],flat:f<0,tonic:TONIC_PC(f),mode:'major',seed:1};
-      if(o.op==='canon'&&+o.out===g)return toast('Choose another staff for the canon.');runGen('xform',o)});switcher()}
+function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xformDlg,'to transform');const g=sel.g,L=staffList(sc),last=xformDlg.last||{};
+  const lv=(nm,d)=>`<select name="${nm}">${LEVELS.map(x=>`<option${x===d?' selected':''}>${x}</option>`).join('')}</select>`;
+  dialog(`<h2>Transform</h2>
+    <label>Kind<select name="cat"><option value="shape">Shapes: retrograde, inversion, sequence, canon…</option><option value="perm">Permutation: shuffle, rotate</option><option value="dyn">Dynamics: crescendo, swell, random…</option></select></label>
+    <label data-cat="shape">Operation<select name="op_shape"><option value="retro">Retrograde (backwards)</option><option value="inv">Inversion (upside down)</option><option value="retroinv">Retrograde inversion</option><option value="aug">Augmentation (twice as long)</option><option value="dim">Diminution (twice as fast)</option><option value="seq">Sequence (repeat, stepping)</option><option value="canon">Canon (imitation on another staff)</option></select></label>
+    <label data-cat="perm">Permutation<select name="op_perm"><option value="perm">Shuffle the pitches, same rhythm</option><option value="permr">Shuffle the notes with their rhythms</option><option value="rotate">Rotate: start from a later note</option></select></label>
+    <label data-cat="dyn">Dynamics<select name="op_dyn"><option value="dyncres">Crescendo</option><option value="dyndim">Diminuendo</option><option value="dynswell">Swell (&lt; &gt;)</option><option value="dynfade">Fade and return (&gt; &lt;)</option><option value="dynrand">Random dynamics</option><option value="dynterr">Terraced (a new level each bar)</option><option value="dynclear">Remove dynamics and hairpins</option></select></label>
+    <div class="row" data-op="seq"><label>Step each time<select name="step">${[-4,-3,-2,-1,1,2,3,4,5].map(x=>`<option${x===1?' selected':''}>${x}</option>`).join('')}</select></label><label>Repeats<select name="times"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label></div>
+    <div class="row" data-op="canon"><label>Delay<select name="delay"><option value="${Q}">1 beat</option><option value="${2*Q}" selected>2 beats</option><option value="${W}">1 bar</option></select></label><label>Interval<select name="int"><option value="-12">Octave below</option><option value="0">Unison</option><option value="12">Octave above</option><option value="-7">Fifth below</option><option value="7">Fifth above</option></select></label></div>
+    <label class="chk" data-op="inv retroinv seq canon"><input type="checkbox" name="chrom"> Exact intervals (chromatic) instead of the scale</label>
+    <div class="row" data-op="perm permr rotate"><label>Spread over<select name="spread"><option value="0">The same octaves</option><option value="1">± 1 octave</option><option value="2">± 2 octaves</option><option value="3">± 3 octaves</option></select></label><label>Versions<select name="ptimes"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+    <div class="row" data-op="rotate"><label>Start from note<select name="rot">${[1,2,3,4,5,6,7].map(x=>`<option value="${x}">${x+1}</option>`).join('')}</select></label></div>
+    <label class="chk" data-op="perm"><input type="checkbox" name="keep"> Keep the first and last note in place</label>
+    <div class="row" data-op="dyncres dyndim dynswell dynfade dynrand dynterr"><label><span data-lab="d0">From</span>${lv('d0',last.d0||'pp')}</label><label><span data-lab="d1">To</span>${lv('d1',last.d1||'f')}</label></div>
+    <div class="row" data-op="dynrand"><label>A new dynamic on<select name="unit"><option value="note">Every note</option><option value="beat" selected>Every beat</option><option value="bar">Every bar</option></select></label></div>
+    <label class="chk" data-op="dynrand"><input type="checkbox" name="pins"> Hairpins between them</label>
+    <p class="note" data-op="dyncres dyndim dynswell dynfade dynrand dynterr dynclear">On the selected notes${multiSel()?' of every selected instrument':''}; dynamics already there are replaced. They play back.</p>
+    <p class="note" data-op="perm permr rotate">↻ Again (Tools) makes a new random version.</p>
+    <label data-noop="dyncres dyndim dynswell dynfade dynrand dynterr dynclear">Write it<select name="out"><option value="after">After the selection</option><option value="replace">In place of the selection (same length only)</option>${L.map((x,i)=>`<option value="${i}">At the same time on ${esc(x.name)}</option>`).join('')}</select></label>`,
+    v=>{const op=v['op_'+v.cat],f=keyAt(sc,sel.m),MS=multiSel(),list=MS&&op.startsWith('dyn')?scopeList('sel').filter(x=>!(x.v)):selList(),iv=+v.int,inst=partInst(sc.parts[L[g].pi]);
+      const inPlace=['retro','inv','retroinv','perm','permr','rotate'];xformDlg.last={cat:v.cat,op,d0:v.d0,d1:v.d1,spread:v.spread,out:v.out};
+      const o={op,ids:list.map(x=>x.e.id),out:v.out==='replace'&&!inPlace.includes(op)?'after':op==='canon'&&(v.out==='after'||v.out==='replace')?String(Math.min(g+1,L.length-1)):v.out,chromatic:!!v.chrom,step:+v.step,
+        times:['perm','permr','rotate'].includes(op)?+v.ptimes:+v.times,delay:+v.delay,interval:iv,dsteps:{'-12':-7,'0':0,'12':7,'-7':-4,'7':4}[iv],flat:f<0,tonic:TONIC_PC(f),mode:'major',
+        seed:(Date.now()%100000)+1,spread:+v.spread||0,keep:!!v.keep,rot:+v.rot||1,lo:inst?inst.lo:21,hi:inst?inst.hi:108,d0:v.d0,d1:v.d1,unit:v.unit,pins:!!v.pins};
+      if(o.op==='canon'&&+o.out===g)return toast('Choose another staff for the canon.');if(o.times>1&&o.out==='replace')o.out='after';runGen('xform',o);
+      toast(op.startsWith('dyn')?(op==='dynclear'?'Dynamics removed.':'Dynamics added. ↻ Again (Tools) for another random version.'):'Done. ↻ Again (Tools) makes another version.')});
+  const f=$('#dlg'),cat=f.querySelector('[name=cat]');
+  const upd=()=>{const c=cat.value,op=f.querySelector(`[name=op_${c}]`).value;f.querySelectorAll('[data-cat]').forEach(x=>x.hidden=x.dataset.cat!==c);
+    f.querySelectorAll('[data-op]').forEach(x=>x.hidden=!x.dataset.op.split(' ').includes(op));f.querySelectorAll('[data-noop]').forEach(x=>x.hidden=x.dataset.noop.split(' ').includes(op));
+    const sw=op==='dynswell',fd=op==='dynfade';f.querySelector('[data-lab=d0]').textContent=sw||fd?'Edge':op==='dynrand'?'Softest':'From';f.querySelector('[data-lab=d1]').textContent=sw?'Peak':fd?'Middle':op==='dynrand'?'Loudest':'To'};
+  if(last.cat){cat.value=last.cat;const os=f.querySelector(`[name=op_${last.cat}]`);if(os&&last.op)os.value=last.op;if(last.spread)f.querySelector('[name=spread]').value=last.spread}
+  f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10d';
+const APPV='2026.12.10e';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -1378,7 +1426,7 @@ function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var
   <p><b>Pitch.</b> <kbd>↑</kbd><kbd>↓</kbd> semitone, <kbd>Ctrl</kbd>/<kbd>Alt</kbd>+<kbd>↑</kbd><kbd>↓</kbd> octave, <kbd>=</kbd>/<kbd>-</kbd> quarter tone, <kbd>J</kbd> respell, ¢ for cents. +3 … +8 add a 3rd to an octave above (<kbd>Shift</kbd>+<kbd>3</kbd>…<kbd>8</kbd>), −3 and −8 below.</p>
   <p><b>Marks.</b> Articulations, dynamics, hairpins (over a passage or to the next note) and expression text. They play back. Text (<kbd>X</kbd>) opens a box under the note: type <i>mf</i>, <i>pp</i>, <i>sfz</i>, <kbd>&lt;</kbd> or <kbd>&gt;</kbd> (or <i>p&lt;f</i>) for a hairpin to the next note, or words like pizz., dolce, rit.; <kbd>Space</kbd> after a dynamic moves on, <kbd>Tab</kbd> after words. Chords (<kbd>K</kbd>) types chord symbols above the notes like lyrics (C, Am7, F♯m7♭5, B♭/D…); <kbd>Space</kbd> goes to the next note or rest. Tempo… sets a tempo change or text from a bar; Reh. adds rehearsal letters; rit. and accel. slow down or speed up the playback, “a tempo” (⌕ Find) returns.</p>
   <p><b>Draw.</b> <kbd>P</kbd> or ✎ Pen, then draw on the score: lines, curves, zigzags, circles, boxes and shapes are cleaned up (Free keeps your line). Pick the stroke size and colour first. Tap a drawing to edit: drag to move, the 8 round handles resize (Shift keeps the proportions), the dots move single points, arrows nudge it, Alt turns snapping off. ♪ Notes from drawing writes a melody that follows the shape. On an iPad the Apple Pencil always draws, while fingers select and scroll (View… to change).</p>
-  <p><b>Tools.</b> Instruments (orchestration, score order, ranges, transposing parts), Transpose, Harmonize, Generate (phrases, forms, drones, clusters, spectra), Transform (retrograde, inversion, augmentation, sequence, canon), Concert pitch, Photo import. ↻ Again makes a new version of the last generated material.</p>
+  <p><b>Tools.</b> Instruments (orchestration, score order, ranges, transposing parts), Transpose, Harmonize, Generate (phrases, forms, drones, clusters, spectra), Transform (shapes: retrograde, inversion, augmentation, sequence, canon; permutation: shuffled pitches or notes, rotation, spread over ± octaves; dynamics: crescendo, diminuendo, swell, random, terraced), Concert pitch, Photo import. ↻ Again makes a new version of the last generated material.</p>
   <p><b>Edit.</b> Copy, Cut, Paste (<kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd>) paste at the selected note and run on over bar lines; Rpt (<kbd>R</kbd>) repeats the selection after itself; <kbd>Ctrl</kbd>+<kbd>A</kbd> selects the staff. 🎹 shows a piano keyboard; View… turns on a MIDI keyboard (Chrome, Edge, Android).</p>
   <p><b>See.</b> Focus (<kbd>Z</kbd>) shows only the instrument you are writing for, larger; ‹ › steps through the instruments, Choose… picks several. Pinch the score to zoom, Fit resets it. View…: pages or panorama, proportional spacing, bar numbers, hiding empty staves. Go to… (<kbd>Ctrl</kbd>+<kbd>G</kbd>) jumps to a bar. ⌕ (<kbd>Ctrl</kbd>+<kbd>K</kbd>) finds any command by name. Scores keeps all your scores on this device, with 🕘 earlier versions (one every few minutes).</p>
   <p><b>Move text.</b> Drag any expression text, dynamic, chord symbol, lyric syllable, tempo mark or rehearsal letter to move it. Tap it to edit it (style, above or below, delete, or put it back in its place). ⌕ Find → “Put all moved text back” resets everything.</p>
@@ -1858,6 +1906,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Tempo…</b> changes, <b>rehearsal marks</b>, <b>View…</b> panorama and proportional spacing, bar numbers.</li>
   <li><b>Scores</b>: all your scores on this device, with earlier versions; Export → Audio (WAV) and one-part printing.</li>
   <li><b>Text</b> (X): type mf, p&lt;f, pizz., rit. right under the note.</li>
+  <li><b>Transform</b> now has three menus: Shapes, Permutation (shuffle pitches or notes, rotate, spread over ± octaves) and Dynamics (crescendo, swell, random, terraced).</li>
   <li><b>Hold a letter</b> in Write for ♭ ♯ ♮ 𝄫 𝄪 and quarter tones, like holding a key on the phone keyboard.</li>
   <li><b>Drag text</b>: expression text, dynamics, chord symbols, lyrics, tempo and rehearsal marks can be moved with a finger or the mouse; tap to edit.</li>
   <li><b>⬚ Range</b> (next to the status line): tap the first and the last note to select a passage, also across instruments, without a keyboard. Transform and Harmonize ask for it by themselves.</li>
