@@ -194,8 +194,27 @@ h1 span{color:var(--acc)}
 .cmdl li.hi{background:var(--acc);color:var(--on-acc)}.cmdl li.none{cursor:default;color:var(--muted)}
 .cmdl kbd{font:12px var(--f-m);opacity:.75;white-space:nowrap}
 @media (max-width:700px){main{padding-bottom:350px!important}#bNew,.file>label.btn{display:none}}
+#grab{display:none}
+@media (max-width:700px){
+  #grab{display:flex;order:-5;flex:none;align-items:center;justify-content:center;height:20px;margin:-6px 0 -2px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;position:relative}
+  #grab .pill{width:46px;height:5px;border-radius:3px;background:var(--line)}#grab .mini,#grab .mplay{display:none}
+  body.mini .bar>*:not(#grab){display:none!important}
+  body.mini #grab{height:46px;margin:0;justify-content:space-between;padding:0 4px 0 10px}body.mini #grab .pill{position:absolute;top:2px;left:calc(50% - 23px);width:46px;height:4px}
+  body.mini #grab .mini{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}body.mini #grab .chev{color:var(--muted);font-size:17px;line-height:1;transform:translateY(3px)}
+  body.mini #grab .mplay{display:inline-flex;min-height:40px!important;min-width:56px;font-size:16px}
+  body.mini main{padding-bottom:84px!important}body.mini #toast{bottom:calc(66px + env(safe-area-inset-bottom,0px))!important}}
+@media (orientation:landscape) and (max-height:540px){
+  #grab{display:flex;order:-5;flex:none;align-items:center;justify-content:center;height:16px;margin:-4px 0 0;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+  #grab .pill{width:40px;height:5px;border-radius:3px;background:var(--line)}#grab .mini,#grab .mplay{display:none}
+  body.mini .bar{width:54px;overflow:hidden;padding-left:4px;padding-right:max(4px,env(safe-area-inset-right,0px))}body.mini .bar>*:not(#grab){display:none!important}
+  body.mini #grab{height:100%;margin:0;flex-direction:column;justify-content:space-between;padding:8px 0}body.mini #grab .pill{width:5px;height:40px}
+  body.mini #grab .mini{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ink);font-size:11px}body.mini #grab .chev{display:none}
+  body.mini #grab .mplay{display:inline-flex;min-height:42px!important;width:44px;font-size:16px}
+  body.mini header.top,body.mini main{margin-right:56px!important}body.mini #toast{left:calc(50% - 28px)!important}}
+.bar{transition:transform .22s ease}
 </style>
 <div class="bar" id="bar" data-tab="write" aria-label="Notation ribbon">
+  <div id="grab" role="button" tabindex="0" aria-label="Hide or show the tools (drag or tap)" title="Drag down (or tap) to hide the tools; drag up to show them"><span class="pill"></span><span class="mini"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="17" r="2.4" fill="currentColor"/></svg><b>Tools</b><span class="chev">⌃</span></span><button type="button" class="btn mplay" data-a="play" aria-label="Play">▶</button></div>
   <div class="tabs" role="tablist">
     <button class="btn tabbtn on" data-tab="write" role="tab">Write</button><button class="btn tabbtn" data-tab="pitch" role="tab">Pitch</button><button class="btn tabbtn" data-tab="marks" role="tab">Marks</button><button class="btn tabbtn" data-tab="draw" role="tab">Draw</button><button class="btn tabbtn" data-tab="tools" role="tab">Tools</button>
     <span class="sp"></span>
@@ -1006,7 +1025,7 @@ drawDurs();
 $('#pitches').innerHTML=[...STEPS].map(s=>`<button class="btn pitch" data-p="${s}" title="${s} (${s.toLowerCase()})">${s}</button>`).join('');
 let chordMode=false;
 function paint(){document.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',+b.dataset.d===cur.d));
-  $('[data-a=dot]').classList.toggle('on',!!cur.dots);$('[data-a=chord]').classList.toggle('on',chordMode);document.querySelectorAll('[data-a=rest]').forEach(b=>b.classList.toggle('on',restMode));$('#durs').classList.toggle('rests',restMode);$('#bPlay').classList.toggle('on',!!play);$('#bLoop').classList.toggle('on',!!prefs.loop);$('#bLoop').innerHTML=prefs.loop==='all'?'⟲<small>all</small>':prefs.loop==='bar'?'⟲<small>bar</small>':'⟲';$('#bPlay').innerHTML=play?'■<span class="lbl"> Stop</span>':'▶<span class="lbl"> Play</span>';const sb=$('[data-a=sound]');if(sb)sb.textContent=soundMode==='real'?'Sound: realistic':'Sound: synth';const cb=$('[data-a=concert]');if(cb){cb.classList.toggle('on',sc.concert===false);cb.textContent=sc.concert===false?'Transposed':'Concert'}}
+  $('[data-a=dot]').classList.toggle('on',!!cur.dots);$('[data-a=chord]').classList.toggle('on',chordMode);document.querySelectorAll('[data-a=rest]').forEach(b=>b.classList.toggle('on',restMode));$('#durs').classList.toggle('rests',restMode);$('#bPlay').classList.toggle('on',!!play);{const mp=document.querySelector('#grab .mplay');if(mp){mp.textContent=play?'■':'▶';mp.classList.toggle('on',!!play)}}$('#bLoop').classList.toggle('on',!!prefs.loop);$('#bLoop').innerHTML=prefs.loop==='all'?'⟲<small>all</small>':prefs.loop==='bar'?'⟲<small>bar</small>':'⟲';$('#bPlay').innerHTML=play?'■<span class="lbl"> Stop</span>':'▶<span class="lbl"> Play</span>';const sb=$('[data-a=sound]');if(sb)sb.textContent=soundMode==='real'?'Sound: realistic':'Sound: synth';const cb=$('[data-a=concert]');if(cb){cb.classList.toggle('on',sc.concert===false);cb.textContent=sc.concert===false?'Transposed':'Concert'}}
 
 /* engraving */
 function scale(){const b=zoom||(paper.clientWidth<600?30:42);return focus?Math.min(90,Math.round(b*1.35)):b}
@@ -1486,7 +1505,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10l';
+const APPV='2026.12.10m';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -1501,6 +1520,7 @@ function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var
   <p><b>Move text.</b> Drag any expression text, dynamic, chord symbol, lyric syllable, tempo mark or rehearsal letter to move it. Tap it to edit it (style, above or below, delete, or put it back in its place). ⌕ Find → “Put all moved text back” resets everything.</p>
   <p><b>Sharps and flats while writing.</b> Hold a letter (C D E…): a menu with 𝄫 ♭ ♮ ♯ 𝄪 and quarter tones opens; slide to one and let go, or tap it. A quick tap writes the note as the key signature says.</p>
   <p><b>See what a note has.</b> When a note or chord is selected, its buttons light up (duration, letters, tie, slur, articulations, dynamics, ornaments, tremolo…): tap a lit button to remove that thing, another to change it. With +Chd on, tapping a lit letter takes that note out of the chord. The row of chips under the status line lists everything attached (also ties coming in, slurs and hairpins passing through, 8va, pedal, lyrics, chord symbols, tuplets); ✕ removes one.</p>
+  <p><b>More room for the score.</b> On a phone, drag the little handle at the top of the tools down (sideways: to the right), or tap it, to fold them into a small bar with ▶ Play; drag it up or tap it to bring them back.</p>
   <p><b>Other staves.</b> The staff menu in Write (▾, or <kbd>Alt</kbd>+<kbd>↑</kbd><kbd>↓</kbd>) moves to the piano’s bass staff or to any instrument at the same beat, so the next letter writes there.</p>
   <p><b>Listen.</b> Playback stops at the end. ⟲ Loop (<kbd>O</kbd>): the first tap loops everything written so far, the second only the selected bar (or bars), the third turns it off; your edits are picked up while it plays. Mixer… (<kbd>M</kbd>): realistic or synth sound, room and reverb amount, volume, speed, metronome, count-in, swing, human feel, chord symbol playback, and each instrument’s volume, pan, mute and solo. Export → Audio (WAV) saves the playback as a sound file. Glissandi slide, slurs play legato, pizz./arco, trem. and con sord./senza sord. change the sound.</p>
   <p><b>Other keys.</b> <kbd>Shift</kbd>+<kbd>Space</kbd> play from the start ·  <kbd>Space</kbd> play from the selected bar · <kbd>T</kbd> tie · <kbd>S</kbd> slur · <kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo · <kbd>?</kbd> this help.</p></div>`,()=>{});const ok=$('#dlg').querySelector('.pri');if(ok)ok.textContent='Close';const c=$('#dlg').querySelector('[data-x=cancel]');if(c)c.remove()}
@@ -1885,6 +1905,17 @@ paper.addEventListener('touchend',e=>{if(!pinch||e.touches.length>=2)return;cons
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!(e.target.closest&&e.target.closest('#paper')))e.preventDefault()},{passive:false});
 const reflow=()=>{pinch=null;paper.style.transform='';clearTimeout(reflow.t);reflow.t=setTimeout(()=>{if(lastW!==paper.clientWidth)render();if(lyr)lyPlace(false)},250)};
 addEventListener('orientationchange',reflow);if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(Math.abs(visualViewport.scale-1)>.01)return;reflow()});
+/* ---------- the toolbar folds into a small bar: drag the handle (or tap it) ---------- */
+{const grab=$('#grab'),bar=$('#bar'),land=()=>matchMedia('(orientation:landscape) and (max-height:540px)').matches;let gd=null;
+  window.setMini=on=>{document.body.classList.toggle('mini',on);prefs.mini=on;savePrefs();grab.setAttribute('aria-expanded',String(!on));setTimeout(()=>{if(lastW!==paper.clientWidth)render();if(lyr)lyPlace(false)},260)};
+  grab.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();gd={x:e.clientX,y:e.clientY,id:e.pointerId,moved:0,d:0,land:land(),mini:document.body.classList.contains('mini')};try{grab.setPointerCapture(e.pointerId)}catch(x){}bar.style.transition='none'});
+  grab.addEventListener('pointermove',e=>{if(!gd||e.pointerId!==gd.id)return;const d=gd.land?e.clientX-gd.x:e.clientY-gd.y;gd.moved=Math.max(gd.moved,Math.abs(d));gd.d=d;
+    const v=gd.mini?Math.max(-36,Math.min(0,d)):Math.max(0,d);bar.style.transform=gd.land?`translateX(${v}px)`:`translateY(${v}px)`});
+  const end=e=>{if(!gd||e.pointerId!==gd.id)return;const G=gd;gd=null;bar.style.transition='';bar.style.transform='';
+    if(G.moved<8)return setMini(!G.mini);if(!G.mini&&G.d>45)setMini(true);else if(G.mini&&G.d<-20)setMini(false)};
+  grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end);
+  grab.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();setMini(!document.body.classList.contains('mini'))}});
+  if(prefs.mini)document.body.classList.add('mini')}
 drawPiano();paintToggles();if(prefs.midi)startMidi();
 
 /* ---------- parts for the players: written pitch, multi-bar rests, A4 pages ---------- */
@@ -2073,6 +2104,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Tempo…</b> changes, <b>rehearsal marks</b>, <b>View…</b> panorama and proportional spacing, bar numbers.</li>
   <li><b>Scores</b>: all your scores on this device, with earlier versions; Export → Audio (WAV) and one-part printing.</li>
   <li><b>Text</b> (X): type mf, p&lt;f, pizz., rit. right under the note.</li>
+  <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
   <li><b>Transform</b> now has three menus: Shapes, Permutation (shuffle pitches or notes, rotate, spread over ± octaves) and Dynamics (crescendo, swell, random, terraced).</li>

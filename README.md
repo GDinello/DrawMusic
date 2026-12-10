@@ -39,6 +39,8 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 
 ## Seeing the score
 
+- **Fold the tools away:** on a phone, drag the handle at the top of the tools down (in landscape: to the right), or tap it, and they fold into a small bar with an icon and ▶ Play, giving the score the whole screen. Drag it up (or tap it) to bring them back. The choice is remembered.
+
 - **Zoom only the score:** pinching zooms the music, never the buttons; the page itself stays fixed in portrait and landscape.
 
 - **Focus** (`Z`) shows only the instrument you are writing for, larger. ‹ › step to the previous or next instrument, **Choose…** shows several, **Show all** returns. Playback still plays everything.
