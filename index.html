@@ -137,10 +137,10 @@ h1 span{color:var(--acc)}
 }
 /* phones, landscape: the dock moves to the right-hand side so the score keeps the height */
 @media (orientation:landscape) and (max-height:540px){
-  :root{--dockw:calc(min(340px,46vw) + env(safe-area-inset-right,0px))}
-  header.top{padding-top:6px;padding-bottom:4px;margin-right:var(--dockw)}
+  :root{--dockw:min(340px,46vw)}
+  header.top{padding-top:6px;padding-bottom:4px;margin-right:calc(var(--dockw) + env(safe-area-inset-right,0px))}
   header.top .doc{flex-basis:200px}h1{font-size:22px}.brand svg{display:none}.sv{display:none}
-  .bar{position:fixed;inset:0 0 0 auto;width:var(--dockw);flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:5px;overflow-y:auto;padding:calc(6px + env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) 8px;background:var(--panel);border:0;border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.1)}
+  .bar{position:fixed;inset:0 0 0 auto;width:calc(var(--dockw) + env(safe-area-inset-right,0px));flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:5px;overflow-y:auto;padding:calc(6px + env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) 8px;background:var(--panel);border:0;border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.1)}
   .grp{flex:none;border:0;padding:0;margin:0;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
   .grp.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
   .bar[data-tab=write] .grp[data-tab=write],.bar[data-tab=pitch] .grp[data-tab=pitch],.bar[data-tab=marks] .grp[data-tab=marks],.bar[data-tab=draw] .grp[data-tab=draw],.bar[data-tab=score] .grp[data-tab=score],.bar[data-tab=tools] .grp[data-tab=tools]{display:grid}
@@ -211,13 +211,16 @@ h1 span{color:var(--acc)}
   body.mini #grab .mplay{display:inline-flex;min-height:40px!important;min-width:56px;font-size:16px}
   body.mini main{padding-bottom:84px!important}body.mini #toast{bottom:calc(66px + env(safe-area-inset-bottom,0px))!important}}
 @media (orientation:landscape) and (max-height:540px){
-  #grab{display:flex;position:fixed;z-index:6;top:var(--vvt,0px);height:var(--vvh,100%);right:calc(var(--dockw) - 9px);width:22px;margin:0;align-items:center;justify-content:center;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
-  #grab .pill{width:6px;height:52px;border-radius:3px;background:var(--line);box-shadow:0 0 0 1px var(--panel)}
-  .bar{padding-left:14px!important;transition:width .2s ease;backdrop-filter:none;-webkit-backdrop-filter:none}header.top,main{transition:margin-right .2s ease}#grab .mini,#grab .mplay{display:none}
+  /* the handle: a strip along the panel's left edge, part of the panel, so the panel follows the finger like in portrait */
+  #grab{display:block;position:sticky;top:0;order:-5;flex:none;height:0;margin:0;z-index:4;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+  #grab::before{content:'';position:absolute;left:-18px;top:-8px;width:22px;height:var(--vvh,100vh)}
+  #grab .pill{position:absolute;left:-12px;top:calc(var(--vvh,100vh)/2 - 34px);width:5px;height:52px;border-radius:3px;background:var(--line)}
+  body:not(.mini) .bar{padding-left:18px}.bar{transition:transform .22s ease,width .22s ease;backdrop-filter:none;-webkit-backdrop-filter:none}header.top,main{transition:margin-right .22s ease}#grab .mini,#grab .mplay{display:none}
   body.mini .bar{width:calc(54px + env(safe-area-inset-right,0px));overflow:hidden;padding-left:4px;padding-right:max(4px,env(safe-area-inset-right,0px))}body.mini .bar>*:not(#grab){display:none!important}
-  body.mini #grab{right:max(0px,env(safe-area-inset-right,0px));width:54px;flex-direction:column;justify-content:space-between;padding:10px 0;background:var(--panel)}body.mini #grab .pill{width:5px;height:40px}
+  body.mini #grab{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 0}body.mini #grab::before{left:-4px;top:0;width:calc(100% + 8px);height:100%}
+  body.mini #grab .pill{position:static;width:5px;height:40px}
   body.mini #grab .mini{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ink);font-size:11px}body.mini #grab .chev{display:none}
-  body.mini #grab .mplay{display:inline-flex;min-height:42px!important;width:44px;font-size:16px}
+  body.mini #grab .mplay{display:inline-flex;position:relative;min-height:42px!important;width:44px;font-size:16px}
   body.mini header.top,body.mini main{margin-right:calc(56px + env(safe-area-inset-right,0px))!important}body.mini #toast{left:calc(50% - 28px)!important}}
 .bar{transition:transform .22s ease}
 #bar .tabbtn.on{background:#f59a3c!important;color:#1d0f00!important;border-color:#f59a3c!important;box-shadow:none!important;font-weight:600}#bar .tabbtn.on::after{display:none}
@@ -266,7 +269,7 @@ h1 span{color:var(--acc)}
 <style>
 main{padding:14px max(10px,3vw,env(safe-area-inset-right,0px)) 60px max(10px,3vw,env(safe-area-inset-left,0px))}
 @media (max-width:700px){main{padding:8px max(6px,env(safe-area-inset-right,0px)) 300px max(6px,env(safe-area-inset-left,0px))}#toast{bottom:calc(250px + env(safe-area-inset-bottom,0px))!important}}
-@media (orientation:landscape) and (max-height:540px){main{padding:6px 8px 40px max(8px,env(safe-area-inset-left,0px));margin-right:var(--dockw)}#toast{bottom:12px!important;left:calc(50% - var(--dockw)/2)!important}}
+@media (orientation:landscape) and (max-height:540px){main{padding:6px 8px 40px max(8px,env(safe-area-inset-left,0px));margin-right:calc(var(--dockw) + env(safe-area-inset-right,0px))}#toast{bottom:12px!important;left:calc(50% - var(--dockw)/2)!important}}
 #sheet{position:relative}
 #paper{display:grid;gap:18px;justify-items:center;touch-action:manipulation;cursor:pointer}
 #paper.drawing{touch-action:none;cursor:crosshair}
@@ -1623,7 +1626,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10za';
+const APPV='2026.12.10zb';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2029,11 +2032,11 @@ addEventListener('orientationchange',reflow);if(window.visualViewport)visualView
 /* ---------- the toolbar folds into a small bar: drag the handle (or tap it) ---------- */
 {const grab=$('#grab'),bar=$('#bar'),land=()=>matchMedia('(orientation:landscape) and (max-height:540px)').matches;let gd=null;
   window.setMini=on=>{document.body.classList.toggle('mini',on);prefs.mini=on;savePrefs();grab.setAttribute('aria-expanded',String(!on));setTimeout(()=>{if(lastW!==paper.clientWidth)render();if(lyr)lyPlace(false)},260)};
-  grab.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();gd={x:e.clientX,y:e.clientY,id:e.pointerId,moved:0,d:0,land:land(),mini:document.body.classList.contains('mini')};try{grab.setPointerCapture(e.pointerId)}catch(x){}bar.style.transition='none'});
+  grab.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();gd={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,moved:0,d:0,land:land(),mini:document.body.classList.contains('mini')};try{grab.setPointerCapture(e.pointerId)}catch(x){}bar.style.transition='none'});
   grab.addEventListener('pointermove',e=>{if(!gd||e.pointerId!==gd.id)return;const d=gd.land?e.clientX-gd.x:e.clientY-gd.y;gd.moved=Math.max(gd.moved,Math.abs(d));gd.d=d;
-    const v=gd.mini?Math.max(-36,Math.min(0,d)):Math.max(0,d);if(!gd.land)bar.style.transform=`translateY(${v}px)`;else grab.style.transform=`translateX(${v}px)`});
-  const end=e=>{if(!gd||e.pointerId!==gd.id)return;const G=gd;gd=null;bar.style.transition='';bar.style.transform='';grab.style.transform='';
-    if(G.moved<8)return setMini(!G.mini);if(!G.mini&&G.d>45)setMini(true);else if(G.mini&&G.d<-20)setMini(false)};
+    const v=gd.mini?Math.max(-36,Math.min(0,d)):Math.max(0,d);bar.style.transform=gd.land?`translateX(${v}px)`:`translateY(${v}px)`});
+  const end=e=>{if(!gd||e.pointerId!==gd.id)return;const G=gd;gd=null;bar.style.transition='';bar.style.transform='';
+    if(G.moved<8)return setMini(!G.mini);const vel=G.d/Math.max(1,performance.now()-G.t);if(!G.mini&&(G.d>45||G.d>12&&vel>.35))setMini(true);else if(G.mini&&(G.d<-20||G.d<-8&&vel<-.3))setMini(false)};
   grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end);
   grab.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();setMini(!document.body.classList.contains('mini'))}});
   if(prefs.mini)document.body.classList.add('mini')}
@@ -2256,7 +2259,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
-  <li><b>Landscape on phones</b>: the tools panel on the right is sized to fit (also next to the notch), labels never spill out of their buttons, and the panel folds away to a slim column: tap or swipe right on the handle at its left edge; tap ☰ Tools or swipe left to bring it back.</li>
+  <li><b>Landscape on phones</b>: the tools panel on the right is sized to fit (also next to the notch), labels never spill out of their buttons, and the panel folds away to a slim column: drag the handle at its left edge to the right (the panel follows your finger, a quick flick is enough) or tap it; drag or flick ☰ Tools to the left, or tap it, to bring it back.</li>
   <li><b>Seamless loops</b>: looping no longer pauses before each pass, and notes ringing at the end of the loop carry over into the next pass. Parts for the players is now only in Export (removed from the Score tab).</li>
   <li><b>Time signatures</b> are now tappable like other marks: tap one to change it, move the change to another bar, remove it, hide it (the bars still count), or show 4/4 as C and 2/2 as ¢. Drag it to nudge it on the page. Score → Time… opens the same dialog, with a list of all time changes.</li>
   <li><b>Tempo changes</b>: the ♩ button (Score) and Tempo… (Marks) open one Tempo dialog at the selected bar. Bar 1 sets the starting tempo; any other bar starts a change there, either suddenly or gradually over 1–8 bars before it (shown as accel. or rit. with a dashed line, and heard in playback). All changes are listed; tap one to edit or remove it.</li>
