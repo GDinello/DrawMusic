@@ -144,7 +144,7 @@ h1 span{color:var(--acc)}
   .grp{flex:none;border:0;padding:0;margin:0;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
   .grp.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
   .bar[data-tab=write] .grp[data-tab=write],.bar[data-tab=pitch] .grp[data-tab=pitch],.bar[data-tab=marks] .grp[data-tab=marks],.bar[data-tab=draw] .grp[data-tab=draw],.bar[data-tab=score] .grp[data-tab=score],.bar[data-tab=tools] .grp[data-tab=tools]{display:grid}
-  .bar .btn{min-width:0;min-height:33px;padding:0 1px;font-size:12px;letter-spacing:-.15px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:clip}.bar .btn .ic,.bar .btn .pl{display:none}.bar{gap:4px!important}#chips button{height:24px}
+  .bar .btn{min-width:0;min-height:33px;padding:0 1px;font-size:12px;letter-spacing:-.15px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:clip}.bar .btn .ic,.bar .btn .lw{display:none}.bar .btn .ls{display:inline}.bar{gap:4px!important}#chips button{height:24px}
   .tabs{order:-2;flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:0 0 5px;border-bottom:1px solid var(--line)}
   .tabs{grid-template-columns:repeat(6,minmax(0,1fr))!important}#bNew,.file>label.btn{display:none}.tabs .ur small{display:none!important}.tabs .sp{display:none}.tabs .ur,.tabs #bPlay,.tabs #bLoop{grid-row:2}.tabs .ur{grid-column:span 1}.tabs #bLoop{grid-column:span 1}.tabs #bPlay{grid-column:span 3}
   .tabbtn{font-size:12px!important;border:1px solid var(--line)!important;border-radius:8px!important;background:var(--panel)!important}
@@ -157,7 +157,8 @@ h1 span{color:var(--acc)}
 }
 
 #paper{touch-action:pan-x pan-y}
-@media (orientation:landscape) and (max-height:540px) and (max-width:720px){.bar .btn{font-size:11px;letter-spacing:-.25px}.bar .btn .pl{display:none}}
+.btn .ls{display:none}
+@media (orientation:landscape) and (max-height:540px) and (max-width:720px){.bar .btn{font-size:11px;letter-spacing:-.25px}}
 .ilist small select,.ilist small .btn{font-size:inherit;padding:3px 10px;min-height:0;height:auto;width:auto;display:inline-block;margin-top:4px}.wrapb .btn{white-space:normal;line-height:1.2;height:auto;min-height:44px}
 #paper g.dmph{opacity:.16}@media print{#paper g.dmph{display:none}}#paper g.media{cursor:pointer}
 #paper.pano{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px}
@@ -253,7 +254,7 @@ h1 span{color:var(--acc)}
   <div class="grp" data-tab="marks"><button class="btn dyn" data-dyn="pp">pp</button><button class="btn dyn" data-dyn="p">p</button><button class="btn dyn" data-dyn="mp">mp</button><button class="btn dyn" data-dyn="mf">mf</button><button class="btn dyn" data-dyn="f">f</button><button class="btn dyn" data-dyn="ff">ff</button><button class="btn dyn" data-dyn="sfz">sfz</button></div>
   <div class="grp" data-tab="marks"><button class="btn dyn" data-dyn="ppp">ppp</button><button class="btn dyn" data-dyn="fff">fff</button><button class="btn dyn" data-dyn="fp">fp</button><button class="btn" data-a="cres" title="Crescendo hairpin to the next note, or over a range">cresc</button><button class="btn" data-a="dim" title="Diminuendo hairpin to the next note, or over a range">dim</button><button class="btn" data-a="l_8va" title="8va line over the selected passage">8va</button><button class="btn" data-a="more" title="Bowings, harmonics, snap pizz., caesura, 8vb, 15ma, pedal, noteheads…">More…</button></div>
   <div class="grp" data-tab="marks"><button class="btn" data-a="o_tr" title="Trill">tr</button><button class="btn" data-a="o_mord" title="Mordent (inverted mordent in More…)" aria-label="Mordent"><svg viewBox="0 0 26 14" width="24" height="13" aria-hidden="true"><path d="M2 10l4-6 4 6 4-6 4 6 4-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13 0v14" stroke="currentColor" stroke-width="1.6"/></svg></button><button class="btn" data-a="o_turn" title="Turn">∾</button><button class="btn" data-a="o_arp" title="Arpeggio: roll the chord">⌇</button><button class="btn" data-a="o_breath" title="Breath mark">’</button><button class="btn" data-a="trem" title="Tremolo: each tap adds a slash (1, 2, 3, buzz z, off)">≡</button><button class="btn" data-a="head" title="Notehead: x, diamond, triangle, slash, square, cross">◇</button></div>
-  <div class="grp" data-tab="marks"><button class="btn" data-a="lyrics" title="Type lyrics under the notes: Space moves to the next note, a hyphen splits a word (L)">Lyrics</button><button class="btn" data-a="chords" title="Chord symbols: type them above the notes (K)">Chord<span class="pl">s</span></button><button class="btn wide span2" data-a="tempo" title="Tempo change or tempo text from this bar">Tempo…</button><button class="btn" data-a="reh" title="Rehearsal mark (A, B, C…) at this bar">Reh.</button><button class="btn" data-a="rit" title="rit.: playback slows down">rit.</button><button class="btn" data-a="accel" title="accel.: playback speeds up">accel.</button></div>
+  <div class="grp" data-tab="marks"><button class="btn" data-a="lyrics" title="Type lyrics under the notes: Space moves to the next note, a hyphen splits a word (L)">Lyrics</button><button class="btn" data-a="chords" title="Chord symbols: type them above the notes (K)"><span class="lw">Chords</span><span class="ls">Chord</span></button><button class="btn wide span2" data-a="tempo" title="Tempo change or tempo text from this bar">Tempo…</button><button class="btn" data-a="reh" title="Rehearsal mark (A, B, C…) at this bar">Reh.</button><button class="btn" data-a="rit" title="rit.: playback slows down">rit.</button><button class="btn" data-a="accel" title="accel.: playback speeds up">accel.</button></div>
   <div class="grp" data-tab="draw" id="drawA"><button class="btn" data-a="pen" title="Pen: draw on the score (P)">✎ Pen</button><button class="btn" data-a="free" title="Exact: strokes are cleaned up into shapes. Free: keep your own line">Exact</button></div>
   <div class="grp" data-tab="draw" id="drawB"></div>
   <div class="grp" data-tab="draw"><button class="btn wide span4" data-a="gnotes" title="Turn the selected drawing into notes that follow its shape">♪ Notes from drawing</button><button class="btn span3" data-a="gsize" title="Exact width, height and stroke">Size…</button></div>
@@ -1627,7 +1628,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10zc';
+const APPV='2026.12.10zd';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2260,6 +2261,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Tap an instrument’s name</b> at the left of the score to focus on it; tap it again for the whole score.</li>
   <li><b>Focus and View</b> are now in the Score tab too (◎ Focus… and 👁 View…), besides the ⋯ menu.</li>
   <li><b>Landscape on phones</b>: the tools panel on the right is sized to fit (also next to the notch), labels never spill out of their buttons, and the panel folds away to a slim column: drag the handle at its left edge to the right (the panel follows your finger, a quick flick is enough) or tap it; drag or flick ☰ Tools to the left, or tap it, to bring it back.</li>
   <li><b>Seamless loops</b>: looping no longer pauses before each pass, and notes ringing at the end of the loop carry over into the next pass. Parts for the players is now only in Export (removed from the Score tab).</li>
@@ -2457,6 +2459,15 @@ function mediaDlg(g,id){const L=staffList(sc);if(g==null||!L[g])return toast('Ad
       toast(`Fixed media over bars ${a0+1}–${a0+nb}${dur?' ('+fmtDur(dur)+')':''}.`)});
   const f=$('#dlg'),cs=f.querySelector('[name=clip]');if(cs)cs.onchange=()=>{const x=clips.find(c=>c.id===cs.value);f.querySelector('[data-ex]').hidden=!x;if(x){f.querySelector('[name=m0]').value=x.m0+1;f.querySelector('[name=nb]').value=x.m1-x.m0+1}}}
 paper.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('g.meterSig');if(!t||pen||(t.id&&OWN.test(t.id)))return;const ms=t.closest('g.measure');let m=ms&&/^M\d+$/.test(ms.id)?+ms.id.slice(1):0;if(m+1<sc.measures.length&&!sc.measures[m].time&&m>0&&sc.measures[m+1].time)m++;timeDlg(m)});
+/* the part whose name is at (x,y): the margin left of a system's staves, beside one staff */
+function labelHit(x,y,target){if(pen)return -1;const lab=target&&target.closest&&target.closest('g.label,g.labelAbbr');let best=-1,bd=1e9;
+  if(lab){const r=lab.getBoundingClientRect();y=(r.top+r.bottom)/2;x=Math.min(x,r.right)}
+  const SS=[...paper.querySelectorAll('g.staff')].map(s_=>[s_,staffLines(s_)]);if(SS.some(([,r])=>x>=r.left-2&&x<=r.right&&y>=r.top-40&&y<=r.bottom+40))return -1;
+  for(const[s_,r]of SS){if(!(x<r.left-2&&x>r.left-170))continue;const mid=(r.top+r.bottom)/2,d=Math.abs(y-mid);if(d<bd&&d<Math.max(28,(r.bottom-r.top)*1.4)){bd=d;const k=/^S\d+_(\d+)$/.exec(s_.id);if(k)best=+k[1]}}
+  if(best<0)return -1;const L=staffList(sc);return L[best]?L[best].pi:-1}
+function labelFocus(pi){const mine=stavesOf([pi]);if(focus&&focus.length===mine.length&&mine.every(g=>focus.includes(g))){focusOn(null);toast('The whole score again.')}else{focusOn([pi]);toast(`Focus: ${sc.parts[pi].name||'this staff'}. Tap its name again to show the whole score.`)}}
+paper.addEventListener('pointerdown',e=>{if(e.button>0||labelHit(e.clientX,e.clientY,e.target)<0)return;e.stopImmediatePropagation();paper._lab={x:e.clientX,y:e.clientY,t:Date.now()}},true);
+paper.addEventListener('click',e=>{const L=paper._lab;paper._lab=null;if(!L||Math.hypot(e.clientX-L.x,e.clientY-L.y)>12)return;const pi=labelHit(e.clientX,e.clientY,e.target);if(pi>=0)labelFocus(pi)});
 const curShape=()=>(sc.graphics||[]).find(g=>g.id===gsel);
 function setPen(v){pen=v;paper.classList.toggle('drawing',pen);if(pen){gsel=null;drawGfx();status()}paintDraw();if(pen)toast('Pen on: draw on the score. Turn it off to scroll.')}
 function paintDraw(){const q=a=>document.querySelector(`[data-a=${a}]`),sh=!pen&&curShape();if(!q('pen'))return;q('pen').classList.toggle('on',pen);
