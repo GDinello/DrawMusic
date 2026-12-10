@@ -1678,7 +1678,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.11d';
+const APPV='2026.12.11e';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2767,7 +2767,7 @@ function perfClose(){if(!perf)return;stop();clearInterval(perf.iv);const S=perf.
   perf=null;document.body.classList.remove('perf','night');$('#perfui').hidden=true;focus=S.focus;sel=S.sel;render();scrollTo(0,S.scrollY||0)}
 let perfT=0;const perfHide=()=>{clearTimeout(perfT);const u=$('#perfui');u.classList.remove('hide');perfT=setTimeout(()=>{if(perf&&!u.querySelector('select:focus'))u.classList.add('hide')},3500)};
 function perfPlay(){if(play){stop();return}const pg=paper.querySelectorAll('.page.pcur')[0],ms=pg&&pg.querySelector('g.measure');const m=ms&&/^M(\d+)$/.test(ms.id)?+ms.id.slice(1):0;
-  const L=staffList(sc),g=focus?focus[0]:0;sel={g,m:Math.min(m,sc.measures.length-1),i:0,ni:null};togglePlay();setTimeout(()=>{sel=null},50)}
+  const g=focus?focus[0]:0;sel={g,m:Math.min(m,sc.measures.length-1),i:0,ni:null};const lp=prefs.loop;prefs.loop=false;togglePlay();prefs.loop=lp;setTimeout(()=>{sel=null},50)}
 {const u=$('#perfui');let sw=null;
   u.addEventListener('click',e=>{const t=e.target.closest('[data-pf]');if(!t)return;const a=t.dataset.pf;
     if(a==='next'){perfTurn(1);return}if(a==='prev'){perfTurn(-1);return}if(a==='bar'){perfHide();return}
@@ -2776,7 +2776,7 @@ function perfPlay(){if(play){stop();return}const pg=paper.querySelectorAll('.pag
   u.querySelector('[data-pf=part]').addEventListener('change',e=>{perfPart(+e.target.value);perfHide()});
   u.addEventListener('touchstart',e=>{if(e.touches.length===1)sw={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}},{passive:true});
   u.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;sw=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();perfTurn(dx<0?1:-1)}},{passive:false});
-  document.addEventListener('keydown',e=>{if(!perf||!$('#modal').hidden)return;const k=e.key;let d=0;if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k))d=1;else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k))d=-1;
+  document.addEventListener('keydown',e=>{if(!perf||!$('#modal').hidden)return;const k=e.key;let d=0;if(k===' '&&e.shiftKey)d=-1;else if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k))d=1;else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k))d=-1;
     if(k==='Escape'){perfClose();e.preventDefault();e.stopImmediatePropagation();return}if(d){perfTurn(d);e.preventDefault();e.stopImmediatePropagation();return}e.stopImmediatePropagation()},true);
   let rz=0;addEventListener('resize',()=>{if(!perf)return;clearTimeout(rz);rz=setTimeout(()=>{if(perf)render()},250)})}
 /* ---------- MIDI out: playback sent to a DAW or a synth (and the VSTs in it) through Web MIDI ---------- */
