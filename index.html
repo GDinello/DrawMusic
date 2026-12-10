@@ -414,6 +414,9 @@ const keySig=f=>f===0?'0':Math.abs(f)+(f>0?'s':'f');
 
 /* beams: short notes are beamed by beat; a tuplet is beamed on its own. Returns [first,last] index ranges */
 function beatOf(t){return t.u===8&&t.n%3===0&&t.n>3?3*W/8:t.u>=4?Q:W/t.u}
+/* feathered beams override the automatic beaming of their notes */
+function featherBeams(evs,bg,spans){const fm={};for(const sp of spans||[]){if(sp.t!=='fbeam')continue;const a=evs.findIndex(e=>e.id===sp.a),b=evs.findIndex(e=>e.id===sp.b);if(a<0||b<=a)continue;
+    if(!evs.slice(a,b+1).every(e=>!e.gr&&e.d>=8&&!e.tup))continue;bg=bg.filter(([x,y])=>y<a||x>b);bg.push([a,b]);fm[a]=sp.form==='rit'?'rit':'acc'}bg.sort((p,q)=>p[0]-q[0]);return{bg,fm}}
 function beamGroups(evs,beat){const st=starts(evs),out=[],ok=e=>!e.r&&!e.gr&&e.d>=8;let k=0;
   while(k<evs.length){const e=evs[k];
     if(e.tup){const[a,b]=groupSpan(evs,k);if(b>a&&evs.slice(a,b+1).every(ok))out.push([a,b]);k=b+1;continue}
@@ -458,10 +461,10 @@ function toMEI(sc){
       const cc=m>0&&M.clefs&&M.clefs[g]?CLEF[M.clefs[g]]:null;
       used.forEach((v,ui)=>{const evs=lay(sc,m,g,v)||[];o+=`<layer n="${v+1}">`;if(cc&&ui===0)o+=`<clef shape="${cc[0]}" line="${cc[1]}"${cc[2]?' dis="8" dis.place="below"':''}/>`;
         if(!v&&evs.every(e=>e.r))o+=M._mr>1?`<multiRest num="${M._mr}"${ph}/>`:`<mRest xml:id="${evs[0]?.id||'r'+m+'_'+g}"${ph}/>`;
-        else{const bg=beamGroups(evs,beat),bs=new Set(bg.map(x=>x[0])),be=new Set(bg.map(x=>x[1]));
+        else{const FB=featherBeams(evs,beamGroups(evs,beat),sc.spans),bg=FB.bg,bs=new Set(bg.map(x=>x[0])),be=new Set(bg.map(x=>x[1]));
           const st_=starts(evs),ut=W/timeAt(sc,m).u;evs.forEach((e,k)=>{const du=` dur="${e.d}"${e.dots?` dots="${e.dots}"`:''}${e.gr==='acc'?' grace="unacc" stem.mod="1slash"':e.gr?' grace="acc"':''}`,ar=e.art&&e.art.length?` artic="${e.art.join(' ')}"`:'',tr=e.trem&&!e.gr&&!e.r?` stem.mod="${e.trem==='z'?'z':e.trem+'slash'}"`:'';
             if(e.tup&&(k===0||!evs[k-1].tup||evs[k-1].tup.id!==e.tup.id)){const[a,b]=groupSpan(evs,k),beamed=bg.some(r=>r[0]===a&&r[1]===b);o+=`<tuplet num="${e.tup.n}" numbase="${e.tup.m}" num.visible="true" bracket.visible="${beamed?'false':'true'}">`}
-            if(bs.has(k))o+='<beam>';
+            if(bs.has(k))o+=FB.fm[k]?`<beam form="${FB.fm[k]}">`:'<beam>';
             if(e.r)o+=`<rest xml:id="${e.id}"${du}${ph}/>`;
             else{const verse=(e.ly||[]).map((y,vi)=>{if(!y||!y.t)return'';const wp=lp.get(e.id+'_'+vi)||'s';return `<verse n="${vi+1}"><syl xml:id="ly_${e.id}_${vi}" wordpos="${wp}"${y.h?' con="d"':''}>${esc(y.t)}</syl></verse>`}).join('');
               const nt=(n,id,d,inner)=>{const a=acc.get(n.id),ac=a!=null?` accid="${ACC[a]}"`:(ACCG[n.a]?` accid.ges="${ACCG[n.a]}"`:'');const sh=octOf.get(e.id)||0,at=`<note xml:id="${id}"${d?du+ar+sd(v)+tr:''} pname="${one?'e':n.s.toLowerCase()}" oct="${one?4:n.o-sh}"${sh&&!one?` oct.ges="${n.o}"`:''}${e.hd&&HEADS[e.hd]?` head.shape="${HEADS[e.hd][0]}"`:''}${one?'':ac}${n._oor?' color="#e8890c"':''}`;return inner?`${at}>${inner}</note>`:at+'/>'};
@@ -527,12 +530,12 @@ function toMusicXML(sc0){
         VS.forEach(vv=>{const evs=lay(sc,m,g,vv)||[],v=k*4+1+vv;if(vv&&(!evs.length||evs.every(e=>e.r)))return;
         if(prev)o+=`<backup><duration>${prev}</duration></backup>`;prev=0;
         if(!vv&&evs.every(e=>e.r)&&!evs.some(e=>dirs.has(e.id))){o+=`<note><rest measure="yes"/><duration>${C}</duration><voice>${v}</voice>${stf}</note>`;prev=C;return}
-        const bg=beamGroups(evs,beat),bm=new Map();bg.forEach(([x,y])=>{for(let q=x;q<=y;q++)bm.set(q,q===x?'begin':q===y?'end':'continue')});
+        const FB=featherBeams(evs,beamGroups(evs,beat),sc.spans),bg=FB.bg,bm=new Map();bg.forEach(([x,y])=>{for(let q=x;q<=y;q++)bm.set(q,q===x?'begin':q===y?'end':'continue')});
         evs.forEach((e,ix)=>{const t=evT(e),ty=`<type>${TYPE[e.d]}</type>`+'<dot/>'.repeat(e.dots);prev+=t;
           const tm=e.tup?`<time-modification><actual-notes>${e.tup.n}</actual-notes><normal-notes>${e.tup.m}</normal-notes></time-modification>`:'';
           const tst=e.tup&&(ix===0||!evs[ix-1].tup||evs[ix-1].tup.id!==e.tup.id),tsp=e.tup&&(ix===evs.length-1||!evs[ix+1].tup||evs[ix+1].tup.id!==e.tup.id);
           const tupN=[...(tst?['<tuplet type="start" bracket="yes"/>']:[]),...(tsp?['<tuplet type="stop"/>']:[])];
-          const beam=bm.has(ix)?`<beam number="1">${bm.get(ix)}</beam>`:'';
+          const beam=bm.has(ix)?`<beam number="1"${bm.get(ix)==='begin'&&FB.fm[ix]?` fan="${FB.fm[ix]==='rit'?'rit':'accel'}"`:''}>${bm.get(ix)}</beam>`:'';
           if(e.cs&&!e.gr)o+=csXML(e.cs,stf);
           for(const d of dirs.get(e.id)||[])o+=`<direction placement="${/dynamics|wedge/.test(d)?'below':'above'}">${d}${stf}</direction>`;
           if(e.r){o+=`<note><rest/><duration>${t}</duration><voice>${v}</voice>${ty}${tm}${stf}${tupN.length?`<notations>${tupN.join('')}</notations>`:''}</note>`;return}
@@ -1275,6 +1278,11 @@ function collectNotes(range){
             else if(on.includes('arp')){const d=Math.min(W/48,L_/(base.length+1));out.push({...x,s:x.s+j*d})}
             else out.push(x)});notes.push(...out)}}
       t+=len}})}));
+  /* feathered beams: equal written values, onsets closer and closer (accel.) or further apart (rit.) */
+  for(const sp of sc.spans||[]){if(sp.t!=='fbeam')continue;const A=evIndex(sc).get(sp.a),B=evIndex(sc).get(sp.b);if(!A||!B||A.m!==B.m||A.g!==B.g)continue;
+    order.forEach((m,k)=>{if(m!==A.m)return;const a=ms[k]+posOf(sc,A.m,A.g,A.i,A.v||0),b=ms[k]+posOf(sc,B.m,B.g,B.i,B.v||0)+evT(B.e),L=b-a;if(L<=0)return;
+      const f=u=>sp.form==='rit'?Math.pow(u,1.9):1-Math.pow(1-u,1.9),w=t=>a+Math.round(L*f(Math.max(0,Math.min(1,(t-a)/L))));
+      for(const x of notes)if(x.g===A.g&&x.s>=a&&x.s<b){const e2=x.end;x.s=w(x.s);x.end=e2<=b?Math.max(x.s+1,w(e2)):e2}})}
   /* aleatoric boxes: the boxed figure repeats (N times, freely until the arrow ends, or for N seconds) */
   {const tbx=m=>{const M=sc.measures[m];return M&&M.secs?cap(sc,m)/Q*60/M.secs:tempoAt(sc,m)};
     for(const sp of sc.spans||[]){if(sp.t!=='box')continue;const A=evIndex(sc).get(sp.a),B=evIndex(sc).get(sp.b);if(!A||!B||A.g!==B.g)continue;
@@ -1652,7 +1660,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10zm';
+const APPV='2026.12.10zn';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -1887,7 +1895,7 @@ const CMDS=()=>[
   ['Instruments…','instr',''],['Transpose…','transpose',''],['Harmonize…','harm',''],['Generate…','gen',''],['Transform…','xform',''],['Generate again','again',''],['Concert / transposed pitch','concert',''],['Add bars from a photo…','photo',''],
   ['Add a bar','addbar',''],['Delete the bar','delbar',''],['Time signature…','time',''],['Key signature…','key',''],['Clef…','clef',''],['Repeats and endings…','repeats',''],['Jumps (D.C., D.S., coda)…','jumps',''],
   ['View options…','view',''],['Focus on this instrument (zoomed)','focus','Z'],['Focus on instruments…','focuspick',''],['Go to bar…','goto','Ctrl+G'],['Fit to width','zfit',''],['Panorama / page view','pano',''],['On-screen piano on/off','piano',''],['MIDI keyboard on/off','midi',''],['Zoom in','zin',''],['Zoom out','zout',''],
-  ['Rehearsal notes…','notes',''],['Extended techniques (col legno, sul pont., air, flz., cluster…)','tech',''],['Aleatoric box (repeat freely, ×N, ≈ seconds)…','box',''],['Time-space bars (seconds, senza misura)…','tspace',''],['Microphone input (sing or play notes)','mic',''],['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export stems and click track','x:stems',''],['Share as a link','x:share',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
+  ['Rehearsal notes…','notes',''],['Extended techniques (col legno, sul pont., air, flz., cluster…)','tech',''],['Feathered beam (accel./rit.)…','fbeam',''],['Aleatoric box (repeat freely, ×N, ≈ seconds)…','box',''],['Time-space bars (seconds, senza misura)…','tspace',''],['Microphone input (sing or play notes)','mic',''],['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export stems and click track','x:stems',''],['Share as a link','x:share',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
 function runCmd(k){if(k.startsWith('dyn:'))return addDyn(k.slice(4));if(k.startsWith('x:'))return actions[k.slice(2)]();if(A[k])return A[k]()}
 function cmdDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;let hi=0,list=CMDS();
   f.innerHTML=`<input class="cmdq" type="search" placeholder="Type a command: paste, crescendo, transpose…" aria-label="Search commands" autocomplete="off"><ul class="cmdl" role="listbox"></ul>`;
@@ -2178,7 +2186,7 @@ function lineSpan(t){const L=selList().filter(x=>!x.e.gr);if(!L.length)return to
 function moreMarksDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;
   const it=[['art:stacciss','▾','Staccatissimo'],['art:upbow','V','Up-bow'],['art:dnbow','⊓','Down-bow'],['art:harm','o','Harmonic'],['art:snap','ⓢ','Snap pizzicato'],['art:stop','+','Left-hand pizz.'],
     ['orn:tr','tr','Trill'],['orn:mord','<svg viewBox="0 0 26 14" width="24" height="13" aria-hidden="true"><path d="M2 10l4-6 4 6 4-6 4 6 4-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13 0v14" stroke="currentColor" stroke-width="1.6"/></svg>','Mordent'],['orn:mordinv','<svg viewBox="0 0 26 14" width="24" height="13" aria-hidden="true"><path d="M2 10l4-6 4 6 4-6 4 6 4-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>','Inverted mordent'],['orn:turn','∾','Turn'],['orn:arp','⌇','Arpeggio'],['orn:breath','’','Breath mark'],['orn:caes','//','Caesura'],
-    ['trem','≡','Tremolo'],['head','◇','Notehead…'],['line:8va','8va','8va line'],['line:8vb','8vb','8vb line'],['line:15ma','15ma','15ma line'],['line:15mb','15mb','15mb line'],['line:ped','Ped.','Pedal'],['gliss','⟋','Glissando'],['tech','⚙','Techniques…'],['split','✂','Split…'],['join','⁀','Join'],['box','▭','Aleatoric box…'],['tspace','⏱','Time-space bars…']];
+    ['trem','≡','Tremolo'],['head','◇','Notehead…'],['line:8va','8va','8va line'],['line:8vb','8vb','8vb line'],['line:15ma','15ma','15ma line'],['line:15mb','15mb','15mb line'],['line:ped','Ped.','Pedal'],['gliss','⟋','Glissando'],['tech','⚙','Techniques…'],['fbeam','⫸','Feathered beam…'],['split','✂','Split…'],['join','⁀','Join'],['box','▭','Aleatoric box…'],['tspace','⏱','Time-space bars…']];
   f.innerHTML=`<h2>More marks</h2><p class="note">For the selected notes. Tap again to remove.</p><div class="palette">${it.map(([k,g,t])=>`<button type="button" class="btn" data-mm="${k}"><b>${g}</b><small>${t}</small></button>`).join('')}</div><div class="row end"><button class="btn">Close</button></div>`;
   f.onclick=e=>{const b=e.target.closest('[data-mm]');if(!b)return;const[k,v]=b.dataset.mm.split(':');md.hidden=true;f.onclick=null;
     setTimeout(()=>{if(k==='art')artToggle(v);else if(k==='orn')ornToggle(v);else if(k==='line')lineSpan(v);else if(k==='trem')tremCycle();else if(k==='head')headDlg();else if(k==='split')splitDlg();else if(k==='join')joinNotes();else if(A[k])A[k]()},10)};
@@ -2365,6 +2373,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Feathered beams</b> (select eighths or shorter with ⬚ Range, then Marks → More… → Feathered beam): the beam fans out for accelerando or closes in for ritardando, and playback speeds up or slows down to match.</li>
   <li><b>Extended techniques</b> (Marks → More… → Techniques…): col legno, sul pont./tasto, overpressure, flz., slap, air, multiphonics, key clicks, bisb., sprechstimme and more, with the usual noteheads; gradual changes (ord. – – – sul pont.) with a dashed line; clusters on chords. Playback follows pizz., col legno, air, slap and ord.</li>
   <li><b>Aleatoric boxes</b> (Marks → More… → Aleatoric box): box a figure to repeat freely (ad lib., with an arrow to show how long), ×N, or for ≈ N seconds; playback loops it. <b>Time-space bars</b> (Score → Time… or More…): bars that last a number of seconds, showing their length or start time above them.</li>
   <li><b>Microphone input</b> (🎤 in the Write tab): sing or play, hold each note, and it is written at the cursor with the selected duration. A small bar shows the pitch you’re making.</li>
@@ -2467,7 +2476,7 @@ const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,ch
   sound:()=>{soundMode=soundMode==='real'?'synth':'real';try{localStorage.setItem('drawmusic.sound',soundMode)}catch(e){}paint();toast(soundMode==='real'?'Realistic sounds: recorded instruments with hall reverb (loaded on first use, needs a connection).':'Simple synth: works offline.')},grace:insertGrace,clef:clefDlg,jumps:jumpsDlg,voice:()=>setVoice(sel?((sel.v||0)+1)%4:1),trip:()=>makeTuplet(3,2,cur.d),tuplet:tupletDlg,lyrics:lyricsDlg,repeats:repeatsDlg,instr:instrDlg,transpose:transposeDlg,harm:harmDlg,gen:genDlg,xform:xformDlg,again,help:helpDlg,photo:()=>photoDlg(),
   concert:()=>{sc.concert=sc.concert===false;save();render();toast(sc.concert?'Concert pitch: everything is shown as it sounds.':'Transposed score: transposing instruments are shown as they read.')},
   undo:doUndo,redo:doRedo,zout:()=>zoomBy(-4),zin:()=>zoomBy(4),zfit:()=>{zoom=0;try{localStorage.removeItem(LZ)}catch(e){}render()},
-  copy:()=>copySel(),cut,paste,repeat:repeatSel,selall:()=>selectAll(),selscore:()=>selectAll(true),playstart:()=>{stop();togglePlay(true)},loop:toggleLoop,mixer:mixerDlg,offline:offlineDlg,tech:techDlg,box:()=>boxDlg(),tspace:tsDlg,mic:()=>micToggle(),notes:()=>notesDlg(),view:viewDlg,pano:togglePano,library:libraryDlg,cmd:cmdDlg,new:newDlg,save:()=>$('#bSave').click(),
+  copy:()=>copySel(),cut,paste,repeat:repeatSel,selall:()=>selectAll(),selscore:()=>selectAll(true),playstart:()=>{stop();togglePlay(true)},loop:toggleLoop,mixer:mixerDlg,offline:offlineDlg,tech:techDlg,fbeam:featherDlg,box:()=>boxDlg(),tspace:tsDlg,mic:()=>micToggle(),notes:()=>notesDlg(),view:viewDlg,pano:togglePano,library:libraryDlg,cmd:cmdDlg,new:newDlg,save:()=>$('#bSave').click(),
   piano:()=>{prefs.piano=!prefs.piano;savePrefs();drawPiano();paintToggles();if(prefs.piano)setTab('write')},midi:()=>{prefs.midi=!prefs.midi;savePrefs();if(prefs.midi)startMidi();else{stopMidi();toast('MIDI input off.')}},
   marktype:()=>lyricEdit(0,null,'mk'),textstyled:textDlg,split:splitDlg,join:joinNotes,trem:tremCycle,head:headDlg,more:moreMarksDlg,o_tr:()=>ornToggle('tr'),o_mord:()=>ornToggle('mord'),o_turn:()=>ornToggle('turn'),o_arp:()=>ornToggle('arp'),o_breath:()=>ornToggle('breath'),l_8va:()=>lineSpan('8va'),staffdown:()=>{needSel();jumpStaff(sel.g+1)},staffup:()=>{needSel();jumpStaff(sel.g-1)},parts:()=>partsDlg(),range:toggleRange,tempo0:()=>tempoDlg(sel&&sel.m>0?sel.m:0),example:openExample,resetoffs:()=>resetOffsets(false),resetoffsall:()=>resetOffsets(true),focus:toggleFocus,focuspick:focusDlg,focuspick:focusDlg,goto:gotoDlg,lyricstext:lyricsDlg,chords:()=>lyricEdit(0,null,'cs'),tempo:tempoDlg,reh:toggleReh,rit:()=>quickText('rit.'),accel:()=>quickText('accel.'),atempo:()=>quickText('a tempo'),
   i3:()=>addInterval(3),i4:()=>addInterval(4),i5:()=>addInterval(5),i6:()=>addInterval(6),i8:()=>addInterval(8),im3:()=>addInterval(-3),im8:()=>addInterval(-8),wav:exportWav,whatsnew:whatsNew};
@@ -2700,6 +2709,14 @@ function techDlg(){const L=selList();if(!L.length)return toast('Select the note 
     commit(()=>{sc.marks.push({...plain(),ev:first.id,v:t});const h=TECHHEAD[t];if(hd&&h)(rng?L:[L[0]]).forEach(x=>{if(!x.e.r)x.e.hd=h});if(hd&&/^(ord\.|nat\.|arco)$/.test(t))(rng?L:[L[0]]).forEach(x=>{if(['diamond','x','tri','cross'].includes(x.e.hd))delete x.e.hd})});
     toast(t+' added.')};
   f.onsubmit=e=>{e.preventDefault();md.hidden=true;f.onclick=null}}
+function featherDlg(){if(sel.am==null)return toast('Select the notes with ⬚ Range first: eighths or shorter, in one bar.');const r=rangeEvs();
+  if(new Set(r.map(x=>x.g)).size>1||new Set(r.map(x=>x.m)).size>1)return toast('A feathered beam stays in one bar on one staff.');
+  if(r.length<2||!r.every(x=>!x.e.gr&&x.e.d>=8&&!x.e.tup))return toast('Feathered beams need two or more eighths (or shorter), not tuplets or grace notes.');
+  const a=r[0].e.id,b=r[r.length-1].e.id,cur=(sc.spans||[]).find(sp=>sp.t==='fbeam'&&(sp.a===a||sp.b===b));
+  dialog(`<h2>Feathered beam</h2><p class="note">The notes keep their written values; the beam fans out to show them speeding up or slowing down, and playback does the same within the same total time.</p>
+    <label>Direction<select name="form"><option value="acc"${!cur||cur.form!=='rit'?' selected':''}>Accelerando (getting faster, beams fan out)</option><option value="rit"${cur&&cur.form==='rit'?' selected':''}>Ritardando (getting slower, beams close in)</option></select></label>
+    ${cur?'<label class="chk"><input type="checkbox" name="del"> Remove the feathered beam</label>':''}`,
+    v=>{commit(()=>{sc.spans=(sc.spans||[]).filter(sp=>!(sp.t==='fbeam'&&r.some(x=>x.e.id===sp.a||x.e.id===sp.b)));if(!v.del)sc.spans.push({t:'fbeam',a,b,form:v.form})});toast(v.del?'Feathered beam removed.':v.form==='rit'?'Feathered beam: ritardando.':'Feathered beam: accelerando.')})}
 const curShape=()=>(sc.graphics||[]).find(g=>g.id===gsel);
 function setPen(v){pen=v;paper.classList.toggle('drawing',pen);if(pen){gsel=null;drawGfx();status()}paintDraw();if(pen)toast('Pen on: draw on the score. Turn it off to scroll.')}
 function paintDraw(){const q=a=>document.querySelector(`[data-a=${a}]`),sh=!pen&&curShape();if(!q('pen'))return;q('pen').classList.toggle('on',pen);
