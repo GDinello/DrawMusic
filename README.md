@@ -66,6 +66,13 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 - **Expression text:** italic, plain or bold, above or below the staff, with presets (dolce, pizz., sul pont., con sord., flz. …).
 - All of these are engraved, affect playback, and are exported to MusicXML. Importing reads them back.
 
+## Splitting notes, tremolos, ornaments and more
+
+- **✂ Split…** (Pitch tab) turns each selected note into a series of shorter notes on the same pitch: eighths, sixteenths or 32nds, 2 or 4 equal notes, or a triplet, quintuplet, sextuplet or septuplet. Dynamics, lyrics and chord symbols stay on the first note, a tie to the next note stays on the last. **Join** does the opposite: the selected notes become one long note (tied over bar lines when needed).
+- **≡ Trem** adds a tremolo: each tap adds a slash (1, 2, 3), then a buzz roll (z), then removes it. Playback repeats the note at that speed.
+- **◇ Head…** changes the notehead: x, diamond, triangle, slash, square, cross.
+- **Ornaments** (Marks tab): trill, mordent, turn, arpeggio (rolled chord), breath mark; **More…** adds the inverted mordent, caesura, staccatissimo, up-bow and down-bow, harmonic, snap and left-hand pizzicato, glissando, and **8va, 8vb, 15ma, 15mb** lines and the **piano pedal** over the selected passage. Trills, mordents, turns and arpeggios play as written; breath marks and caesuras make a small gap; snap and left-hand pizzicato play pizzicato; the pedal sustains until it is released; notes under an 8va line are shown an octave lower and sound where they belong. All of it is kept in MusicXML.
+
 ## Chords, tempo, rehearsal marks
 
 - **Moving text:** drag any expression text, dynamic, chord symbol, lyric syllable, tempo mark or rehearsal letter to move it; the position is kept with the score and in the parts. Tap a text or dynamic to edit it (wording, above or below, italic, plain or bold, delete, or put it back in its place). **⌕ Find → Put moved text back** resets the selection, **Put all moved text back** the whole score.
