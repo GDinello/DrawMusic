@@ -159,6 +159,7 @@ h1 span{color:var(--acc)}
 }
 
 #paper{touch-action:pan-x pan-y}
+html{overscroll-behavior-y:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips .chip{min-height:34px;padding:0 11px;font-style:italic;width:auto}
 #paper g.abox{cursor:pointer}
 #micbar{position:fixed;z-index:40;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;background:#12151c;color:#fff;font:500 14px 'Instrument Sans',sans-serif;box-shadow:0 6px 24px #0004}#micbar .mn{font:600 15px 'DM Mono',monospace;min-width:7.5ch}#micbar .lv{width:46px;height:6px;border-radius:3px;background:#ffffff26;overflow:hidden}#micbar .lv i{display:block;height:100%;width:0;background:#38d39f}#micbar button{border:0;border-radius:999px;padding:6px 12px;background:#fff;color:#12151c;font:600 13px 'Instrument Sans',sans-serif}[data-a=mic].on{background:#d93a3a!important;color:#fff!important}
@@ -1661,7 +1662,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10zo';
+const APPV='2026.12.10zp';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2093,7 +2094,8 @@ addEventListener('orientationchange',reflow);if(window.visualViewport)visualView
   const glue=()=>{raf=0;if(!vv||R.classList.contains('lockpage')||!phone()){R.style.removeProperty('--vvt');R.style.removeProperty('--vvh');return}
     const a=document.activeElement,typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='range'&&a.type!=='checkbox';
     if(typing||vv.scale>1.01){R.style.removeProperty('--vvt');R.style.removeProperty('--vvh');return}
-    R.style.setProperty('--vvt',vv.offsetTop.toFixed(1)+'px');R.style.setProperty('--vvh',vv.height.toFixed(1)+'px')};
+    /* while the page bounces past its top or bottom (iOS rubber band) the visual viewport moves outside the page: keep the tools at the screen edge */
+    const top=Math.max(0,Math.min(vv.offsetTop,Math.max(0,innerHeight-vv.height)));R.style.setProperty('--vvt',top.toFixed(1)+'px');R.style.setProperty('--vvh',vv.height.toFixed(1)+'px')};
   const q=()=>{if(!raf)raf=requestAnimationFrame(glue)};
   if(vv){vv.addEventListener('resize',q);vv.addEventListener('scroll',q)}addEventListener('scroll',q,{passive:true});addEventListener('resize',q);document.addEventListener('focusin',q);document.addEventListener('focusout',()=>setTimeout(q,80));
   window.setLockPage=on=>{R.classList.toggle('lockpage',!!on);prefs.lockpage=!!on;savePrefs();q()};if(prefs.lockpage)R.classList.add('lockpage');q()}
