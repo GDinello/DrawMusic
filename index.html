@@ -415,8 +415,8 @@ const keySig=f=>f===0?'0':Math.abs(f)+(f>0?'s':'f');
 /* beams: short notes are beamed by beat; a tuplet is beamed on its own. Returns [first,last] index ranges */
 function beatOf(t){return t.u===8&&t.n%3===0&&t.n>3?3*W/8:t.u>=4?Q:W/t.u}
 /* feathered beams override the automatic beaming of their notes */
-function featherBeams(evs,bg,spans){const fm={};for(const sp of spans||[]){if(sp.t!=='fbeam')continue;const a=evs.findIndex(e=>e.id===sp.a),b=evs.findIndex(e=>e.id===sp.b);if(a<0||b<=a)continue;
-    if(!evs.slice(a,b+1).every(e=>!e.gr&&e.d>=8&&!e.tup))continue;bg=bg.filter(([x,y])=>y<a||x>b);bg.push([a,b]);fm[a]=sp.form==='rit'?'rit':'acc'}bg.sort((p,q)=>p[0]-q[0]);return{bg,fm}}
+function featherBeams(evs,bg,spans){const fm={},fi=new Set();for(const sp of spans||[]){if(sp.t!=='fbeam')continue;const a=evs.findIndex(e=>e.id===sp.a),b=evs.findIndex(e=>e.id===sp.b);if(a<0||b<=a)continue;
+    if(!evs.slice(a,b+1).every(e=>!e.gr&&e.d>=8&&!e.tup))continue;bg=bg.filter(([x,y])=>y<a||x>b);bg.push([a,b]);fm[a]=sp.form==='rit'?'rit':'acc';for(let q=a;q<=b;q++)fi.add(q)}bg.sort((p,q)=>p[0]-q[0]);return{bg,fm,fi}}
 function beamGroups(evs,beat){const st=starts(evs),out=[],ok=e=>!e.r&&!e.gr&&e.d>=8;let k=0;
   while(k<evs.length){const e=evs[k];
     if(e.tup){const[a,b]=groupSpan(evs,k);if(b>a&&evs.slice(a,b+1).every(ok))out.push([a,b]);k=b+1;continue}
@@ -462,7 +462,7 @@ function toMEI(sc){
       used.forEach((v,ui)=>{const evs=lay(sc,m,g,v)||[];o+=`<layer n="${v+1}">`;if(cc&&ui===0)o+=`<clef shape="${cc[0]}" line="${cc[1]}"${cc[2]?' dis="8" dis.place="below"':''}/>`;
         if(!v&&evs.every(e=>e.r))o+=M._mr>1?`<multiRest num="${M._mr}"${ph}/>`:`<mRest xml:id="${evs[0]?.id||'r'+m+'_'+g}"${ph}/>`;
         else{const FB=featherBeams(evs,beamGroups(evs,beat),sc.spans),bg=FB.bg,bs=new Set(bg.map(x=>x[0])),be=new Set(bg.map(x=>x[1]));
-          const st_=starts(evs),ut=W/timeAt(sc,m).u;evs.forEach((e,k)=>{const du=` dur="${e.d}"${e.dots?` dots="${e.dots}"`:''}${e.gr==='acc'?' grace="unacc" stem.mod="1slash"':e.gr?' grace="acc"':''}`,ar=e.art&&e.art.length?` artic="${e.art.join(' ')}"`:'',tr=e.trem&&!e.gr&&!e.r?` stem.mod="${e.trem==='z'?'z':e.trem+'slash'}"`:'';
+          const st_=starts(evs),ut=W/timeAt(sc,m).u;evs.forEach((e,k)=>{const fe=FB.fi.has(k)&&!e.r,du=` dur="${fe?8:e.d}"${fe&&e.d!==8?` dur.ges="${e.d}"`:''}${e.dots&&!fe?` dots="${e.dots}"`:''}${e.gr==='acc'?' grace="unacc" stem.mod="1slash"':e.gr?' grace="acc"':''}`,ar=e.art&&e.art.length?` artic="${e.art.join(' ')}"`:'',tr=e.trem&&!e.gr&&!e.r?` stem.mod="${e.trem==='z'?'z':e.trem+'slash'}"`:'';
             if(e.tup&&(k===0||!evs[k-1].tup||evs[k-1].tup.id!==e.tup.id)){const[a,b]=groupSpan(evs,k),beamed=bg.some(r=>r[0]===a&&r[1]===b);o+=`<tuplet num="${e.tup.n}" numbase="${e.tup.m}" num.visible="true" bracket.visible="${beamed?'false':'true'}">`}
             if(bs.has(k))o+=FB.fm[k]?`<beam form="${FB.fm[k]}">`:'<beam>';
             if(e.r)o+=`<rest xml:id="${e.id}"${du}${ph}/>`;
@@ -1098,7 +1098,8 @@ function paint(){document.querySelectorAll('[data-d]').forEach(b=>b.classList.to
   $('[data-a=dot]').classList.toggle('on',!!cur.dots);$('[data-a=chord]').classList.toggle('on',chordMode);document.querySelectorAll('[data-a=rest]').forEach(b=>b.classList.toggle('on',restMode));$('#durs').classList.toggle('rests',restMode);$('#bPlay').classList.toggle('on',!!play);{const mp=document.querySelector('#grab .mplay');if(mp){mp.textContent=play?'■':'▶';mp.classList.toggle('on',!!play)}}$('#bLoop').classList.toggle('on',!!prefs.loop);$('#bLoop').innerHTML=prefs.loop==='all'?'⟲<small>all</small>':prefs.loop==='bar'?'⟲<small>bar</small>':'⟲';$('#bPlay').innerHTML=play?'■<span class="lbl"> Stop</span>':'▶<span class="lbl"> Play</span>';const sb=$('[data-a=sound]');if(sb)sb.textContent=soundMode==='real'?'Sound: realistic':'Sound: synth';const cb=$('[data-a=concert]');if(cb){cb.classList.toggle('on',sc.concert===false);cb.textContent=sc.concert===false?'Transposed':'Concert'}}
 
 /* engraving */
-function scale(){const b=zoom||(paper.clientWidth<600?30:42);return focus?Math.min(90,Math.round(b*1.35)):b}
+const maxZoom=()=>Math.round(Math.max(34,Math.min(90,(paper.clientWidth||800)/8)));
+function scale(){const b=zoom||(paper.clientWidth<600?30:42),mx=maxZoom();return Math.min(mx,focus?Math.round(b*1.35):b)}
 function render(){
   $('#title').value=sc.title||'';$('#composer').value=sc.composer||'';$('#tempo').textContent='♩ = '+sc.tempo;paint();status();
   if(!tk)return;
@@ -1660,7 +1661,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.10zn';
+const APPV='2026.12.10zo';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2055,9 +2056,9 @@ function applyMark(e,t){const lo=t.toLowerCase().replace(/\s+/g,' ');
 /* ---------- pinch to zoom the score (phones, tablets) ---------- */
 let pinch=null;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
 paper.addEventListener('touchstart',e=>{if(e.touches.length===2&&!pen){pinch={d0:tdist(e.touches),s0:scale(),r:1};const r=paper.getBoundingClientRect();paper.style.transformOrigin=`${((e.touches[0].clientX+e.touches[1].clientX)/2-r.left).toFixed(0)}px ${((e.touches[0].clientY+e.touches[1].clientY)/2-r.top).toFixed(0)}px`}},{passive:true});
-paper.addEventListener('touchmove',e=>{if(!pinch||e.touches.length!==2)return;e.preventDefault();pinch.r=Math.max(.4,Math.min(2.5,tdist(e.touches)/pinch.d0));paper.style.transform=`scale(${pinch.r.toFixed(3)})`},{passive:false});
+paper.addEventListener('touchmove',e=>{if(!pinch||e.touches.length!==2)return;e.preventDefault();pinch.r=Math.max(.4,Math.min(2.5,maxZoom()/pinch.s0,tdist(e.touches)/pinch.d0));paper.style.transform=`scale(${pinch.r.toFixed(3)})`},{passive:false});
 paper.addEventListener('touchend',e=>{if(!pinch||e.touches.length>=2)return;const P=pinch;pinch=null;paper.style.transform='';if(Math.abs(P.r-1)<.06)return;
-  const s2=Math.max(16,Math.min(90,Math.round(P.s0*P.r)));zoom=Math.max(16,Math.min(90,Math.round(focus?s2/1.35:s2)));try{localStorage.setItem(LZ,zoom)}catch(x){}render()});
+  const mx=maxZoom(),s2=Math.max(16,Math.min(mx,Math.round(P.s0*P.r)));zoom=Math.max(16,Math.min(mx,Math.round(focus?s2/1.35:s2)));try{localStorage.setItem(LZ,zoom)}catch(x){}render()});
 /* the page itself never zooms: only the score does (pinch on the score) */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!(e.target.closest&&e.target.closest('#paper')))e.preventDefault()},{passive:false});
@@ -2465,7 +2466,7 @@ $('#title').onchange=e=>{sc.title=e.target.value;save()};$('#composer').onchange
 
 
 /* palette + keyboard */
-const zoomBy=d=>{zoom=Math.max(16,Math.min(90,scale()+d));try{localStorage.setItem(LZ,zoom)}catch(e){}render()};
+const zoomBy=d=>{const mx=maxZoom();if(d>0&&scale()>=mx)return toast('That’s the largest size for this screen.');zoom=Math.max(16,Math.min(mx,scale()+d));try{localStorage.setItem(LZ,zoom)}catch(e){}render()};
 const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,chord:()=>{chordMode=!chordMode;paint()},sharp:()=>setAcc(1),flat:()=>setAcc(-1),natural:()=>setAcc(0),up:()=>semi(1),down:()=>semi(-1),
   octup:()=>octave(1),octdown:()=>octave(-1),tie,slur:()=>addSpan('slur'),gliss:()=>addSpan('gliss'),cres:()=>addSpan('cres'),dim:()=>addSpan('dim'),del,prev:()=>move(-1),next:()=>move(1),respell,
   addbar:()=>commit(()=>{const m=sel?sel.m:sc.measures.length-1;addBarAfter(m);sel={g:sel?sel.g:0,m:m+1,i:0,ni:null}}),delbar:delBar,time:timeDlg,key:keyDlg,qup:()=>quarter(.5),qdown:()=>quarter(-.5),cents:centsDlg,
@@ -2515,7 +2516,7 @@ function origin(a,X=evIndex(sc)){let m=Math.min(a.m,sc.measures.length-1),g=a.g,
   const st=staffEl(m,g);if(!st)return null;const r=staffLines(st),u=(r.bottom-r.top)/4||8;
   return{x:ex??(r.left+a.fx*(r.right-r.left)),y:r.top,u,m,g}}
 const HANDLES={nw:[0,0],n:[.5,0],ne:[1,0],e:[1,.5],se:[1,1],s:[.5,1],sw:[0,1],w:[0,.5]};
-function drawGfx(){paper.querySelectorAll('g.gfx').forEach(g=>g.remove());const pages=[...paper.querySelectorAll('.page')];if(!pages.length)return;drawNav();try{drawMedia()}catch(e){console.error(e)}try{drawNotes()}catch(e){console.error(e)}try{drawTS();drawBoxes();drawClusters()}catch(e){console.error(e)}const X=(sc.graphics||[]).length?evIndex(sc):null;
+function drawGfx(){paper.querySelectorAll('g.gfx').forEach(g=>g.remove());const pages=[...paper.querySelectorAll('.page')];if(!pages.length)return;drawNav();try{drawMedia()}catch(e){console.error(e)}try{drawNotes()}catch(e){console.error(e)}try{drawTS();drawBoxes();drawClusters();drawFeathers()}catch(e){console.error(e)}const X=(sc.graphics||[]).length?evIndex(sc):null;
   for(const sh of sc.graphics||[]){const o=origin(sh.anchor,X);if(!o)continue;
     const pg=pages.find(p=>{const r=p.getBoundingClientRect();return o.y>=r.top-4&&o.y<=r.bottom+4})||pages[0];
     const svg=pg.querySelector('svg.definition-scale')||pg.querySelector('svg');const M=svg&&svg.getScreenCTM();if(!M)continue;const I=M.inverse(),px=Math.hypot(I.a,I.b),k=px*o.u;
@@ -2709,6 +2710,14 @@ function techDlg(){const L=selList();if(!L.length)return toast('Select the note 
     commit(()=>{sc.marks.push({...plain(),ev:first.id,v:t});const h=TECHHEAD[t];if(hd&&h)(rng?L:[L[0]]).forEach(x=>{if(!x.e.r)x.e.hd=h});if(hd&&/^(ord\.|nat\.|arco)$/.test(t))(rng?L:[L[0]]).forEach(x=>{if(['diamond','x','tri','cross'].includes(x.e.hd))delete x.e.hd})});
     toast(t+' added.')};
   f.onsubmit=e=>{e.preventDefault();md.hidden=true;f.onclick=null}}
+/* the fan: extra beam lines that meet the main beam at one end and spread at the other */
+function drawFeathers(){paper.querySelectorAll('.fan').forEach(x=>x.remove());for(const sp of sc.spans||[]){if(sp.t!=='fbeam')continue;const el=document.getElementById(sp.a),bm=el&&el.closest('g.beam');if(!bm)continue;
+  const pg=bm.querySelector(':scope > polygon');if(!pg)continue;const P=(pg.getAttribute('points')||'').trim().split(/\s+/).map(q=>q.split(',').map(Number)).filter(q=>q.length===2&&q.every(isFinite));if(P.length<4)continue;
+  const xs=P.map(q=>q[0]),x1=Math.min(...xs),x2=Math.max(...xs),L=P.filter(q=>Math.abs(q[0]-x1)<1).map(q=>q[1]),R=P.filter(q=>Math.abs(q[0]-x2)<1).map(q=>q[1]);if(!L.length||!R.length)continue;
+  const lt=Math.min(...L),lb=Math.max(...L),rt=Math.min(...R),rb=Math.max(...R),h=Math.max(lb-lt,rb-rt,1);
+  const hd=el.querySelector('.notehead')||el;let dir=1;try{const hb=hd.getBBox();dir=hb.y+hb.height/2>(lt+rt)/2?1:-1}catch(e){}
+  const off=h*1.9,lines=[];for(let i=1;i<=2;i++){const d=dir*off*i;const[l0,r0]=sp.form==='rit'?[d,0]:[0,d];lines.push(`<polygon class="fan" points="${x1},${lt+l0} ${x2},${rt+r0} ${x2},${rb+r0} ${x1},${lb+l0}"/>`)}
+  bm.insertAdjacentHTML('beforeend',lines.join(''))}}
 function featherDlg(){if(sel.am==null)return toast('Select the notes with ⬚ Range first: eighths or shorter, in one bar.');const r=rangeEvs();
   if(new Set(r.map(x=>x.g)).size>1||new Set(r.map(x=>x.m)).size>1)return toast('A feathered beam stays in one bar on one staff.');
   if(r.length<2||!r.every(x=>!x.e.gr&&x.e.d>=8&&!x.e.tup))return toast('Feathered beams need two or more eighths (or shorter), not tuplets or grace notes.');
