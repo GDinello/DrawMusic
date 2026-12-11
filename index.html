@@ -103,6 +103,7 @@ h1 span{color:var(--acc)}
 .tempo input{width:58px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 8px;font-size:16px}
 #durs.rests .btn:not(.on){color:var(--acc)}#durs.rests svg{width:22px;height:26px}
 #bPlay.on{background:var(--play);border-color:var(--play);color:#fff}
+#zoomc{display:inline-flex;gap:3px;align-items:center}#zoomc .zv{min-width:52px;font-variant-numeric:tabular-nums;font-size:12px!important;padding:0 6px}@media (pointer:coarse){#zoomc{display:none}}
 #statrow{flex-basis:100%;order:20;display:flex;align-items:center;gap:6px;min-width:0}#statrow #status{flex:1 1 auto;min-width:0}
 #bar .btn.has{box-shadow:inset 0 0 0 2px var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--panel))}#bar .btn.has.on{box-shadow:inset 0 0 0 2px var(--on-acc)}#piano .has{background:color-mix(in srgb,var(--acc) 45%,#fff)!important}#piano .bk.has{background:var(--acc)!important}
 #chips{flex-basis:100%;order:20;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:1px 2px 3px;min-width:0}#chips::-webkit-scrollbar{display:none}#chips[hidden]{display:none}
@@ -298,7 +299,7 @@ html{overscroll-behavior-y:none}
   <div class="grp g4" data-tab="score"><button class="btn" data-a="focuspick" title="Show only some instruments, larger (playback still plays all)">◎ Focus…</button><button class="btn" data-a="view" title="Pages or panorama, spacing, bar numbers, hide empty staves">👁 View…</button><button class="btn" data-a="notes" title="Rehearsal notes pinned to bars">📝 Notes…</button><button class="btn" data-a="perform" title="Performance view: full screen, page by page, for playing from"><span class="lw">🎼 Perform</span><span class="ls">Perform</span></button></div>
   <div class="grp g4" data-tab="tools"><button class="btn" data-a="transpose" title="Transpose a selection, bars or the whole score">Transpose</button><button class="btn" data-a="harm" title="Harmonize the selected melody">Harmonize</button><button class="btn" data-a="gen" title="Generate tones, phrases and forms">Generate</button><button class="btn" data-a="xform" title="Retrograde, inversion, augmentation, sequence, canon">Transform</button></div>
   <div class="grp g4" data-tab="tools"><button class="btn wide span2" data-a="again" title="Generate again with a new seed">↻ Again</button><button class="btn wide span2" data-a="photo" title="Read notation from a photo">📷 Photo</button></div>
-  <div id="statrow"><div id="status" aria-live="polite"></div><button type="button" class="btn nav" data-a="prev" aria-label="Previous note" title="Previous note (←)">‹</button><button type="button" class="btn nav" data-a="next" aria-label="Next note" title="Next note (→)">›</button><button type="button" class="btn" id="bRange" title="Select a passage by tapping: first note, then last note (also across instruments)" aria-pressed="false">⬚ Range</button></div>
+  <div id="statrow"><div id="status" aria-live="polite"></div><button type="button" class="btn nav" data-a="prev" aria-label="Previous note" title="Previous note (←)">‹</button><button type="button" class="btn nav" data-a="next" aria-label="Next note" title="Next note (→)">›</button><span id="zoomc"><button type="button" class="btn nav" data-a="zout" aria-label="Zoom out" title="Zoom out (Ctrl −, or Ctrl + scroll)">−</button><button type="button" class="btn nav zv" data-a="zfit" title="Fit to the window (Ctrl 0)" id="zoomv">100%</button><button type="button" class="btn nav" data-a="zin" aria-label="Zoom in" title="Zoom in (Ctrl +, or Ctrl + scroll)">+</button></span><button type="button" class="btn" id="bRange" title="Select a passage by tapping: first note, then last note (also across instruments)" aria-pressed="false">⬚ Range</button></div>
   <div id="chips" hidden aria-label="Attached to the selection"></div>
 </div>
 
@@ -1135,8 +1136,8 @@ function paint(){document.querySelectorAll('[data-d]').forEach(b=>b.classList.to
 /* engraving */
 const maxZoom=()=>Math.round(Math.max(34,Math.min(90,(paper.clientWidth||800)/8)));
 function scale(){const b=zoom||(paper.clientWidth<600?30:42),mx=maxZoom();return Math.min(mx,focus?Math.round(b*1.35):b)}
-function render(){
-  $('#title').value=sc.title||'';$('#composer').value=sc.composer||'';$('#tempo').textContent='♩ = '+sc.tempo;paint();status();
+function render(){try{schedulePrep()}catch(e){}
+  $('#title').value=sc.title||'';$('#composer').value=sc.composer||'';$('#tempo').textContent='♩ = '+sc.tempo;paint();status();zoomLabel();
   if(!tk)return;
   const pf=perf,w=Math.max(300,paper.clientWidth),ph=Math.max(240,paper.clientHeight),two=!!pf&&w>ph*1.25,s=pf?pf.zoom:scale(),pano=prefs.view==='pano'&&!pf,prop=prefs.spacing==='prop';lastW=paper.clientWidth;paper.classList.toggle('pano',pano);paper.classList.toggle('two',two);paintFocus();
   try{tk.setOptions({pageWidth:pano?60000:Math.round((two?w/2:w)*100/s),pageHeight:pf?Math.round(ph*100/s):60000,adjustPageHeight:!pf,adjustPageWidth:pano,scale:s,breaks:pano?'none':'auto',header:'none',footer:'none',pageMarginLeft:pf?36:60,pageMarginRight:pf?36:60,pageMarginTop:pf?30:60,pageMarginBottom:pf?24:60,
@@ -1148,7 +1149,7 @@ function render(){
 function elOf(m,g,i,v=0){const evs=lay(sc,m,g,v);if(!evs||!evs[i])return null;return document.getElementById(evs[i].id)||(evs.every(e=>e.r)?document.getElementById(evs[0].id):null)}
 function rangeEvs(){if(!sel)return[];const L=seq(sc,sel.g,sel.v||0),k=L.findIndex(x=>x.m===sel.m&&x.i===sel.i);if(sel.am==null)return k<0?[]:[L[k]];
   const a=L.findIndex(x=>x.m===sel.am&&x.i===sel.ai);return L.slice(Math.min(a,k),Math.max(a,k)+1)}
-function mark(){paper.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));const MS=multiSel();if(MS){for(let g=MS.g0;g<=MS.g1;g++)for(let m=MS.m0;m<=MS.m1;m++)VS.forEach(v=>(lay(sc,m,g,v)||[]).forEach(e=>{const el=document.getElementById(e.id);if(el)el.classList.add('sel')}));return}if(!sel||!selEv())return;
+function mark(){try{schedulePrep()}catch(e){}paper.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));const MS=multiSel();if(MS){for(let g=MS.g0;g<=MS.g1;g++)for(let m=MS.m0;m<=MS.m1;m++)VS.forEach(v=>(lay(sc,m,g,v)||[]).forEach(e=>{const el=document.getElementById(e.id);if(el)el.classList.add('sel')}));return}if(!sel||!selEv())return;
   if(sel.ni!=null){const el=document.getElementById(selEv().n[sel.ni].id);if(el)el.classList.add('sel')}
   else rangeEvs().forEach(x=>{const el=elOf(x.m,sel.g,x.i,sel.v||0);if(el)el.classList.add('sel')})}
 const pname=n=>n.s+({'2':'𝄪','1.5':'¾♯','1':'♯','0.5':'¼♯','-0.5':'¼♭','-1':'♭','-1.5':'¾♭','-2':'𝄫'}[n.a]||'')+n.o+(n.c?(n.c>0?'+':'')+n.c+'¢':'');
@@ -1364,6 +1365,17 @@ function buildPlayback(range,loop){const P=collectNotes(range),L=staffList(sc),s
   for(let j=0;cin&&j<beatsIn;j++)specs.push({click:true,acc:j===0,t:(loop?0:LEAD)+j*bt*P.spt});
   if(prefs.click)P.order.forEach((m,k)=>{if(k<P.startK)return;const b_=beatOf(timeAt(sc,m)),n=Math.round(cap(sc,m)/b_);for(let j=0;j<n;j++){const t=OFF+P.sec(P.ms[k]+j*b_)-P.S0;if(t<OFF+total)specs.push({click:true,acc:j===0,t})}});
   return{P,specs,total,cin,OFF}}
+/* playback is prepared while you look at the score: the instrument sounds are fetched and decoded, and a short score is rendered ahead,
+   so Play starts at once. Nothing is prepared while playing, while looping, with MIDI out, or for pieces longer than 90 seconds (memory). */
+const PREP={key:null,buf:null,job:null,t:0};
+const prepKey=B=>JSON.stringify([B.specs,B.total,B.cin,soundMode,prefs,sc.parts.map(p=>[p.vol,p.pan,p.mute,p.solo,p.synth,p.prog,p.media])]);
+function schedulePrep(){if(/[?&]test\b/.test(location.search)&&!window.DMprep)return;clearTimeout(PREP.t);PREP.t=setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,0)))(()=>doPrep().catch(()=>{}))},1200)}
+async function doPrep(){if(play||prefs.loop||midiOn()||document.hidden)return;const B=buildPlayback(null,false);if(!B)return;
+  if(soundMode==='real'){const names=[...new Set(B.specs.filter(x=>!x.nos&&!x.mediaId&&!x.click).map(x=>x.gm||GM[x.inst]||'acoustic_grand_piano'))];
+    await Promise.all(names.map(n=>loadBank(n)&&Promise.resolve(bank[n].p).catch(()=>{})));
+    const seen=new Set();for(const x of B.specs){if(x.nos||x.mediaId||x.click)continue;const n=x.gm||GM[x.inst]||'acoustic_grand_piano',k=n+'_'+Math.round(x.md);if(seen.has(k))continue;seen.add(k);const b=bank[n];if(b&&b.raw)try{await sampleFor(b,x.md)}catch(e){}if(play)return}}
+  if(B.total+B.cin>90)return;const key=prepKey(B);if(PREP.key===key&&(PREP.buf||PREP.job))return;
+  PREP.key=key;PREP.buf=null;const job=PREP.job=renderAudio(B.specs,B.total+B.cin,null,false,2.6).then(buf=>{if(PREP.job===job){PREP.buf=buf;PREP.job=null}return buf},()=>{if(PREP.job===job){PREP.job=null;PREP.key=null}return null})}
 async function start(fromStart){unlockMedia();const me={pending:1,raf:0};play=me;paint();
   const loop=!!prefs.loop,range=loop?loopRange():null;if(fromStart&&!loop)sel=null;
   const B=buildPlayback(range,loop);if(!B){play=null;paint();return toast('There are no notes to play.')}
@@ -1371,7 +1383,8 @@ async function start(fromStart){unlockMedia();const me={pending:1,raf:0};play=me
   if(B.P.total>600)toast('Playing the first 10 minutes.');
   me.loop=loop;me.range=range;me.OFF=B.OFF;me.marks=B.P.marks;me.total=B.total;
   const slow=setTimeout(()=>{if(play===me)toast('Preparing playback…')},350);
-  if(midiOn())await midiReady();const buf=midiOn()&&!prefs.midiOut.sound?silentBuf(B.total+B.cin+(loop?1.6:2.6)):await renderAudio(B.specs,B.total+B.cin,msg=>{if(play===me)toast(msg)},false,loop?1.6:2.6);clearTimeout(slow);if(play!==me)return;me.mspecs=B.specs;
+  const pk=!loop&&!midiOn()?prepKey(B):null;let pre=null;if(pk&&PREP.key===pk)pre=PREP.buf||(PREP.job&&await PREP.job);
+  if(midiOn())await midiReady();const buf=pre||(midiOn()&&!prefs.midiOut.sound?silentBuf(B.total+B.cin+(loop?1.6:2.6)):await renderAudio(B.specs,B.total+B.cin,msg=>{if(play===me)toast(msg)},false,loop?1.6:2.6));clearTimeout(slow);if(play!==me)return;me.mspecs=B.specs;me.pre=!!pre;
   player.loop=loop;me.loopLen=loop?B.total:0;
   try{await playBlob(player,toWav(loop?loopBuf(buf,B.total):buf))}catch(err){play=null;paint();return toast('Tap Play again to start the sound (the browser asked for a tap).')}
   if(play!==me){player.pause();return}
@@ -1451,9 +1464,23 @@ function delBar(){if(sc.measures.length<2)return toast('A score needs at least o
     sc.measures.splice(m,1);shiftBars(m+1,-1);if(sel)sel={g:sel.g,m:Math.min(m,sc.measures.length-1),i:0,ni:null}})}
 
 /* dialogs */
+/* the tool dialogs open with the options chosen last time; where to write (bar, staff) still comes from the selection */
+const MEMO=['Transpose','Harmonize','Generate','Transform','Split notes','Time-space bars','Import MIDI into a staff','Notes from drawing','Parts for the players','Stems and click track','Drawing size'],MEMO_SKIP=new Set(['bar','g','file','trk','m']);
+function memoSave(key,f){const o={};f.querySelectorAll('[name]').forEach(el=>{const k=el.name;if(MEMO_SKIP.has(k)||el.type==='file')return;
+    if(k==='stv'){(o.stv=o.stv||[]);if(el.checked)o.stv.push(el.value);o.__n=f.querySelectorAll('[name=stv]').length;return}
+    if(el.type==='checkbox')o[k]=el.checked;else if(el.type==='radio'){if(el.checked)o[k]=el.value}else o[k]=el.value});
+  prefs.dlgMem={...(prefs.dlgMem||{}),[key]:o};savePrefs()}
+function memoLoad(key,f){const M=(prefs.dlgMem||{})[key];if(!M)return;const changed=[];
+  for(const[k,v]of Object.entries(M)){if(MEMO_SKIP.has(k)||k==='__n')continue;
+    if(k==='stv'){const els=[...f.querySelectorAll('[name=stv]')];if(els.length===M.__n)els.forEach(el=>{el.checked=v.includes(el.value)});continue}
+    f.querySelectorAll(`[name="${k}"]`).forEach(el=>{if(el.type==='file')return;if(el.type==='checkbox')el.checked=!!v;else if(el.type==='radio')el.checked=el.value===v;
+      else if(el.tagName==='SELECT'){if([...el.options].some(o=>o.value===String(v))&&el.value!==String(v)){el.value=String(v);changed.push(el)}}else el.value=v})}
+  changed.forEach(el=>el.dispatchEvent(new Event('change',{bubbles:true})))}
 function dialog(html,ok){const md=$('#modal'),f=$('#dlg');f.innerHTML=html+'<div class="row end"><button type="button" class="btn" data-x="cancel">Cancel</button><button class="btn pri">OK</button></div>';
   md.hidden=false;const first=f.querySelector('input,select');if(first)first.focus();
-  f.onsubmit=e=>{e.preventDefault();md.hidden=true;ok(Object.fromEntries(new FormData(f)))};f.querySelector('[data-x=cancel]').onclick=()=>{md.hidden=true}}
+  const tt=(html.match(/<h2>([^<]*)/)||[])[1]||'',key=MEMO.find(k=>tt.startsWith(k)),tok=dialog.n=(dialog.n||0)+1;
+  if(key)setTimeout(()=>{if(dialog.n===tok&&!md.hidden)memoLoad(key,f)},0);
+  f.onsubmit=e=>{e.preventDefault();if(key)memoSave(key,f);md.hidden=true;ok(Object.fromEntries(new FormData(f)))};f.querySelector('[data-x=cancel]').onclick=()=>{md.hidden=true}}
 $('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')e.target.hidden=true});
 const KEYS=['C♭','G♭','D♭','A♭','E♭','B♭','F','C','G','D','A','E','B','F♯','C♯'];
 const keyOpts=sel0=>KEYS.map((k,i)=>{const f=i-7;return `<option value="${f}"${f===sel0?' selected':''}>${k} major · ${f?Math.abs(f)+(f>0?' sharps':' flats'):'no accidentals'}</option>`}).join('');
@@ -1802,7 +1829,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.11m';
+const APPV='2026.12.11n';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2587,6 +2614,9 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Play starts at once</b>: while you look at a score, its instrument sounds are loaded and prepared in the background (and short pieces are rendered ahead), so pressing Play no longer makes you wait.</li>
+  <li><b>Tool dialogs remember your choices</b>: Generate, Harmonize, Transform, Transpose, Split, Notes from drawing, Import MIDI, Parts and more open with the options you used last (scale, bars, style, instruments…); only the starting bar and staff come from your selection.</li>
+  <li><b>Zoom on the computer</b>: − 100% + next to the status line, ⌘/Ctrl + and −, ⌘/Ctrl 0 to fit, or ⌘/Ctrl + mouse wheel and trackpad pinch on the score. The same size limit as on phones keeps it readable.</li>
   <li><b>Calmer playback</b>: the score no longer jumps up and down to whatever is playing. It only scrolls sideways in panorama view. To have it turn down with the music, a whole system at a time, tick “Scroll down with the music” in the mixer.</li>
   <li><b>17 more graphic-notation shapes</b>: highest / lowest possible note, triangular and square fermatas, slow, irregular and fading vibrato, step glissandi up and down, hourglass and diamond clusters, a hatched noise band, impulses, loops (circular bowing), an on/off square wave, a grain cloud and a duration line. The Draw tab's Graphic notation button no longer gets squeezed on phones.</li>
   <li><b>Clearer buttons</b>: the section tabs (Write, Pitch, Marks, Draw, Score, Tools) have an orange outline, undo is tinted red and redo green, delete (⌫) is bold and outlined, the search 🔍 and Marks → More are highlighted in blue. <b>Use offline…</b> is now also in Scores.</li>
@@ -2692,7 +2722,13 @@ $('#title').onchange=e=>{sc.title=e.target.value;save()};$('#composer').onchange
 
 
 /* palette + keyboard */
-const zoomBy=d=>{const mx=maxZoom();if(d>0&&scale()>=mx)return toast('That’s the largest size for this screen.');zoom=Math.max(16,Math.min(mx,scale()+d));try{localStorage.setItem(LZ,zoom)}catch(e){}render()};
+const zoomBy=d=>{const mx=maxZoom();if(d>0&&scale()>=mx)return toast('That’s the largest size for this screen.');if(d<0&&scale()<=16)return toast('That’s the smallest size.');const s2=Math.max(16,Math.min(mx,scale()+d));zoom=Math.max(16,Math.round(focus?s2/1.35:s2));try{localStorage.setItem(LZ,zoom)}catch(e){}render()};
+function zoomLabel(){const z=document.getElementById('zoomv');if(z)z.textContent=Math.round(scale()/(paper.clientWidth<600?30:42)*100)+'%'}
+/* desktop: Ctrl/⌘ + mouse wheel, or a trackpad pinch, zooms the score (previewed at once, laid out again when you stop) — never the page */
+let wz=null;paper.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const mx=maxZoom();
+  if(!wz){const r=paper.getBoundingClientRect();wz={s0:scale(),r:1};paper.style.transformOrigin=`${(e.clientX-r.left).toFixed(0)}px ${(e.clientY-r.top).toFixed(0)}px`}
+  wz.r=Math.max(16/wz.s0,Math.min(mx/wz.s0,wz.r*Math.exp(-e.deltaY*(e.deltaMode===1?.05:.0025))));paper.style.transform=`scale(${wz.r.toFixed(3)})`;
+  clearTimeout(wz.t);wz.t=setTimeout(()=>{const W_=wz;wz=null;paper.style.transform='';const s2=Math.max(16,Math.min(mx,Math.round(W_.s0*W_.r)));if(s2===W_.s0)return;if(s2>=mx&&W_.r>1.01)toast('That’s the largest size for this screen.');zoom=Math.max(16,Math.round(focus?s2/1.35:s2));try{localStorage.setItem(LZ,zoom)}catch(x){}render()},220)},{passive:false});
 const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,chord:()=>{chordMode=!chordMode;paint()},sharp:()=>setAcc(1),flat:()=>setAcc(-1),natural:()=>setAcc(0),up:()=>semi(1),down:()=>semi(-1),
   octup:()=>octave(1),octdown:()=>octave(-1),tie,slur:()=>addSpan('slur'),gliss:()=>addSpan('gliss'),cres:()=>addSpan('cres'),dim:()=>addSpan('dim'),del,prev:()=>move(-1),next:()=>move(1),respell,
   addbar:()=>commit(()=>{const m=sel?sel.m:sc.measures.length-1;addBarAfter(m);sel={g:sel?sel.g:0,m:m+1,i:0,ni:null}}),delbar:delBar,time:timeDlg,key:keyDlg,qup:()=>quarter(.5),qdown:()=>quarter(-.5),cents:centsDlg,
@@ -2717,7 +2753,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textar
   if(e.altKey&&!mod&&e.code==='Digit3'){e.preventDefault();return makeTuplet(3,2,cur.d)}
   if(mod&&!e.altKey&&k.toLowerCase()==='z'){e.preventDefault();return e.shiftKey?doRedo():doUndo()}
   if(mod&&k.toLowerCase()==='y'){e.preventDefault();return doRedo()}
-  if(mod&&!e.altKey){const q={c:()=>copyAny(),x:()=>cutAny(),v:()=>pasteAny(),d:()=>dupAny(),a:()=>selectAll(e.shiftKey),k:cmdDlg,g:gotoDlg}[k.toLowerCase()];if(q&&!(k.toLowerCase()==='c'&&getSelection().toString())){e.preventDefault();return q()}}
+  if(mod&&!e.altKey){const q={c:()=>copyAny(),x:()=>cutAny(),v:()=>pasteAny(),d:()=>dupAny(),a:()=>selectAll(e.shiftKey),k:cmdDlg,g:gotoDlg,'=':()=>zoomBy(4),'+':()=>zoomBy(4),'-':()=>zoomBy(-4),'_':()=>zoomBy(-4),'0':()=>A.zfit()}[k.toLowerCase()];if(q&&!(k.toLowerCase()==='c'&&getSelection().toString())){e.preventDefault();return q()}}
   if(k===' '&&e.shiftKey&&!mod){e.preventDefault();return A.playstart()}
   if(e.altKey&&!mod&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();needSel();return jumpStaff(sel.g+(k==='ArrowUp'?-1:1))}
   if(mod&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();return octave(k==='ArrowUp'?1:-1)}

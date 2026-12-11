@@ -202,7 +202,10 @@ Undo, Redo, Loop and Play sit next to the tabs (on a phone, on the row under the
 - **Loop** (⟲, `O`): the first tap loops everything written so far, the second loops only the selected bar (or selected bars), the third turns it off. Your edits are picked up while it plays. Without loop, playback stops at the end. `Shift`+`Space` plays from the start.
 - **Swing and human feel:** swing from light (58 %) to hard (75 %) on eighth notes, and a human feel slider that adds small timing and loudness variations.
 - **Playback line:** a line follows the music in the score (Mixer to turn it off).
+- **Instant playback:** while a score is open, its instrument sounds are downloaded and decoded in the background (after loading and after each change), and pieces up to 90 seconds are rendered ahead, so Play starts at once. Nothing is prepared while playing, looping or using MIDI out.
 - **No jumping while playing:** the view never jumps up and down to what is playing (it only scrolls sideways in panorama view). Mixer → *Scroll down with the music* turns the page down a whole system at a time when the music leaves the screen.
+- **Remembered options:** the tool dialogs (Generate, Harmonize, Transform, Transpose, Split notes, Time-space bars, Import MIDI into a staff, Notes from drawing, Parts, Stems, Drawing size) open with the choices you made last time on this device. The starting bar and staff still come from the selection.
+- **Zoom on desktop:** the − / % / + buttons next to the status line (the % button fits the score to the window again), ⌘/Ctrl + and ⌘/Ctrl −, ⌘/Ctrl 0, or ⌘/Ctrl + mouse wheel and pinching on a trackpad (shown at once, laid out when you stop). The score zooms, never the page, up to the same size limit as on phones (about an eighth of the window width per staff space).
 - **Tuning:** A4 from 415 to 466 Hz (Mixer), for baroque pitch or orchestras tuning higher.
 - **Audio export:** **Export → Audio (WAV)** saves the whole playback as a sound file.
 - **Expression:** glissandi slide in pitch, slurred notes play legato, and the text marks pizz./arco, trem. and con sord./senza sord. switch to the matching sound.
