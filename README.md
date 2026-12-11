@@ -202,6 +202,7 @@ Undo, Redo, Loop and Play sit next to the tabs (on a phone, on the row under the
 - **Loop** (⟲, `O`): the first tap loops everything written so far, the second loops only the selected bar (or selected bars), the third turns it off. Your edits are picked up while it plays. Without loop, playback stops at the end. `Shift`+`Space` plays from the start.
 - **Swing and human feel:** swing from light (58 %) to hard (75 %) on eighth notes, and a human feel slider that adds small timing and loudness variations.
 - **Playback line:** a line follows the music in the score (Mixer to turn it off).
+- **No jumping while playing:** the view never jumps up and down to what is playing (it only scrolls sideways in panorama view). Mixer → *Scroll down with the music* turns the page down a whole system at a time when the music leaves the screen.
 - **Tuning:** A4 from 415 to 466 Hz (Mixer), for baroque pitch or orchestras tuning higher.
 - **Audio export:** **Export → Audio (WAV)** saves the whole playback as a sound file.
 - **Expression:** glissandi slide in pitch, slurred notes play legato, and the text marks pizz./arco, trem. and con sord./senza sord. switch to the matching sound.
