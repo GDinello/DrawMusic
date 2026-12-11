@@ -251,6 +251,8 @@ html{overscroll-behavior-y:none}
 #bar .tabbtn:not(.on){border:1.5px solid rgba(245,154,60,.8)!important;background:rgba(245,154,60,.08)!important;color:var(--ink)!important;border-radius:9px!important}
 #bar .tabbtn{margin:2px 0}
 /* undo a little red, redo a little green */
+#bar .btn[data-a=del]{font-weight:800;font-size:1.15em;border:2px solid var(--ink)!important}
+#bCmd{border:1.5px solid var(--acc)!important;background:color-mix(in srgb,var(--acc) 12%,var(--panel))!important;color:var(--acc)!important}#bCmd svg{stroke-width:2.4}
 #bar .btn[data-a=undo]{background:rgba(214,58,48,.13)!important;border-color:rgba(214,58,48,.45)!important}
 #bar .btn[data-a=redo]{background:rgba(38,156,82,.13)!important;border-color:rgba(38,156,82,.45)!important}
 #bar .btn[data-a=undo]:hover{background:rgba(214,58,48,.22)!important}#bar .btn[data-a=redo]:hover{background:rgba(38,156,82,.22)!important}
@@ -1797,7 +1799,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.11i';
+const APPV='2026.12.11j';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2027,7 +2029,8 @@ function libLoad(id){try{const s_=JSON.parse(localStorage.getItem('drawmusic.s.'
 function libraryDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;let armed=null;
   const draw=()=>{const L=Object.entries(libGet()).sort((a,b)=>b[1].at-a[1].at);f.innerHTML=`<h2>Your scores</h2><p class="note">Kept on this device and saved as you work.</p>
     <ul class="ilist lib">${L.map(([id,x])=>`<li${id===curId?' class="cur"':''}><button type="button" class="open" data-open="${id}"><b>${esc(x.t)}</b><small>${new Date(x.at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})} · ${x.n} instrument${x.n>1?'s':''}, ${x.b} bars${id===curId?' · open now':''}</small></button><span><button type="button" class="btn" data-hist="${id}" aria-label="Earlier versions of ${esc(x.t)}" title="Earlier versions">🕘</button><button type="button" class="btn" data-dup="${id}" aria-label="Duplicate ${esc(x.t)}">⧉</button><button type="button" class="btn${armed===id?' danger':''}" data-del="${id}" aria-label="Delete ${esc(x.t)}">${armed===id?'Delete?':'✕'}</button></span></li>`).join('')||'<li>No scores yet.</li>'}</ul>
-    <div class="row"><button type="button" class="btn pri" data-x="new">New score</button><label class="btn">Open a file<input type="file" data-x="file" accept=".musicxml,.xml,.mxl,.mid,.midi,.json" hidden></label></div><div class="row end"><button class="btn">Close</button></div>`};
+    <div class="row"><button type="button" class="btn pri" data-x="new">New score</button><label class="btn">Open a file<input type="file" data-x="file" accept=".musicxml,.xml,.mxl,.mid,.midi,.json" hidden></label></div>
+    <div class="row"><button type="button" class="btn" data-x="offline">✈︎ Use offline…</button></div><p class="note" style="margin-top:2px">Check what's saved on this device and download the sounds so DrawMusic works without internet.</p><div class="row end"><button class="btn">Close</button></div>`};
   draw();
   f.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
     if(d.open){md.hidden=true;if(d.open!==curId)libLoad(d.open)}
@@ -2037,7 +2040,8 @@ function libraryDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;let armed
     else if(d.rest!=null){const H=JSON.parse(localStorage.getItem('drawmusic.h.'+d.of)||'[]'),h=H[+d.rest];if(!h)return;md.hidden=true;if(d.of!==curId)libLoad(d.of);stop();undo.push(JSON.stringify(sc));redo=[];sc=migrate(JSON.parse(h.s));prune();save();render();toast('Restored the version from '+new Date(h.at).toLocaleTimeString([], {timeStyle:'short'})+'. Undo brings back the newer one.')}
     else if(d.dup){try{const raw=localStorage.getItem('drawmusic.s.'+d.dup),nid_='s'+Date.now().toString(36),L=libGet();const x=JSON.parse(raw);x.title=(x.title||'Untitled')+' (copy)';localStorage.setItem('drawmusic.s.'+nid_,JSON.stringify(x));L[nid_]={...L[d.dup],t:x.title,at:Date.now()};libSet(L);draw()}catch(err){toast('Could not duplicate.')}}
     else if(d.del){if(armed!==d.del){armed=d.del;draw();return}const L=libGet();delete L[d.del];libSet(L);try{localStorage.removeItem('drawmusic.s.'+d.del);localStorage.removeItem('drawmusic.h.'+d.del)}catch(err){}if(d.del===curId){curId=null;try{localStorage.removeItem('drawmusic.cur')}catch(err){}}armed=null;draw()}
-    else if(d.x==='new'){md.hidden=true;newDlg()}};
+    else if(d.x==='new'){md.hidden=true;newDlg()}
+    else if(d.x==='offline'){offlineDlg()}};
   f.onchange=e=>{if(e.target.dataset.x==='file'&&e.target.files[0]){md.hidden=true;curId=null;openFile(e.target.files[0])}};
   f.onsubmit=e=>{e.preventDefault();md.hidden=true;f.onclick=f.onchange=null}}
 
@@ -2574,7 +2578,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
-  <li><b>Clearer buttons</b>: the section tabs (Write, Pitch, Marks, Draw, Score, Tools) have an orange outline, undo is tinted red and redo green.</li>
+  <li><b>Clearer buttons</b>: the section tabs (Write, Pitch, Marks, Draw, Score, Tools) have an orange outline, undo is tinted red and redo green, delete (⌫) is bold and outlined, and the search 🔍 is highlighted in blue. <b>Use offline…</b> is now also in Scores.</li>
   <li><b>Generate for the whole ensemble</b> (Tools → Generate): <i>Cluster or drone spread over the ensemble</i> shares a chromatic, scale, quarter-tone or whole-tone cluster, stacked fifths or fourths, a chord or a harmonic spectrum out over the instruments you tick, with 1–4 notes each, in one close band or each in its own register, entering together or one by one, with optional swell or dal niente dynamics. <i>Melody with harmony or counterpoint</i> writes a melody and gives the other instruments a chorale, chords on the beats or held chords (in any harmony style), counterpoint note against note, free counterpoint, or imitation.</li>
   <li><b>Harmonize over many instruments</b>: chords can now be spread over the other staves, choosing how many notes each instrument gets (1 note each turns a soprano note into a chord sung by the whole choir). A single selected note can be harmonized on its own.</li>
   <li><b>Find anything</b> (🔍 at the top, or ⌘K / Ctrl+K): search every tool, mark, technique, dynamic, notehead, graphic shape and instrument by name, in English or Italian (pizz, ponticello, ottava, flutter, cresc…), even with a typo. Pick one and it's applied to the selected note. Type a number to go to that bar, or a letter for a rehearsal mark; your recent picks come first.</li>
