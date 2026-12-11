@@ -159,6 +159,7 @@ h1 span{color:var(--acc)}
 }
 
 #paper{touch-action:pan-x pan-y}
+body.altcopy,body.altcopy *{cursor:copy!important}
 .bar .btn[data-a=chords]{padding-left:1px;padding-right:1px;letter-spacing:-.2px}
 @media (orientation:landscape) and (max-height:540px) and (max-width:720px){.bar .btn[data-a=chords]{letter-spacing:-.5px}}
 .stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin:8px 0}.stamps .stamp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;padding:6px 4px;width:auto;color:var(--ink)}.stamps .stamp svg{max-width:100%;height:auto}.stamps .stamp small{font-size:11px;line-height:1.2;text-align:center;white-space:normal;opacity:.8}
@@ -277,7 +278,7 @@ html{overscroll-behavior-y:none}
   <div class="grp" data-tab="marks"><button class="btn" data-a="lyrics" title="Type lyrics under the notes: Space moves to the next note, a hyphen splits a word (L)">Lyrics</button><button class="btn" data-a="chords" title="Chord symbols: type them above the notes (K)"><span class="lw">Chords</span><span class="ls">Chord</span></button><button class="btn wide span2" data-a="tempo" title="Tempo change or tempo text from this bar">Tempo…</button><button class="btn" data-a="reh" title="Rehearsal mark (A, B, C…) at this bar">Reh.</button><button class="btn" data-a="rit" title="rit.: playback slows down">rit.</button><button class="btn" data-a="accel" title="accel.: playback speeds up">accel.</button></div>
   <div class="grp" data-tab="draw" id="drawA"><button class="btn" data-a="pen" title="Pen: draw on the score (P)">✎ Pen</button><button class="btn" data-a="free" title="Exact: strokes are cleaned up into shapes. Free: keep your own line">Exact</button></div>
   <div class="grp" data-tab="draw" id="drawB"></div>
-  <div class="grp" data-tab="draw"><button class="btn wide span7" data-a="stamps" title="Graphic notation: ready-made shapes to place on the score and stretch">◆ Graphic notation…</button></div>
+  <div class="grp" data-tab="draw"><button class="btn wide span5" data-a="stamps" title="Graphic notation: ready-made shapes to place on the score and stretch">◆ Graphic notation…</button><button class="btn span2" data-a="dup" title="Duplicate the selected drawing (Ctrl+D / ⌘D; or Alt/Option-drag it)">⧉ Duplicate</button></div>
   <div class="grp" data-tab="draw"><button class="btn wide span4" data-a="gnotes" title="Turn the selected drawing into notes that follow its shape">♪ Notes from drawing</button><button class="btn span3" data-a="gsize" title="Exact width, height and stroke">Size…</button></div>
   <div class="grp g4" data-tab="score"><button class="btn" data-a="instr" title="Add, remove and order instruments"><span class="lw">Instruments</span><span class="ls">Instr.</span></button><button class="btn" data-a="concert" title="Concert pitch or transposed score">Concert</button><button class="btn" data-a="time" title="Time signature from this bar">Time…</button><button class="btn" data-a="key" title="Key signature from this bar">Key…</button></div>
   <div class="grp g4" data-tab="score"><button class="btn" data-a="addbar" title="Insert a bar after this one">+Bar</button><button class="btn" data-a="delbar" title="Delete this bar">−Bar</button><button class="btn" data-a="clef" title="Clef change from a bar">Clef…</button><button class="btn" data-a="repeats" title="Repeat signs, 1st and 2nd endings, double and final bar lines">Repeats…</button></div>
@@ -1085,7 +1086,7 @@ let libT=0;const save=()=>{try{localStorage.setItem(LS,JSON.stringify(sc))}catch
 let tt;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),Math.max(2600,msg.length*55))}
 const selEv=()=>{if(!sel)return null;const evs=lay(sc,sel.m,sel.g,sel.v||0);return evs?evs[sel.i]||null:null};
 function prune(){const X=evIndex(sc);{const tm=tieMap(sc);for(const M of sc.measures)for(const k of VK)for(const evs of M[k]||[])for(const e of evs||[])if(!e.r)for(const n of e.n)if(n.tie&&!tm.has(n.id))delete n.tie}sc.spans=sc.spans.filter(s=>{const A=X.get(s.a),B=X.get(s.b);return A&&B&&(s.t==='box'||s.a!==s.b&&(s.t==='cres'||s.t==='dim'||(!A.e.r&&!B.e.r)))});sc.marks=(sc.marks||[]).filter(x=>X.has(x.ev));for(const x of sc.marks)if(x.to&&!X.has(x.to))delete x.to;
-  {const N=sc.measures.length;for(const n of sc.notes||[])n.m=Math.min(n.m,N-1);sc.media=(sc.media||[]).filter(md=>md.m0<N);for(const md of sc.media)md.m1=Math.min(md.m1,N-1);for(const sp of sc.spans)if(sp.until!=null)sp.until=Math.min(sp.until,N-1)}
+  {const N=sc.measures.length;for(const n of sc.notes||[])n.m=Math.min(n.m,N-1);sc.media=(sc.media||[]).filter(md=>md.m0<N);for(const md of sc.media)md.m1=Math.min(md.m1,N-1);for(const sp of sc.spans)if(sp.until!=null)sp.until=Math.min(sp.until,N-1);for(const gr of sc.graphics||[])if(gr.anchor)gr.anchor.m=Math.min(gr.anchor.m,N-1)}
   if(sel){sel.m=Math.min(sel.m,sc.measures.length-1);const evs=lay(sc,sel.m,sel.g,sel.v||0);if(!evs){sel=null;return}sel.i=Math.min(sel.i,evs.length-1);const e=evs[sel.i];if(!e||e.r||sel.ni==null||sel.ni>=e.n.length)sel.ni=null;
     if(sel.am!=null&&!(lay(sc,sel.am,sel.g,sel.v||0)||[])[sel.ai])sel.am=sel.ai=null}}
 function commit(fn){const snap=JSON.stringify(sc);if(fn()===false)return;undo.push(snap);if(undo.length>200)undo.shift();redo=[];prune();save();render();if(play&&play.loop)refreshLoop()}
@@ -1123,7 +1124,7 @@ function render(){
   let ok=false;try{const D=displayScore(sc);if(prefs.rangeColor!==false&&!prefs.oorSeen&&D.measures.some(M=>VK.some(k=>(M[k]||[]).some(evs=>(evs||[]).some(e=>!e.r&&e.n.some(n=>n._oor)))))){prefs.oorSeen=1;savePrefs();setTimeout(()=>toast('Orange notes are outside the instrument’s usual range (the selection is blue). View… can turn the orange off.'),600)}if(prefs.rangeColor===false||pf)D.measures.forEach(M=>VK.forEach(k=>(M[k]||[]).forEach(evs=>(evs||[]).forEach(e=>{if(!e.r)e.n.forEach(n=>delete n._oor)}))));ok=tk.loadData(toMEI(focusScore(D)))}catch(e){console.error(e)}
   if(!ok){paper.innerHTML='<p class="wait">The engraver could not draw this score. Try Undo.</p>';return}
   let h='';const n=tk.getPageCount();for(let p=1;p<=n;p++)h+=`<div class="page">${tk.renderToSVG(p)}</div>`;
-  paper.innerHTML=h;if(pf)perfPages(n,two);applyOffsets();mark();drawGfx();paintVoice();if(lyr)lyPlace()}
+  paper.innerHTML=h;if(pf){perfPages(n,two);if(perfFit())return}applyOffsets();mark();drawGfx();paintVoice();if(lyr)lyPlace()}
 function elOf(m,g,i,v=0){const evs=lay(sc,m,g,v);if(!evs||!evs[i])return null;return document.getElementById(evs[i].id)||(evs.every(e=>e.r)?document.getElementById(evs[0].id):null)}
 function rangeEvs(){if(!sel)return[];const L=seq(sc,sel.g,sel.v||0),k=L.findIndex(x=>x.m===sel.m&&x.i===sel.i);if(sel.am==null)return k<0?[]:[L[k]];
   const a=L.findIndex(x=>x.m===sel.am&&x.i===sel.ai);return L.slice(Math.min(a,k),Math.max(a,k)+1)}
@@ -1376,7 +1377,7 @@ function needSel(){if(!sel||!selEv())sel={g:0,m:0,i:0,ni:null};return sel}
 function refMidi(g,m,i,v=0){const L=seq(sc,g,v);let k=L.findIndex(x=>x.m===m&&x.i===i);for(k--;k>=0;k--){const e=L[k].e;if(!e.r)return midiOf(e.n[e.n.length-1])}
   return{F4:50,C3:60,C4:57,G8:59}[clefAt(sc,m,g)]||71}
 function nearestOct(s,a,ref){let b=4,bd=1e9;for(let o=0;o<=8;o++){const d=Math.abs(midiOf({s,o,a})-ref);if(d<bd){bd=d;b=o}}return b}
-function shiftBars(from,d){for(const n of sc.notes||[])if(n.m>=from)n.m=Math.max(0,n.m+d);for(const md of sc.media||[]){if(md.m0>=from)md.m0=Math.max(0,md.m0+d);if(md.m1>=from)md.m1=Math.max(md.m0,md.m1+d)}for(const sp of sc.spans||[])if(sp.until!=null&&sp.until>=from)sp.until=Math.max(0,sp.until+d)}
+function shiftBars(from,d){for(const n of sc.notes||[])if(n.m>=from)n.m=Math.max(0,n.m+d);for(const md of sc.media||[]){if(md.m0>=from)md.m0=Math.max(0,md.m0+d);if(md.m1>=from)md.m1=Math.max(md.m0,md.m1+d)}for(const sp of sc.spans||[])if(sp.until!=null&&sp.until>=from)sp.until=Math.max(0,sp.until+d);for(const gr of sc.graphics||[])if(gr.anchor&&gr.anchor.m>=from)gr.anchor.m=Math.max(0,gr.anchor.m+d)}
 function addBarAfter(m){sc.measures.splice(m+1,0,{time:null,key:null,st:[]});sc.measures[m+1].st=blankBar(sc,m+1);if(m+1<sc.measures.length-1)shiftBars(m+1,1)}
 function advance(g,m,k,v=0){if(k+1<lay(sc,m,g,v).length){sel={g,m,i:k+1,ni:null,v};return}if(m+1>=sc.measures.length)addBarAfter(m);if(v)ensureV(sc,m+1,g,v);sel={g,m:m+1,i:0,ni:null,v}}
 function pitch(s,add,acc){if(restMode){restMode=false;drawDurs()}needSel();const e=selEv();
@@ -1678,7 +1679,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.11e';
+const APPV='2026.12.11f';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -1763,7 +1764,7 @@ function wholeGroups(L){if(!L.length)return L;const v=sel.v||0,g=sel.g,ext=(x,di
     if(dir<0)for(let k=a;k<x.i;k++)out.push({m:x.m,g,i:k,e:evs[k],v});else for(let k=x.i+1;k<=b;k++)out.push({m:x.m,g,i:k,e:evs[k],v});return out};
   return[...ext(L[0],-1),...L,...ext(L[L.length-1],1)]}
 function copySel(quiet){{const MS=multiSel();if(MS)return copyMulti(MS,quiet)}const L=wholeGroups(selList());if(!L.length){toast('Select notes first.');return null}const ids=new Set(L.map(x=>x.e.id));
-  clip={evs:JSON.parse(JSON.stringify(L.map(x=>x.e))),marks:JSON.parse(JSON.stringify((sc.marks||[]).filter(k=>ids.has(k.ev)))),spans:JSON.parse(JSON.stringify(sc.spans.filter(sp=>ids.has(sp.a)&&ids.has(sp.b))))};
+  clip={evs:JSON.parse(JSON.stringify(L.map(x=>x.e))),marks:JSON.parse(JSON.stringify((sc.marks||[]).filter(k=>ids.has(k.ev)))),spans:JSON.parse(JSON.stringify(sc.spans.filter(sp=>ids.has(sp.a)&&ids.has(sp.b)))),gfx:JSON.parse(JSON.stringify((sc.graphics||[]).filter(gr=>gr.anchor&&ids.has(gr.anchor.ev))))};
   try{localStorage.setItem('drawmusic.clip',JSON.stringify(clip))}catch(e){}if(!quiet)toast(`Copied ${L.length} note${L.length>1?'s and rests':' or rest'}.`);return L}
 /* paste clip at bar m, tick in staff g, voice v; returns the first and last pasted event ids */
 function pasteAt(m,g,v,tick,C_){const idm=new Map(),tm=new Map(),evs=C_.evs.map(e=>{const ne=JSON.parse(JSON.stringify(e));ne.id=nid('e');idm.set(e.id,ne.id);if(ne.n)ne.n=ne.n.map(n=>({...n,id:nid('n')}));
@@ -1781,12 +1782,32 @@ function pasteAt(m,g,v,tick,C_){const idm=new Map(),tm=new Map(),evs=C_.evs.map(
     first=first||unit[0].id;last=unit[unit.length-1].id;i+=unit.length}
   for(const k of C_.marks)if(idm.has(k.ev))sc.marks.push({...k,id:nid('k'),ev:idm.get(k.ev)});
   for(const sp of C_.spans)if(idm.has(sp.a)&&idm.has(sp.b))sc.spans.push({...sp,a:idm.get(sp.a),b:idm.get(sp.b)});
+  for(const gr of C_.gfx||[])if(idm.has(gr.anchor.ev)){const X=evIndex(sc).get(idm.get(gr.anchor.ev));sc.graphics.push({...JSON.parse(JSON.stringify(gr)),id:nid('g'),anchor:{...gr.anchor,ev:idm.get(gr.anchor.ev),m:X?X.m:gr.anchor.m,g:X?X.g:gr.anchor.g}})}
   return{first,last}}
 function selectIds(a,b){const X=evIndex(sc),A=X.get(a),B=X.get(b);if(!A)return;sel={g:A.g,m:A.m,i:A.i,ni:null,v:A.v};if(B&&B!==A){sel={g:B.g,m:B.m,i:B.i,ni:null,v:B.v,am:A.m,ai:A.i}}}
 function paste(){if(clip&&clip.multi){needSel();const g=Math.min(sel.g,sel.g2??sel.g),m=Math.min(sel.m,sel.am??sel.m);commit(()=>pasteMulti(m,g));return toast('Pasted.')}
   if(!clip||!clip.evs||!clip.evs.length)return toast('Copy something first.');needSel();const{m,g,i}=sel,v=sel.v||0,t=posOf(sc,m,g,i,v);
   commit(()=>{const r=pasteAt(m,g,v,t,clip);if(r.first)selectIds(r.first,r.last)});toast('Pasted.')}
 function cut(){{const MS=multiSel();if(MS){copyMulti(MS,true);commit(()=>clearMulti(MS));return toast('Cut. Paste it with Ctrl+V or Paste.')}}const L=copySel(true);if(!L)return;commit(()=>{for(const x of L){const evs=lay(sc,x.m,sel.g,sel.v||0);const k=evs.indexOf(x.e);if(k<0)continue;if(x.e.gr)evs.splice(k,1);else evs[k]={...rest(x.e.d,x.e.dots),...(x.e.tup?{tup:x.e.tup}:{})}}});toast('Cut. Paste it with Ctrl+V or Paste.')}
+/* drawings (shapes, graphic notation) copy, cut, paste and duplicate like notes */
+function copyAny(quiet){const sh=curShape();if(sh){clip={shapes:[JSON.parse(JSON.stringify(sh))],evs:[]};try{localStorage.setItem('drawmusic.clip',JSON.stringify(clip))}catch(e){}if(!quiet)toast('Copied the drawing. Select a note and paste it there, or paste it next to itself.');return true}return copySel(quiet)}
+function cutAny(){const sh=curShape();if(sh){copyAny(true);commit(()=>{sc.graphics=sc.graphics.filter(g=>g!==sh);gsel=null});return toast('Cut the drawing. Paste it with Ctrl+V (⌘V) or Paste.')}return cut()}
+function pasteShapes(list,near){const out=[];for(const src of list){const c=JSON.parse(JSON.stringify(src));c.id=nid('g');const e=!near&&sel&&selEv();
+    if(e){const X=evIndex(sc).get(e.id);c.anchor={...c.anchor,ev:e.id,m:X.m,g:X.g,fx:+(posOf(sc,X.m,X.g,X.i,X.v||0)/cap(sc,X.m)).toFixed(4)}}
+    else transformShape(c,p=>[+(p[0]+1.5).toFixed(3),+(p[1]+1).toFixed(3)],r=>r);sc.graphics.push(c);out.push(c)}if(out.length)gsel=out[out.length-1].id;return out}
+function pasteAny(){if(clip&&clip.shapes&&clip.shapes.length){const near=!!curShape()||!(sel&&selEv());commit(()=>{pasteShapes(clip.shapes,near)});drawGfx();paintDraw&&paintDraw();return toast(near?'Pasted next to the original: drag it into place.':'Pasted at the selected note.')}return paste()}
+function dupAny(){const sh=curShape();if(sh){commit(()=>{pasteShapes([sh],true)});return toast('Duplicated: drag it into place.')}if(!sel)return toast('Select notes or a drawing first.');return repeatSel()}
+function evAtPoint(x,y){let best=null,bd=1e9;for(const s_ of paper.querySelectorAll('g.staff')){const r=staffLines(s_);if(x<r.left-6||x>r.right+6)continue;const d=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0;if(d<bd){bd=d;best=s_}}
+  if(!best||bd>80)return null;const mm=/^S(\d+)_(\d+)$/.exec(best.id);if(!mm)return null;const m=+mm[1],g=+mm[2];let b=null,bx=1e9;
+  VS.forEach(v=>(lay(sc,m,g,v)||[]).forEach((e,i)=>{const el=document.getElementById(e.id);if(!el)return;const r=el.getBoundingClientRect(),dx=Math.abs(x-(r.left+r.right)/2);if(dx<bx){bx=dx;b={m,g,i,v,e}}}));return b}
+/* Alt (Option) + drag: leave the original and drop a copy where you let go, for notes, drawings and texts */
+function altCopyText(T,x,y){const id=T.id,tg=evAtPoint(x,y);if(!tg)return toast('Drop it on a staff.');
+  if(/^ly_/.test(id)){const j=id.lastIndexOf('_'),X=evIndex(sc).get(id.slice(3,j)),vi=+id.slice(j+1);if(!X||tg.e.r)return toast('Lyrics go on notes.');commit(()=>{tg.e.ly=tg.e.ly||[];tg.e.ly[vi]=JSON.parse(JSON.stringify(X.e.ly[vi]))});return toast('Syllable copied.')}
+  if(/^h_/.test(id)){const X=evIndex(sc).get(id.slice(2));if(!X)return;commit(()=>{tg.e.cs=X.e.cs});return toast('Chord symbol copied.')}
+  if(/^tp_/.test(id)){const M0=sc.measures[+id.slice(3)];if(!M0||!M0.tempo)return toast('That tempo mark can be changed in Tempo….');commit(()=>{sc.measures[tg.m].tempo=JSON.parse(JSON.stringify(M0.tempo))});return toast(`Tempo copied to bar ${tg.m+1}.`)}
+  if(/^rh_/.test(id)){const M0=sc.measures[+id.slice(3)];if(!M0)return;commit(()=>{sc.measures[tg.m].reh=M0.reh});return toast(`Rehearsal mark copied to bar ${tg.m+1}.`)}
+  const mk=(sc.marks||[]).find(k=>k.id===id);if(mk){commit(()=>{const c={...JSON.parse(JSON.stringify(mk)),id:nid('k'),ev:tg.e.id};delete c.to;sc.marks.push(c)});return toast('Copied.')}
+  toast('This one can’t be copied by dragging.')}
 function repeatSel(){{const MS=multiSel();if(MS){copyMulti(MS,true);commit(()=>pasteMulti(MS.m1+1,MS.g0));return}}const L=copySel(true);if(!L)return;const z=L[L.length-1],v=sel.v||0,t=posOf(sc,z.m,sel.g,lay(sc,z.m,sel.g,v).indexOf(z.e),v)+evT(z.e);
   commit(()=>{const r=pasteAt(z.m,sel.g,v,t,clip);if(r.first)selectIds(r.first,r.last)})}
 function selectAll(all){if(all===true){const n=staffList(sc).length;sel={g:0,m:sc.measures.length-1,i:0,ni:null,v:0,am:0,ai:0,...(n>1?{g2:n-1}:{})};mark();status();return toast('Selected the whole score.')}needSel();const L=seq(sc,sel.g,sel.v||0);if(!L.length)return;const a=L[0],z=L[L.length-1];sel={g:sel.g,v:sel.v||0,m:z.m,i:z.i,ni:null,am:a.m,ai:a.i};mark();status();toast('Selected the whole staff.')}
@@ -1795,11 +1816,12 @@ function selectAll(all){if(all===true){const n=staffList(sc).length;sel={g:0,m:s
 function multiSel(){if(!sel||sel.g2==null||sel.g2===sel.g)return null;const n=staffList(sc).length;if(sel.g2>=n){delete sel.g2;return null}
   const a=sel.am??sel.m;return{g0:Math.min(sel.g,sel.g2),g1:Math.max(sel.g,sel.g2),m0:Math.max(0,Math.min(a,sel.m)),m1:Math.min(sc.measures.length-1,Math.max(a,sel.m))}}
 function copyMulti(MS,quiet){const st=[],ids=new Set();for(let g=MS.g0;g<=MS.g1;g++){const evs=[];for(let m=MS.m0;m<=MS.m1;m++)for(const e of lay(sc,m,g,0)||[]){evs.push(e);ids.add(e.id)}st.push(evs)}
-  clip={multi:1,bars:MS.m1-MS.m0+1,staves:JSON.parse(JSON.stringify(st)),marks:JSON.parse(JSON.stringify((sc.marks||[]).filter(k=>ids.has(k.ev)))),spans:JSON.parse(JSON.stringify(sc.spans.filter(sp=>ids.has(sp.a)&&ids.has(sp.b)))),evs:[]};
+  clip={multi:1,bars:MS.m1-MS.m0+1,staves:JSON.parse(JSON.stringify(st)),marks:JSON.parse(JSON.stringify((sc.marks||[]).filter(k=>ids.has(k.ev)))),spans:JSON.parse(JSON.stringify(sc.spans.filter(sp=>ids.has(sp.a)&&ids.has(sp.b)))),gfx:JSON.parse(JSON.stringify((sc.graphics||[]).filter(gr=>gr.anchor&&ids.has(gr.anchor.ev)))),rnotes:JSON.parse(JSON.stringify((sc.notes||[]).filter(n=>n.m>=MS.m0&&n.m<=MS.m1&&(n.g<0||n.g>=MS.g0&&n.g<=MS.g1)).map(n=>({...n,m:n.m-MS.m0,g:n.g<0?-1:n.g-MS.g0})))),evs:[]};
   try{localStorage.setItem('drawmusic.clip',JSON.stringify(clip))}catch(e){}if(!quiet)toast(`Copied bars ${MS.m0+1}–${MS.m1+1} of ${st.length} staves (voice 1).`);return true}
 function clearMulti(MS){for(let g=MS.g0;g<=MS.g1;g++)for(let m=MS.m0;m<=MS.m1;m++){const M=sc.measures[m];M.st[g]=fillRests(cap(sc,m));VK.slice(1).forEach(k=>{if(M[k]&&M[k][g])M[k][g]=null})}}
 function pasteMulti(m,g){const n=staffList(sc).length;let cut_=0;clip.staves.forEach((evs,k)=>{const gg=g+k;if(gg>=n){cut_++;return}while(m+clip.bars>sc.measures.length)addBlankBar(sc);
-    for(let j=0;j<clip.bars;j++){const M=sc.measures[m+j];M.st[gg]=fillRests(cap(sc,m+j))}pasteAt(m,gg,0,0,{evs,marks:clip.marks,spans:clip.spans})});
+    for(let j=0;j<clip.bars;j++){const M=sc.measures[m+j];M.st[gg]=fillRests(cap(sc,m+j))}pasteAt(m,gg,0,0,{evs,marks:clip.marks,spans:clip.spans,gfx:clip.gfx})});
+  for(const rn of clip.rnotes||[]){if(m+rn.m>=sc.measures.length)continue;sc.notes=sc.notes||[];sc.notes.push({...rn,id:nid('rn'),m:m+rn.m,g:rn.g<0?-1:Math.min(n-1,g+rn.g)})}
   sel={g,m,i:0,ni:null,v:0,am:m+clip.bars-1,ai:0,g2:Math.min(n-1,g+clip.staves.length-1)};if(sel.g2===g)delete sel.g2;if(cut_)toast(`${cut_} staff${cut_>1?'s':''} did not fit below and ${cut_>1?'were':'was'} left out.`)}
 /* ---------- mixer and playback options ---------- */
 function mixerDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;
@@ -1913,7 +1935,7 @@ const CMDS=()=>[
   ['Instruments…','instr',''],['Transpose…','transpose',''],['Harmonize…','harm',''],['Generate…','gen',''],['Transform…','xform',''],['Generate again','again',''],['Concert / transposed pitch','concert',''],['Add bars from a photo…','photo',''],
   ['Add a bar','addbar',''],['Delete the bar','delbar',''],['Time signature…','time',''],['Key signature…','key',''],['Clef…','clef',''],['Repeats and endings…','repeats',''],['Jumps (D.C., D.S., coda)…','jumps',''],
   ['View options…','view',''],['Focus on this instrument (zoomed)','focus','Z'],['Focus on instruments…','focuspick',''],['Go to bar…','goto','Ctrl+G'],['Fit to width','zfit',''],['Panorama / page view','pano',''],['On-screen piano on/off','piano',''],['MIDI keyboard on/off','midi',''],['Zoom in','zin',''],['Zoom out','zout',''],
-  ['Rehearsal notes…','notes',''],['Graphic notation shapes (wedge, cloud, wave, arrow…)','stamps',''],['MIDI out to a DAW or synth…','midiout',''],['Performance view (full screen, page turns)','perform',''],['Extended techniques (col legno, sul pont., air, flz., cluster…)','tech',''],['Feathered beam (accel./rit.)…','fbeam',''],['Aleatoric box (repeat freely, ×N, ≈ seconds)…','box',''],['Time-space bars (seconds, senza misura)…','tspace',''],['Microphone input (sing or play notes)','mic',''],['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export stems and click track','x:stems',''],['Share as a link','x:share',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
+  ['Rehearsal notes…','notes',''],['Import MIDI into a staff…','midistaff',''],['Duplicate (notes or drawing)','dup','Ctrl+D'],['Graphic notation shapes (wedge, cloud, wave, arrow…)','stamps',''],['MIDI out to a DAW or synth…','midiout',''],['Performance view (full screen, page turns)','perform',''],['Extended techniques (col legno, sul pont., air, flz., cluster…)','tech',''],['Feathered beam (accel./rit.)…','fbeam',''],['Aleatoric box (repeat freely, ×N, ≈ seconds)…','box',''],['Time-space bars (seconds, senza misura)…','tspace',''],['Microphone input (sing or play notes)','mic',''],['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export stems and click track','x:stems',''],['Share as a link','x:share',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
 function runCmd(k){if(k.startsWith('dyn:'))return addDyn(k.slice(4));if(k.startsWith('x:'))return actions[k.slice(2)]();if(A[k])return A[k]()}
 function cmdDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;let hi=0,list=CMDS();
   f.innerHTML=`<input class="cmdq" type="search" placeholder="Type a command: paste, crescendo, transpose…" aria-label="Search commands" autocomplete="off"><ul class="cmdl" role="listbox"></ul>`;
@@ -2028,10 +2050,11 @@ function applyOffsets(root){const O=sc.offs;if(!O)return;for(const id in O)for(c
 let tdrag=null;
 paper.addEventListener('pointerdown',e=>{if(pen||!tk||e.button>0||e.pointerType==='pen'&&prefs.pencil!==false)return;const el=e.target.closest(MOVABLE);if(!el||!el.id||!OWN.test(el.id))return;
   const mt=svgMetrics(el);if(!mt)return;e.stopImmediatePropagation();e.preventDefault();
-  tdrag={id:el.id,el,x0:e.clientX,y0:e.clientY,pid:e.pointerId,...mt,base:(sc.offs&&sc.offs[el.id])||[0,0],moved:false,ev:{clientX:e.clientX,clientY:e.clientY,target:e.target}}},true);
+  tdrag={id:el.id,el,x0:e.clientX,y0:e.clientY,pid:e.pointerId,...mt,base:(sc.offs&&sc.offs[el.id])||[0,0],moved:false,alt:e.altKey,ev:{clientX:e.clientX,clientY:e.clientY,target:e.target}}},true);
 window.addEventListener('pointermove',e=>{const T=tdrag;if(!T||e.pointerId!==T.pid)return;const dx=e.clientX-T.x0,dy=e.clientY-T.y0;if(!T.moved&&Math.hypot(dx,dy)<6)return;
   if(!T.moved){T.moved=true;T.el.classList.add('tmove')}T.cur=[T.base[0]+dx/T.u,T.base[1]+dy/T.u];T.el.setAttribute('transform',`translate(${(T.cur[0]*T.k).toFixed(1)} ${(T.cur[1]*T.k).toFixed(1)})`)});
 window.addEventListener('pointerup',e=>{const T=tdrag;if(!T||e.pointerId!==T.pid)return;tdrag=null;T.el.classList.remove('tmove');
+  if(T.moved&&T.alt){applyOffsets();if(!sc.offs||!sc.offs[T.id])T.el.removeAttribute('transform');return altCopyText(T,e.clientX,e.clientY)}
   if(T.moved){const c=T.cur.map(v=>Math.round(v*10)/10);commit(()=>{sc.offs=sc.offs||{};if(Math.hypot(c[0],c[1])<.1)delete sc.offs[T.id];else sc.offs[T.id]=c});toast('Moved. Tap it to edit it; “Put back” in the edit box returns it to its place.')}
   else textTapAny(T)});
 window.addEventListener('pointercancel',e=>{const T=tdrag;if(!T||e.pointerId!==T.pid)return;tdrag=null;T.el.classList.remove('tmove');applyOffsets();if(!sc.offs||!sc.offs[T.id])T.el.removeAttribute('transform')});
@@ -2269,7 +2292,7 @@ function paintChips(){const box=$('#chips');if(!box)return;const L=(sel&&selEv()
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(!b)return;const c=chipActs[+b.dataset.ck];if(!c)return;commit(()=>c.fn());toast(c.label+' removed. Undo brings it back.')});
 /* ---------- ⋯ View and sound ---------- */
 function viewSoundDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;
-  const it=[['zout','−','Smaller'],['zin','+','Larger'],['zfit','↔','Fit width'],['view','👁','View…'],['mixer','🎚','Mixer…'],['focus','◎',focus?'Show all':'Focus'],['loop','⟲','Loop'],['goto','#','Go to bar…'],['cmd','⌕','Find a command'],['perform','🎼','Performance view'],['midiout','⇥','MIDI out…'],['offline','⤓','Offline…'],['sound','♪',soundMode==='real'?'Sound: realistic':'Sound: synth']];
+  const it=[['zout','−','Smaller'],['zin','+','Larger'],['zfit','↔','Fit width'],['view','👁','View…'],['mixer','🎚','Mixer…'],['focus','◎',focus?'Show all':'Focus'],['loop','⟲','Loop'],['goto','#','Go to bar…'],['cmd','⌕','Find a command'],['perform','🎼','Performance view'],['midistaff','⤓','Import MIDI into a staff…'],['midiout','⇥','MIDI out…'],['offline','⤓','Offline…'],['sound','♪',soundMode==='real'?'Sound: realistic':'Sound: synth']];
   f.innerHTML=`<h2>View and sound</h2><div class="palette">${it.map(([k,g,t])=>`<button type="button" class="btn" data-vs="${k}"><b>${g}</b><small>${t}</small></button>`).join('')}</div><div class="row end"><button class="btn">Close</button></div>`;
   f.onclick=e=>{const b=e.target.closest('[data-vs]');if(!b)return;const k=b.dataset.vs;if(!['zout','zin','zfit'].includes(k)){md.hidden=true;f.onclick=null}setTimeout(()=>A[k]&&A[k](),10)};
   f.onsubmit=e=>{e.preventDefault();md.hidden=true;f.onclick=null}}
@@ -2392,6 +2415,9 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Copy, paste and duplicate everything</b>: ⌘C / ⌘X / ⌘V (Ctrl on Windows) and the Copy, Cut and Paste buttons now work on a selected drawing too, and copying notes brings their drawings, dynamics, texts, boxes and lines along (bar copies bring rehearsal notes). ⌘D / Ctrl+D or ⧉ Duplicate (Draw tab) duplicates. <b>Alt/Option-drag</b> leaves the original and drops a copy where you let go: notes, drawings, dynamics and texts, chord symbols, lyrics, tempo and rehearsal marks.</li>
+  <li><b>Import MIDI into a staff</b> (⋯ menu): bring one track of a MIDI file into any staff from any bar, with the rhythm rounded to 16ths, 8ths, triplets or 32nds.</li>
+  <li><b>Fixes</b>: drawings move with bars that are added or deleted; in the performance view a system taller than the screen is made smaller so it fits.</li>
   <li><b>Graphic notation</b> (Draw → ◆ Graphic notation…): 20 ready-made shapes (wedges, bands, arrows, wavy and widening lines, zigzag, sawtooth, rising and falling lines, arch, valley, cloud, circle, box, spiral, scribble, dotted line), placed at the selected note on, above or below the staff, then moved and stretched like any drawing.</li>
   <li><b>MIDI out</b> (⋯ → MIDI out…, on computers in Chrome or Edge): playback is sent to a DAW, your VSTs or a synth, one channel per instrument, with General MIDI sounds, microtones as pitch bend and a delay setting; DrawMusic’s own sound can stay on or go silent.</li>
   <li><b>Performance view</b> (Score → 🎼 Perform): full screen, a page at a time (two side by side on wide screens). Tap the right side, swipe, or use the arrow keys or a Bluetooth page-turner pedal for the next page; the left side to go back. Choose the full score or one part, make it larger or smaller, switch to night mode, and play from the page you see: the pages turn by themselves. The screen stays on.</li>
@@ -2427,7 +2453,7 @@ const fname=()=>(sc.title||'score').replace(/[^\p{L}\p{N} _-]+/gu,'').trim()||'s
 function download(name,data,type){const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 /* ---------- MIDI file import: tracks become instruments, quantized to sixteenths ---------- */
 const GMPROG=p=>p<6?'pno':p===6?'hpd':p===7?'pno':p===8?'cel':p===9?'glk':p===11?'vib':p===12?'mar':p===13?'xyl':p>=16&&p<=20?'org':p>=24&&p<=31?'gtr':p>=32&&p<=39?'bgtr':p===40||p===44||p===45||(p>=48&&p<=51)?'vn':p===41?'va':p===42?'vc':p===43?'cb':p===46?'hp':p===47?'timp':p>=52&&p<=54?'sop':p===56||p===59||p===61?'tpt':p===57?'tbn':p===58?'tba':p===60?'hn':p===64?'ssx':p===65?'asx':p===66?'tsx':p===67?'bsx':p===68?'ob':p===69?'ca':p===70?'bsn':p===71?'cl':p===72?'picc':p>=73&&p<=79?'fl':p>=80&&p<=103?'syn':'pno';
-function fromMIDI(buf,fname){const d=new DataView(buf);let p=0;const u32=()=>{const v=d.getUint32(p);p+=4;return v},u16=()=>{const v=d.getUint16(p);p+=2;return v},tag=()=>{let s='';for(let i=0;i<4;i++)s+=String.fromCharCode(d.getUint8(p+i));p+=4;return s};
+function fromMIDI(buf,fname,opts){const d=new DataView(buf);let p=0;const u32=()=>{const v=d.getUint32(p);p+=4;return v},u16=()=>{const v=d.getUint16(p);p+=2;return v},tag=()=>{let s='';for(let i=0;i<4;i++)s+=String.fromCharCode(d.getUint8(p+i));p+=4;return s};
   const vlq=()=>{let v=0,b;do{b=d.getUint8(p++);v=v*128+(b&127)}while(b&128);return v};
   if(tag()!=='MThd')throw new Error('That is not a MIDI file.');const hl=u32();u16();const nt=u16(),div=u16();p=8+hl;if(div&0x8000)throw new Error('MIDI files timed in SMPTE frames are not supported.');
   let tempo=null,ts=null,key=null;const warn=new Set(),tracks=[];
@@ -2444,7 +2470,7 @@ function fromMIDI(buf,fname){const d=new DataView(buf);let p=0;const u32=()=>{co
   if(!tracks.length)throw new Error('No notes were found in that MIDI file.');
   if(tracks.length>40){tracks.length=40;warn.add('only the first 40 tracks were kept')}
   ts=ts&&[2,4,8,16].includes(ts.u)&&ts.n>0&&ts.n<=16?ts:{n:4,u:4};key=key!=null&&key>=-7&&key<=7?key:0;
-  const scale=Q/div,grid=Q/4,qz=x=>Math.round(x*scale/grid)*grid,C=W/ts.u*ts.n;
+  const scale=Q/div,grid=(opts&&opts.grid)||Q/4,qz=x=>Math.round(x*scale/grid)*grid,C=W/ts.u*ts.n;
   for(const tr of tracks)tr.notes=tr.notes.map(n=>{const s=qz(n.s);let e=qz(n.e);if(e<=s)e=s+grid;return{md:n.md,s,e}});
   const last=Math.max(...tracks.flatMap(tr=>tr.notes.map(n=>n.e))),bars=Math.max(1,Math.min(500,Math.ceil(last/C)));if(Math.ceil(last/C)>500)warn.add('only the first 500 bars were kept');
   const ids=tracks.map(tr=>{const g=tr.name&&guessInst(tr.name);return g?g.id:tr.prog!=null?GMPROG(tr.prog):'pno'});
@@ -2458,9 +2484,9 @@ function fromMIDI(buf,fname){const d=new DataView(buf);let p=0;const u32=()=>{co
     const put=(from,to,g)=>{let pos=from;while(pos<to){const m=Math.floor(pos/C),be=Math.min(to,(m+1)*C);const pcs=split(be-pos);
         pcs.forEach((q,pi)=>{const lastP=be===to&&pi===pcs.length-1;out[m].push(g?{id:nid('e'),d:q.d,dots:q.dots,n:g.mds.map(md=>({id:nid('n'),...spellKey(md,key),...(lastP?{}:{tie:true})}))}:rest(q.d,q.dots))});pos=be}};
     for(const g of G){if(g.s>t)put(t,g.s,null);put(g.s,g.e,g);t=g.e}if(t<bars*C)put(t,bars*C,null);return out};
-  let g=0;sc.parts.forEach((pt,k)=>{const ns=tracks[k].notes;if(pt.staves.length>=2){const hi=lineFor(ns.filter(n=>n.md>=60)),lo=lineFor(ns.filter(n=>n.md<60));sc.measures.forEach((M,m)=>{M.st[g]=hi[m];M.st[g+1]=lo[m]});
+  let g=0;sc.parts.forEach((pt,k)=>{const ns=tracks[k].notes;if(pt.staves.length>=2&&!(opts&&opts.single)){const hi=lineFor(ns.filter(n=>n.md>=60)),lo=lineFor(ns.filter(n=>n.md<60));sc.measures.forEach((M,m)=>{M.st[g]=hi[m];M.st[g+1]=lo[m]});
       for(let j=2;j<pt.staves.length;j++)sc.measures.forEach((M,m)=>{M.st[g+j]=split(C).map(q=>rest(q.d,q.dots))})}
-    else{const L_=lineFor(ns);sc.measures.forEach((M,m)=>{M.st[g]=L_[m]})}g+=pt.staves.length});
+    else{const L_=lineFor(ns);sc.measures.forEach((M,m)=>{M.st[g]=L_[m];for(let j=1;j<pt.staves.length;j++)M.st[g+j]=split(C).map(q=>rest(q.d,q.dots))})}g+=pt.staves.length});
   if(trunc)warn.add('overlapping notes were shortened (one voice per staff)');
   return{score:migrate(sc),warnings:[...warn]}}
 async function openFile(f){try{const nm=f.name.toLowerCase();let r;
@@ -2499,7 +2525,7 @@ const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,ch
   sound:()=>{soundMode=soundMode==='real'?'synth':'real';try{localStorage.setItem('drawmusic.sound',soundMode)}catch(e){}paint();toast(soundMode==='real'?'Realistic sounds: recorded instruments with hall reverb (loaded on first use, needs a connection).':'Simple synth: works offline.')},grace:insertGrace,clef:clefDlg,jumps:jumpsDlg,voice:()=>setVoice(sel?((sel.v||0)+1)%4:1),trip:()=>makeTuplet(3,2,cur.d),tuplet:tupletDlg,lyrics:lyricsDlg,repeats:repeatsDlg,instr:instrDlg,transpose:transposeDlg,harm:harmDlg,gen:genDlg,xform:xformDlg,again,help:helpDlg,photo:()=>photoDlg(),
   concert:()=>{sc.concert=sc.concert===false;save();render();toast(sc.concert?'Concert pitch: everything is shown as it sounds.':'Transposed score: transposing instruments are shown as they read.')},
   undo:doUndo,redo:doRedo,zout:()=>zoomBy(-4),zin:()=>zoomBy(4),zfit:()=>{zoom=0;try{localStorage.removeItem(LZ)}catch(e){}render()},
-  copy:()=>copySel(),cut,paste,repeat:repeatSel,selall:()=>selectAll(),selscore:()=>selectAll(true),playstart:()=>{stop();togglePlay(true)},loop:toggleLoop,mixer:mixerDlg,offline:offlineDlg,stamps:stampsDlg,perform:perfOpen,midiout:midiOutDlg,tech:techDlg,fbeam:featherDlg,box:()=>boxDlg(),tspace:tsDlg,mic:()=>micToggle(),notes:()=>notesDlg(),view:viewDlg,pano:togglePano,library:libraryDlg,cmd:cmdDlg,new:newDlg,save:()=>$('#bSave').click(),
+  copy:()=>copyAny(),cut:()=>cutAny(),paste:()=>pasteAny(),dup:()=>dupAny(),repeat:repeatSel,selall:()=>selectAll(),selscore:()=>selectAll(true),playstart:()=>{stop();togglePlay(true)},loop:toggleLoop,mixer:mixerDlg,offline:offlineDlg,stamps:stampsDlg,midistaff:midiStaffDlg,perform:perfOpen,midiout:midiOutDlg,tech:techDlg,fbeam:featherDlg,box:()=>boxDlg(),tspace:tsDlg,mic:()=>micToggle(),notes:()=>notesDlg(),view:viewDlg,pano:togglePano,library:libraryDlg,cmd:cmdDlg,new:newDlg,save:()=>$('#bSave').click(),
   piano:()=>{prefs.piano=!prefs.piano;savePrefs();drawPiano();paintToggles();if(prefs.piano)setTab('write')},midi:()=>{prefs.midi=!prefs.midi;savePrefs();if(prefs.midi)startMidi();else{stopMidi();toast('MIDI input off.')}},
   marktype:()=>lyricEdit(0,null,'mk'),textstyled:textDlg,split:splitDlg,join:joinNotes,trem:tremCycle,head:headDlg,more:moreMarksDlg,o_tr:()=>ornToggle('tr'),o_mord:()=>ornToggle('mord'),o_turn:()=>ornToggle('turn'),o_arp:()=>ornToggle('arp'),o_breath:()=>ornToggle('breath'),l_8va:()=>lineSpan('8va'),staffdown:()=>{needSel();jumpStaff(sel.g+1)},staffup:()=>{needSel();jumpStaff(sel.g-1)},parts:()=>partsDlg(),range:toggleRange,tempo0:()=>tempoDlg(sel&&sel.m>0?sel.m:0),example:openExample,resetoffs:()=>resetOffsets(false),resetoffsall:()=>resetOffsets(true),focus:toggleFocus,focuspick:focusDlg,focuspick:focusDlg,goto:gotoDlg,lyricstext:lyricsDlg,chords:()=>lyricEdit(0,null,'cs'),tempo:tempoDlg,reh:toggleReh,rit:()=>quickText('rit.'),accel:()=>quickText('accel.'),atempo:()=>quickText('a tempo'),
   i3:()=>addInterval(3),i4:()=>addInterval(4),i5:()=>addInterval(5),i6:()=>addInterval(6),i8:()=>addInterval(8),im3:()=>addInterval(-3),im8:()=>addInterval(-8),wav:exportWav,whatsnew:whatsNew};
@@ -2513,7 +2539,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textar
   if(e.altKey&&!mod&&e.code==='Digit3'){e.preventDefault();return makeTuplet(3,2,cur.d)}
   if(mod&&!e.altKey&&k.toLowerCase()==='z'){e.preventDefault();return e.shiftKey?doRedo():doUndo()}
   if(mod&&k.toLowerCase()==='y'){e.preventDefault();return doRedo()}
-  if(mod&&!e.altKey){const q={c:()=>copySel(),x:cut,v:paste,a:()=>selectAll(e.shiftKey),k:cmdDlg,g:gotoDlg}[k.toLowerCase()];if(q&&!(k.toLowerCase()==='c'&&getSelection().toString())){e.preventDefault();return q()}}
+  if(mod&&!e.altKey){const q={c:()=>copyAny(),x:()=>cutAny(),v:()=>pasteAny(),d:()=>dupAny(),a:()=>selectAll(e.shiftKey),k:cmdDlg,g:gotoDlg}[k.toLowerCase()];if(q&&!(k.toLowerCase()==='c'&&getSelection().toString())){e.preventDefault();return q()}}
   if(k===' '&&e.shiftKey&&!mod){e.preventDefault();return A.playstart()}
   if(e.altKey&&!mod&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();needSel();return jumpStaff(sel.g+(k==='ArrowUp'?-1:1))}
   if(mod&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();return octave(k==='ArrowUp'?1:-1)}
@@ -2750,13 +2776,15 @@ function featherDlg(){if(sel.am==null)return toast('Select the notes with ⬚ Ra
     v=>{commit(()=>{sc.spans=(sc.spans||[]).filter(sp=>!(sp.t==='fbeam'&&r.some(x=>x.e.id===sp.a||x.e.id===sp.b)));if(!v.del)sc.spans.push({t:'fbeam',a,b,form:v.form})});toast(v.del?'Feathered beam removed.':v.form==='rit'?'Feathered beam: ritardando.':'Feathered beam: accelerando.')})}
 /* ---------- performance view: full screen, a page at a time (two side by side when wide), turned by taps, swipes, keys or a page-turner pedal ---------- */
 let perf=null;
+function perfFit(){if(!perf||perf.fitting>=6)return false;const P=[...paper.querySelectorAll('.page.pcur')];let worst=1;for(const pg of P){const sv=pg.querySelector('svg');if(!sv)continue;const H=sv.getBoundingClientRect();for(const sy of pg.querySelectorAll('g.system')){const r=sy.getBoundingClientRect();if(r.height>H.height*.98)worst=Math.min(worst,H.height*.96/r.height)}}
+  if(worst<1&&perf.zoom>16){perf.fitting=(perf.fitting||0)+1;perf.zoom=Math.max(16,Math.floor(perf.zoom*worst));if(!perf.fitNote){perf.fitNote=1;toast('Made smaller so a whole system fits on the screen.')}setTimeout(()=>{if(perf)render()},0);return true}return false}
 function perfPages(n,two){perf.n=n;perf.two=two;perf.k=Math.max(0,Math.min(perf.k,n-1));if(two&&perf.k%2)perf.k--;const P=[...paper.querySelectorAll('.page')];P.forEach((p,i)=>p.classList.toggle('pcur',i===perf.k||two&&i===perf.k+1));perfLabel()}
 function perfLabel(){const u=$('#perfui');if(!u||!perf)return;const n=perf.n||1,a=perf.k+1,b=perf.two?Math.min(n,a+1):a;u.querySelector('.pn').textContent=(a===b?a:a+'–'+b)+' / '+n;u.querySelector('[data-pf=play]').textContent=play?'■':'▶';u.querySelector('.pt').textContent=sc.title||'Untitled'}
 function perfShow(k){if(!perf)return;const n=perf.n||1,step=perf.two?2:1;k=Math.max(0,Math.min(k,n-1));if(perf.two&&k%2)k--;if(k===perf.k)return false;perf.k=k;const P=[...paper.querySelectorAll('.page')];P.forEach((p,i)=>p.classList.toggle('pcur',i===k||perf.two&&i===k+1));perfLabel();paper.querySelectorAll('g.gfx').forEach(g=>g.remove());drawGfx();return true}
 const perfTurn=d=>{if(!perf)return;const step=perf.two?2:1;if(perfShow(perf.k+d*step)===false&&d>0&&perf.k+step>=perf.n)toast('Last page.')};
 function perfFollow(el){const pg=el.closest('.page');if(!pg||pg.classList.contains('pcur'))return;const i=[...paper.querySelectorAll('.page')].indexOf(pg);if(i>=0)perfShow(i)}
 function perfParts(){const sel_=$('#perfui [data-pf=part]');sel_.innerHTML=`<option value="-1">Full score</option>`+sc.parts.map((p,i)=>`<option value="${i}"${perf.pi===i?' selected':''}>${esc(p.name||partInst(p)?.name||'Staff '+(i+1))}</option>`).join('')}
-function perfPart(pi){perf.pi=pi;if(pi<0)focus=null;else{let g0=0;for(let q=0;q<pi;q++)g0+=sc.parts[q].staves.length;focus=sc.parts[pi].staves.map((_,k)=>g0+k)}perf.k=0;render()}
+function perfPart(pi){perf.pi=pi;perf.fitting=0;if(pi<0)focus=null;else{let g0=0;for(let q=0;q<pi;q++)g0+=sc.parts[q].staves.length;focus=sc.parts[pi].staves.map((_,k)=>g0+k)}perf.k=0;render()}
 async function perfOpen(){if(perf)return;if(!tk)return toast('The engraver is still loading.');stop();if(window.micStop)micStop();
   perf={k:0,n:1,two:false,pi:-1,zoom:+prefs.perfZoom||(innerWidth<600?32:44),saved:{focus,sel,scrollY}};sel=null;focus=null;document.body.classList.add('perf');document.body.classList.toggle('night',!!prefs.perfNight);
   const u=$('#perfui');u.hidden=false;u.classList.remove('hide');perfParts();
@@ -2771,7 +2799,7 @@ function perfPlay(){if(play){stop();return}const pg=paper.querySelectorAll('.pag
 {const u=$('#perfui');let sw=null;
   u.addEventListener('click',e=>{const t=e.target.closest('[data-pf]');if(!t)return;const a=t.dataset.pf;
     if(a==='next'){perfTurn(1);return}if(a==='prev'){perfTurn(-1);return}if(a==='bar'){perfHide();return}
-    perfHide();if(a==='close')perfClose();else if(a==='smaller'||a==='larger'){const z=Math.max(18,Math.min(90,perf.zoom+(a==='larger'?4:-4)));if(z===perf.zoom)return;perf.zoom=z;prefs.perfZoom=z;savePrefs();const f=paper.querySelector('.page.pcur g.measure');render()}
+    perfHide();if(a==='close')perfClose();else if(a==='smaller'||a==='larger'){const z=Math.max(18,Math.min(90,perf.zoom+(a==='larger'?4:-4)));if(z===perf.zoom)return;perf.zoom=z;perf.fitting=0;prefs.perfZoom=z;savePrefs();const f=paper.querySelector('.page.pcur g.measure');render()}
     else if(a==='night'){prefs.perfNight=!prefs.perfNight;savePrefs();document.body.classList.toggle('night',prefs.perfNight)}else if(a==='play')perfPlay()});
   u.querySelector('[data-pf=part]').addEventListener('change',e=>{perfPart(+e.target.value);perfHide()});
   u.addEventListener('touchstart',e=>{if(e.touches.length===1)sw={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}},{passive:true});
@@ -2852,6 +2880,24 @@ function stampsDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;const wher
     <div class="row end"><button class="btn">Close</button></div>`;
   f.onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;const w=f.querySelector('[name=where]').value;prefs.stampWhere=w;savePrefs();md.hidden=true;f.onclick=null;placeStamp(b.dataset.st,w)};
   f.onsubmit=e=>{e.preventDefault();md.hidden=true;f.onclick=null}}
+/* ---------- import a MIDI file (or one track of it) into a staff of this score ---------- */
+function midiStaffDlg(){const L=staffList(sc),g0=sel?sel.g:0,m0=sel?sel.m:0;let buf=null,fname='';
+  dialog(`<h2>Import MIDI into a staff</h2><p class="note">Bring a part you played or programmed (in a DAW, for example) into this score. The notes are written into the staff you choose from the bar you choose, replacing what’s there.</p>
+    <label>MIDI file<input type="file" name="file" accept=".mid,.midi,audio/midi"></label>
+    <label>Track<select name="trk" disabled><option>Choose a file first</option></select></label>
+    <div class="row"><label>Into<select name="g">${L.map((x,k)=>`<option value="${k}"${k===g0?' selected':''}>${esc(sc.parts[x.pi].name||'Staff '+(k+1))}${sc.parts[x.pi].staves.length>1?' '+(x.si+1):''}</option>`).join('')}</select></label><label>From bar<input name="bar" type="number" min="1" max="${sc.measures.length}" value="${m0+1}"></label></div>
+    <label>Round the rhythm to<select name="grid"><option value="${Q/4}" selected>Sixteenths</option><option value="${Q/2}">Eighths</option><option value="${Q/3}">Eighth-note triplets</option><option value="${Q/8}">32nds</option></select></label>
+    <label class="chk"><input type="checkbox" name="lead" checked> Keep the silence before the first note</label>
+    <p class="note" data-info></p>`,
+    v=>{if(!buf)return toast('Choose a MIDI file first.');let R;try{R=fromMIDI(buf,fname,{grid:+v.grid,single:true})}catch(e){return toast(e.message||'That MIDI file could not be read.')}
+      const k=+v.trk||0,S=R.score;let gk=0;for(let q=0;q<k;q++)gk+=S.parts[q].staves.length;let evs=S.measures.flatMap(M=>M.st[gk]||[]);
+      while(evs.length&&evs[evs.length-1].r)evs.pop();if(!v.lead)while(evs.length&&evs[0].r)evs.shift();if(!evs.length)return toast('That track has no notes.');
+      const g=+v.g,m=Math.max(0,Math.min(sc.measures.length-1,(+v.bar||1)-1));commit(()=>{const r=pasteAt(m,g,0,0,{evs:JSON.parse(JSON.stringify(evs)),marks:[],spans:[]});if(r.first)selectIds(r.first,r.last)});
+      toast(`${evs.filter(e=>!e.r).length} notes imported into ${sc.parts[L[g].pi].name||'the staff'} from bar ${m+1}.`+(R.warnings.length?' ('+R.warnings.join('; ')+')':''))});
+  const f=$('#dlg'),fi=f.querySelector('[name=file]'),tk_=f.querySelector('[name=trk]'),info=f.querySelector('[data-info]');
+  fi.onchange=async()=>{const file=fi.files[0];if(!file)return;try{buf=await file.arrayBuffer();fname=file.name;const R=fromMIDI(buf,fname,{single:true}),S=R.score;let g=0;
+      tk_.innerHTML=S.parts.map((p,k)=>{const st=g;g+=p.staves.length;const ns=S.measures.flatMap(M=>(M.st[st]||[]).filter(e=>!e.r)).length;return`<option value="${k}">${esc(p.name||'Track '+(k+1))} · ${ns} note${ns===1?'':'s'}</option>`}).join('');tk_.disabled=false;
+      info.textContent=`${S.parts.length} track${S.parts.length>1?'s':''} · ${S.measures.length} bars in the file (${S.measures[0].time.n}/${S.measures[0].time.u}, ♩ = ${S.tempo}). The notes keep their rhythm; bar lines follow this score.`}catch(e){buf=null;tk_.disabled=true;tk_.innerHTML='<option>—</option>';info.textContent=e.message||'That MIDI file could not be read.'}}}
 const curShape=()=>(sc.graphics||[]).find(g=>g.id===gsel);
 function setPen(v){pen=v;paper.classList.toggle('drawing',pen);if(pen){gsel=null;drawGfx();status()}paintDraw();if(pen)toast('Pen on: draw on the score. Turn it off to scroll.')}
 function paintDraw(){const q=a=>document.querySelector(`[data-a=${a}]`),sh=!pen&&curShape();if(!q('pen'))return;q('pen').classList.toggle('on',pen);
@@ -2882,7 +2928,7 @@ function moveDrag(e){if(!drag||e.pointerId!==drag.id)return;const dx=(e.clientX-
   else if(md.v!=null){const q=drag.orig.pts[md.v];sh.pts[md.v]=[snapv(q[0]+dx,e),snapv(q[1]+dy,e)];if(sh.type==='polygon'||sh.type==='poly'||sh.type==='line'||sh.type==='curve'||sh.type==='blob')sh.raw=sh.pts.slice()}
   else{const ddx=snapv(dx,e),ddy=snapv(dy,e);transformShape(sh,p=>[p[0]+ddx,p[1]+ddy],r=>r)}
   drawGfx();status()}
-function endDrag(e){if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.moved){undo.push(d.snap);if(undo.length>200)undo.shift();redo=[];save()}}
+function endDrag(e){if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.dup&&!d.moved){sc.graphics=sc.graphics.filter(g=>g.id!==d.dup);gsel=null;drawGfx();return}if(d.dup)toast('Copy placed.');if(d.moved){undo.push(d.snap);if(undo.length>200)undo.shift();redo=[];save()}}
 function nudge(dx,dy){const sh=curShape();if(!sh)return;commit(()=>transformShape(sh,p=>[p[0]+dx,p[1]+dy],r=>r))}
 window.addEventListener('pointermove',e=>{if(stroke&&e.pointerId===stroke.id){const ce=e.getCoalescedEvents?e.getCoalescedEvents():[],evs=ce.length?ce:[e];for(const q of evs)stroke.P.push([q.clientX,q.clientY]);inkPath(stroke.P)}else moveDrag(e)});
 window.addEventListener('pointerup',e=>{if(stroke&&e.pointerId===stroke.id){const P=stroke.P,S_=stroke;stroke=null;if(S_.pencil&&(P.length<3||plen(P)<10)){$('#ink').innerHTML='';pickAt(S_.e0)}else finishStroke(P)}else endDrag(e)});
@@ -2895,6 +2941,7 @@ function gfxDown(e){
   const t=e.target.closest&&e.target.closest('.gshape');if(!t){if(gsel){gsel=null;drawGfx();paintDraw();status()}return false}
   e.preventDefault();const id=t.dataset.g,h=e.target.closest('[data-h]'),v=e.target.closest('[data-v]');
   if(gsel!==id){gsel=id;sel=null;mark();drawGfx();paintDraw();status()}
+  if(e.altKey&&!h&&!v){const src=curShape();startDrag(e,src,{});const c=JSON.parse(JSON.stringify(src));c.id=nid('g');sc.graphics.push(c);gsel=c.id;drag.orig=JSON.parse(JSON.stringify(c));drag.dup=c.id;drawGfx();return true}
   startDrag(e,curShape(),h?{h:h.dataset.h}:v?{v:+v.dataset.v}:{});return true}
 function sizeDlg(){const sh=curShape();if(!sh)return toast('Tap a drawing to select it first.');const B=shapeBox(sh);
   dialog(`<h2>Drawing size</h2><p class="note">In staff spaces (the gap between two staff lines).</p><div class="row"><label>Width<input name="w" type="number" step="0.25" min="0" value="${(B.x1-B.x0).toFixed(2)}"></label><label>Height<input name="h" type="number" step="0.25" min="0" value="${(B.y1-B.y0).toFixed(2)}"></label><label>Stroke<input name="sw" type="number" step="0.05" min="0.02" max="2" value="${(sh.w||.2).toFixed(2)}"></label></div>
@@ -2913,7 +2960,14 @@ function gnotesDlg(){const sh=curShape();if(!sh)return toast('Tap a drawing to s
 /* tapping the score */
 function staffLines(s){const ps=[...s.querySelectorAll(':scope > path')];if(!ps.length)return s.getBoundingClientRect();let t=1e9,b=-1e9,l=1e9,r=-1e9;
   for(const p of ps){const q=p.getBoundingClientRect();t=Math.min(t,q.top);b=Math.max(b,q.bottom);l=Math.min(l,q.left);r=Math.max(r,q.right)}return{top:t,bottom:b,left:l,right:r}}
-paper.addEventListener('pointerdown',e=>{if(!tk||e.button>0)return;if(gfxDown(e))return;if(e.pointerType==='touch'){holdStart(e);return}pickAt(e);if(e.pointerType==='mouse'&&!pen)marq={x:e.clientX,y:e.clientY,id:e.pointerId,on:false}});
+paper.addEventListener('pointerdown',e=>{if(!tk||e.button>0)return;if(gfxDown(e))return;if(e.pointerType==='touch'){holdStart(e);return}
+  if(e.altKey&&!pen&&e.pointerType!=='touch'){const hit=evAtPoint(e.clientX,e.clientY);if(hit){const inSel=sel&&selList().some(x=>x.e.id===hit.e.id);if(!inSel)pickAt0({clientX:e.clientX,clientY:e.clientY});adrag={x:e.clientX,y:e.clientY,id:e.pointerId,on:false,snap:JSON.parse(JSON.stringify(sel))};e.preventDefault();return}}
+  pickAt(e);if(e.pointerType==='mouse'&&!pen)marq={x:e.clientX,y:e.clientY,id:e.pointerId,on:false}});
+let adrag=null;
+window.addEventListener('pointermove',e=>{if(!adrag||e.pointerId!==adrag.id)return;if(!adrag.on&&Math.hypot(e.clientX-adrag.x,e.clientY-adrag.y)>8){adrag.on=true;document.body.classList.add('altcopy')}});
+window.addEventListener('pointerup',e=>{if(!adrag||e.pointerId!==adrag.id)return;const A_=adrag;adrag=null;document.body.classList.remove('altcopy');if(!A_.on)return;const tg=evAtPoint(e.clientX,e.clientY);if(!tg)return toast('Drop it on a staff.');
+  const keep=clip;sel=A_.snap;const ok=copySel(true);if(!ok){clip=keep;return}const C_=clip;clip=keep;try{localStorage.setItem('drawmusic.clip',JSON.stringify(keep))}catch(err){}
+  if(C_.multi){commit(()=>pasteMulti(tg.m,tg.g))}else{const t=posOf(sc,tg.m,tg.g,tg.i,tg.v||0);commit(()=>{const r=pasteAt(tg.m,tg.g,tg.v||0,t,C_);if(r.first)selectIds(r.first,r.last)})}toast(`Copied to bar ${tg.m+1}.`)});
 /* mouse: press and drag a box over the score to select everything inside it, also across instruments */
 let marq=null;const marqEl=document.createElement('div');marqEl.id='marq';marqEl.hidden=true;document.body.appendChild(marqEl);
 window.addEventListener('pointermove',e=>{if(!marq||e.pointerId!==marq.id)return;if(!(e.buttons&1)){marq=null;marqEl.hidden=true;return}const dx=e.clientX-marq.x,dy=e.clientY-marq.y;if(!marq.on&&Math.hypot(dx,dy)<8)return;
