@@ -251,7 +251,9 @@ html{overscroll-behavior-y:none}
 #bar .tabbtn:not(.on){border:1.5px solid rgba(245,154,60,.8)!important;background:rgba(245,154,60,.08)!important;color:var(--ink)!important;border-radius:9px!important}
 #bar .tabbtn{margin:2px 0}
 /* undo a little red, redo a little green */
-#bar .btn[data-a=del]{font-weight:800;font-size:1.15em;border:2px solid var(--ink)!important}
+#bar .btn[data-a=more]{border:1.5px solid var(--acc)!important;background:color-mix(in srgb,var(--acc) 12%,var(--panel))!important;color:var(--acc)!important;font-weight:700}
+#bar .btn[data-a=more]{padding-left:2px;padding-right:2px}
+#bar .btn:is([data-a=del],[data-a=clearmarks],[data-a=gdel]){font-weight:800;font-size:1.15em;border:2px solid var(--ink)!important}
 #bCmd{border:1.5px solid var(--acc)!important;background:color-mix(in srgb,var(--acc) 12%,var(--panel))!important;color:var(--acc)!important}#bCmd svg{stroke-width:2.4}
 #bar .btn[data-a=undo]{background:rgba(214,58,48,.13)!important;border-color:rgba(214,58,48,.45)!important}
 #bar .btn[data-a=redo]{background:rgba(38,156,82,.13)!important;border-color:rgba(38,156,82,.45)!important}
@@ -1799,7 +1801,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.11j';
+const APPV='2026.12.11k';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2578,7 +2580,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
-  <li><b>Clearer buttons</b>: the section tabs (Write, Pitch, Marks, Draw, Score, Tools) have an orange outline, undo is tinted red and redo green, delete (⌫) is bold and outlined, and the search 🔍 is highlighted in blue. <b>Use offline…</b> is now also in Scores.</li>
+  <li><b>Clearer buttons</b>: the section tabs (Write, Pitch, Marks, Draw, Score, Tools) have an orange outline, undo is tinted red and redo green, delete (⌫) is bold and outlined, the search 🔍 and Marks → More are highlighted in blue. <b>Use offline…</b> is now also in Scores.</li>
   <li><b>Generate for the whole ensemble</b> (Tools → Generate): <i>Cluster or drone spread over the ensemble</i> shares a chromatic, scale, quarter-tone or whole-tone cluster, stacked fifths or fourths, a chord or a harmonic spectrum out over the instruments you tick, with 1–4 notes each, in one close band or each in its own register, entering together or one by one, with optional swell or dal niente dynamics. <i>Melody with harmony or counterpoint</i> writes a melody and gives the other instruments a chorale, chords on the beats or held chords (in any harmony style), counterpoint note against note, free counterpoint, or imitation.</li>
   <li><b>Harmonize over many instruments</b>: chords can now be spread over the other staves, choosing how many notes each instrument gets (1 note each turns a soprano note into a chord sung by the whole choir). A single selected note can be harmonized on its own.</li>
   <li><b>Find anything</b> (🔍 at the top, or ⌘K / Ctrl+K): search every tool, mark, technique, dynamic, notehead, graphic shape and instrument by name, in English or Italian (pizz, ponticello, ottava, flutter, cresc…), even with a typo. Pick one and it's applied to the selected note. Type a number to go to that bar, or a letter for a rehearsal mark; your recent picks come first.</li>
