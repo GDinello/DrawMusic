@@ -171,7 +171,7 @@ body.perf #paper.two .page.pcur+.page.pcur{border-left:1px solid #e3e6ec}body.pe
 #perfui.hide .pbar{transform:translateY(-110%);opacity:0}#perfui .pnav{position:fixed;z-index:61;top:0;bottom:0}#perfui .pl{left:0;width:33%}#perfui .pr{right:0;width:67%}#perfui .ptop{left:0;right:0;top:0;bottom:auto;height:calc(44px + env(safe-area-inset-top,0px));z-index:61}
 body.perf #paper .play{fill:#1e6bff;color:#1e6bff}
 html{overscroll-behavior-y:none}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.chips .chip{min-height:34px;padding:0 11px;font-style:italic;width:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.stv{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 6px}.stv .chk{font-size:14px}.chips .chip{min-height:34px;padding:0 11px;font-style:italic;width:auto}
 #paper g.abox{cursor:pointer}
 #micbar{position:fixed;z-index:40;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;background:#12151c;color:#fff;font:500 14px 'Instrument Sans',sans-serif;box-shadow:0 6px 24px #0004}#micbar .mn{font:600 15px 'DM Mono',monospace;min-width:7.5ch}#micbar .lv{width:46px;height:6px;border-radius:3px;background:#ffffff26;overflow:hidden}#micbar .lv i{display:block;height:100%;width:0;background:#38d39f}#micbar button{border:0;border-radius:999px;padding:6px 12px;background:#fff;color:#12151c;font:600 13px 'Instrument Sans',sans-serif}[data-a=mic].on{background:#d93a3a!important;color:#fff!important}
 #paper g.rnote{cursor:pointer}@media print{body:not(.printnotes) #paper g.rnote{display:none}}.rnl{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px;max-height:44vh;overflow:auto}.rnl li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;padding:7px 9px;border:1px solid var(--line);border-radius:10px}.rnl li.done{opacity:.55}.rnl li.done .rt{text-decoration:line-through}.rnl .rb{font:600 12px 'DM Mono',monospace;white-space:nowrap}.rnl .rt{white-space:pre-wrap;word-break:break-word;cursor:pointer}
@@ -945,19 +945,26 @@ function harmonize(sc,list,g,opts){const R=rng(opts.seed||1),flat=keyAt(sc,list[
     if(st==='spectral')return[m];
     if(st==='negative'){const ax=2*opts.tonic+7;let v=ax-m;while(v<m-30)v+=12;while(v>m-5)v-=12;return[v]}
     return[]});
-  const first=[];let prevC=null,prevB=null;
+  const first=[],spPrev=new Map(),pcOf=x=>((x%12)+12)%12;let prevC=null,prevB=null;
   slots.forEach((sl,k)=>{
     let upper=null,bassN=null;
     if(explicit){const L=explicit[k];if(!L||!L.length){upper=null;bassN=null}else if(st==='spectral'){const f0=sl.mel-12*Math.log2(opts.partial||5);upper=[2,3,4,5,6].filter(p=>p<(opts.partial||5)).map(p=>f0+12*Math.log2(p)).slice(-3);bassN=f0}
       else{upper=L.filter(x=>x>sl.mel-24);bassN=Math.min(...L)}}
     else if(sl.mel!=null||opts.rhythm!=='note'){const ch=chords[k];
-      if(cg==='same'){const mel=sl.mel;if(mel!=null){upper=[];for(const pc of ch.pcs){if(pc===((Math.round(mel)%12)+12)%12)continue;let x=mel-1;while(((x%12)+12)%12!==pc)x--;upper.push(x)}upper=upper.sort((a,b)=>b-a).slice(0,st==='jazz'?3:2)}}
-      else if(cg!=='none'){upper=voiceNear(ch.pcs,CENTER[clefOf(cg)]||60,prevC);prevC=upper}
+      if(cg==='same'){const mel=sl.mel;if(mel!=null){upper=[];for(const pc of ch.pcs){if(pc===((Math.round(mel)%12)+12)%12)continue;let x=mel-1;while(((x%12)+12)%12!==pc)x--;upper.push(x)}upper=upper.sort((a,b)=>b-a);
+        if(opts.per)while(upper.length<opts.per&&upper.length)upper.push(upper[upper.length-upper.length%ch.pcs.length-1]-12);upper=upper.slice(0,opts.per||(st==='jazz'?3:2))}}
+      else if(cg!=='none'&&cg!=='spread'){upper=voiceNear(ch.pcs,CENTER[clefOf(cg)]||60,prevC);prevC=upper;if(opts.per)upper=limitN(upper,opts.per,sl.mel)}
       let r=ch.root,base=prevB??43;let x=base-6;while(((x%12)+12)%12!==r)x++;bassN=x;prevB=x}
     const wr=(gg,notes)=>{const ev=writeAt(sc,sl.m,gg,sl.tick,sl.len,notes&&notes.length?notes:null,false);if(k===0)first.push(ev)};
-    if(cg==='same'){if(upper&&upper.length){const i=boundary(sc,sl.m,g,sl.tick,mv),e=lay(sc,sl.m,g,mv)[i];
+    if(cg==='spread'){let pcs=null,bp=null;const stv=opts.staves||[];
+      if(explicit){if(upper&&upper.length){pcs=upper.map(pcOf);if(bassN!=null){bp=pcOf(bassN);pcs.push(bp)}}}
+      else if(chords[k]&&(sl.mel!=null||opts.rhythm!=='note')){pcs=chords[k].pcs.slice();bp=chords[k].root}
+      if(!pcs||!stv.length){stv.forEach(gg=>wr(gg,null));return}
+      const res=opts.spreadChord([...new Set(pcs)],bp,stv,opts.per||1,spPrev,sl.mel,sl.mel!=null?[pcOf(Math.round(sl.mel))]:[]);
+      stv.forEach(gg=>{const ns=res.get(gg);if(ns&&ns.length)spPrev.set(gg,ns);wr(gg,ns&&ns.length?ns.map(v=>toNote(v,flat)):null)});return}
+    if(cg==='same'){if(upper&&upper.length&&explicit&&opts.per)upper=upper.slice(0,opts.per);if(upper&&upper.length){const i=boundary(sc,sl.m,g,sl.tick,mv),e=lay(sc,sl.m,g,mv)[i];
         if(e&&!e.r){for(const v of upper){const nn=toNote(v,flat);if(!e.n.some(q=>Math.abs(hz(q)-v)<.3))e.n.push({id:nid('n'),...nn})}sortN(e)}}}
-    else if(cg!=='none'&&cg!=null){let notes=null;if(upper&&upper.length){let U=upper.slice();if(explicit&&st!=='spectral'){const c=CENTER[clefOf(cg)]||60,avg=U.reduce((a,b)=>a+b,0)/U.length;const sh=Math.round((c-avg)/12)*12;U=U.map(x=>x+sh)}notes=U.map(v=>toNote(v,flat))}wr(cg,notes)}
+    else if(cg!=='none'&&cg!=null){let notes=null;if(upper&&upper.length){let U=upper.slice();if(explicit&&opts.per)U=limitN(U,opts.per,sl.mel);if(explicit&&st!=='spectral'){const c=CENTER[clefOf(cg)]||60,avg=U.reduce((a,b)=>a+b,0)/U.length;const sh=Math.round((c-avg)/12)*12;U=U.map(x=>x+sh)}notes=U.map(v=>toNote(v,flat))}wr(cg,notes)}
     if(bg!=null&&bg!=='none'&&st!=='negative'){let b=bassN;if(b!=null){const c=CENTER[clefOf(bg)]||48;while(b>c+7)b-=12;while(b<c-12)b+=12}wr(bg,b!=null?[toNote(b,flat)]:null)}
     if(st==='negative'&&bg!=null&&bg!=='none'){const v=explicit[k]&&explicit[k][0];let b=v;if(b!=null){const c=CENTER[clefOf(bg)]||48;while(b>c+9)b-=12;while(b<c-9)b+=12}wr(bg,b!=null?[toNote(b,flat)]:null)}});
   return slots.length}
@@ -1557,31 +1564,116 @@ function switcher(){const f=$('#dlg'),sw=f.querySelector('[data-sw]');if(!sw)ret
 /* ---------- harmonize ---------- */
 function harmDlg(){if(!selEv())return needRange(harmDlg,'to harmonize');
   const g=sel.g,L=staffList(sc),below=g+1<L.length?g+1:null,f=keyAt(sc,sel.m);
-  dialog(`<h2>Harmonize</h2><p class="note">${sel.am==null?'Only one note is selected, so the whole bar is harmonized.':'The selected notes are the melody.'}</p>
+  dialog(`<h2>Harmonize</h2>${sel.am==null?`<label>What to harmonize<select name="what"><option value="note">Only the selected note</option><option value="bar" selected>The whole bar</option></select></label>`:'<p class="note">The selected notes are the melody.</p>'}
     <label>Style<select name="style"><option value="functional">Classical (functional triads)</option><option value="jazz">Jazz (seventh chords)</option><option value="quartal">Quartal (stacked fourths)</option><option value="planing">Planing (parallel chords in the scale)</option><option value="cluster">Clusters (scale tones below)</option><option value="spectral">Spectral (melody as a harmonic, in quarter tones)</option><option value="negative">Negative harmony (mirrored counter-line)</option></select></label>
     <div class="row"><label>Chord changes<select name="rhythm"><option value="note">On every note</option><option value="beat" selected>On every beat</option><option value="bar">Once a bar</option></select></label><label>Key<select name="tonic">${pcOpts(TONIC_PC(f))}</select></label><label>Mode<select name="mode"><option value="major">Major</option><option value="minor">Minor</option></select></label></div>
-    <div class="row"><label>Chords go to<select name="chords">${staffOpts(-1,'<option value="same" selected>Under the melody, same staff</option><option value="none">Nowhere</option>')}</select></label>
-      <label>Bass goes to<select name="bass">${staffOpts(below??-1,'<option value="none">Nowhere</option>')}</select></label></div>
+    <div class="row"><label>Chords go to<select name="chords"><option value="spread"${L.length>1?' selected':''}>Spread over the other staves</option>${staffOpts(-1,'<option value="same"'+(L.length>1?'':' selected')+'>Under the melody, same staff</option><option value="none">Nowhere</option>')}</select></label>
+      <label data-hb>Bass goes to<select name="bass">${staffOpts(below??-1,'<option value="none">Nowhere</option>')}</select></label>
+      <label>Notes per staff<select name="per"><option value="0">As the style wants</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label></div>
+    <div data-hs><p class="note" style="margin:4px 0 2px">The chord is shared out over these staves, one part each from high to low; the lowest takes the bass:</p>${staffChecks(i=>i!==g&&isPitched(i))}</div>
     <p class="note">Spectral treats each melody note as the 5th harmonic and writes harmonics 2–4 and the fundamental. Negative harmony mirrors the melody around the axis between the key's first and fifth degree.</p>`,
-    v=>{let list=selList();if(sel.am==null)list=lay(sc,sel.m,g,sel.v||0).map((e,i)=>({m:sel.m,g,i,e,v:sel.v||0}));
-      const opts={style:v.style,rhythm:v.rhythm,tonic:+v.tonic,mode:v.mode,chords:v.chords==='same'||v.chords==='none'?v.chords:+v.chords,bass:v.bass==='none'?'none':+v.bass,seed:(Math.random()*1e9)>>>0,g,ids:list.map(x=>x.e.id)};
-      if(opts.chords===g)opts.chords='same';runGen('harm',opts);toast('Harmonized. Tools → ↻ Again tries another version.')})}
+    v=>{let list=selList();if(sel.am==null&&v.what!=='note')list=lay(sc,sel.m,g,sel.v||0).map((e,i)=>({m:sel.m,g,i,e,v:sel.v||0}));
+      const stv=checkedStaves().filter(x=>x!==g);if(v.chords==='spread'&&!stv.length)return toast('Tick at least one other staff for the harmony.');
+      const opts={style:v.style,rhythm:list.length===1?'note':v.rhythm,tonic:+v.tonic,mode:v.mode,chords:['same','none','spread'].includes(v.chords)?v.chords:+v.chords,bass:v.chords==='spread'||v.bass==='none'?'none':+v.bass,per:+v.per||0,staves:stv,seed:(Math.random()*1e9)>>>0,g,ids:list.map(x=>x.e.id)};
+      if(opts.chords===g)opts.chords='same';runGen('harm',opts);toast('Harmonized. Tools → ↻ Again tries another version.')});
+  const f_=$('#dlg'),ch_=f_.querySelector('[name=chords]'),up_=()=>{f_.querySelector('[data-hs]').hidden=ch_.value!=='spread';f_.querySelector('[data-hb]').hidden=ch_.value==='spread'};ch_.addEventListener('change',up_);up_()}
 
+/* ---------- ensembles: chords, clusters and lines spread over many staves ---------- */
+const isPitched=g=>{const L=staffList(sc)[g];return!!L&&!['N','L1'].includes(L.clef)};
+const stCenter=g=>{const[lo,hi]=rangeFor(g,'mid');return(lo+hi)/2};
+const inRange=(g,v)=>{const[lo,hi]=stFull(g);while(v>hi&&v-12>=lo)v-=12;while(v<lo&&v+12<=hi)v+=12;return v};
+const stFull=g=>{const L=staffList(sc)[g],i=partInst(sc.parts[L.pi]),c=CENTER[L.clef]||60;return i&&i.hi-i.lo<100?[i.lo,i.hi]:[c-18,c+18]};
+/* keep `per` notes of a voicing, the melody's pitch class last; double at the octave below when more are asked for */
+function limitN(U,per,mel){const mp=mel==null?null:((Math.round(mel)%12)+12)%12,A=U.slice().sort((a,b)=>(((Math.round(a)%12)+12)%12===mp)-(((Math.round(b)%12)+12)%12===mp)||b-a);
+  const out=A.slice(0,per);let k=0;while(out.length<per&&A.length){out.push(A[k%A.length]-12*(1+Math.floor(k/A.length)));k++}return out.sort((a,b)=>b-a)}
+/* chord tones to several staves, high to low: each gets `per` notes near its own register, close to what it played before,
+   covering the chord's pitch classes before doubling and staying under the staff above (and the melody); the lowest takes the bass */
+function spreadChord(pcs,bassPc,staves,per,prev,top,taken){const st=staves.slice().sort((a,b)=>stCenter(b)-stCenter(a)),out=new Map(),used=new Map();(taken||[]).forEach(p=>used.set(p,1));
+  let ceil=top!=null?top:1e9;const n=st.length;
+  st.forEach((g,k)=>{const bass=bassPc!=null&&n>1&&k===n-1,[lo,hi]=rangeFor(g,'mid'),[flo,fhi]=stFull(g),c=(lo+hi)/2,pv=prev.get(g),cand=[];
+    for(const pc of bass?[bassPc]:pcs)for(let o=0;o<11;o++){const v=pc+12*o;if(v>=flo&&v<=fhi&&v>=lo-7&&v<=hi+7)cand.push(v)}
+    if(!cand.length){out.set(g,null);return}const ch=[];
+    for(let j=0;j<per;j++){let best=null,bc=1e9;for(const v of cand){if(ch.includes(v))continue;const pc=((Math.round(v*2)/2%12)+12)%12;
+        let cost=Math.abs(v-c)*.22+(used.get(pc)||0)*(bass?0:3)+(v>ceil?(v-ceil)*1.5+5:v===ceil?2:0)+(v<lo||v>hi?2:0);
+        if(pv&&pv.length)cost+=Math.abs(v-(pv[j]??pv[pv.length-1]))*.5;
+        if(ch.length)cost+=Math.abs(v-(ch[ch.length-1]-4))*.45+(v>ch[ch.length-1]?3:0);
+        if(cost<bc){bc=cost;best=v}}
+      if(best==null)break;ch.push(best);const pc=((Math.round(best*2)/2%12)+12)%12;used.set(pc,(used.get(pc)||0)+1)}
+    ch.sort((a,b)=>b-a);out.set(g,ch);if(ch.length)ceil=Math.min(ceil,ch[ch.length-1])});
+  return out}
+/* counterpoint: new lines against the melody (and each other), consonant on the beats, moving by step, no parallel fifths or octaves */
+function cpLines(o,mel,staves,species){const R=rng(o.seed*3+11>>>0),steps=o.scale==='row'?SCALES.chromatic[1]:SCALES[o.scale][1],ton=o.root,caps=capsFrom(o.m,o.bars),T=caps.reduce((a,b)=>a+b,0);
+  const tl=its=>{let t=0;return its.map(it=>{const x={t0:t,t1:t+it.len,v:it.notes?hz(it.notes[it.notes.length-1]):null};t+=it.len;return x})};
+  const at=(L,t)=>{const x=L.find(x=>x.t0<=t&&t<x.t1);return x?x.v:null},placed=[tl(mel)],out=new Map(),minor=/minor|harmonic|dorian|phrygian|locrian|minpent|blues/.test(o.scale),triad=[0,minor?3:4,7].map(x=>(ton+x)%12);
+  const st=staves.slice().sort((a,b)=>stCenter(b)-stCenter(a));
+  st.forEach((g,k)=>{const[lo,hi]=rangeFor(g,'mid'),S=scaleNotes(ton,steps,lo,hi),c=(lo+hi)/2,low=k===st.length-1;if(!S.length)return;
+    let durs;if(species==='note')durs=mel.map(it=>({len:it.len,rest:!it.notes}));
+    else{durs=[];let t0=0;caps.forEach(C=>{rhythmBar(R,C,Math.max(0,(o.density||.5)-.3-.15*k),0).forEach(len=>durs.push({len,rest:false}));t0+=C})}
+    const items=[],mine=[];let t=0,prev=null,prevT=null;
+    durs.forEach((d,j)=>{if(d.rest){items.push({len:d.len,notes:null});mine.push({t0:t,t1:t+d.len,v:null});t+=d.len;return}
+      const snd=placed.map(L=>({v:at(L,t),pv:prevT!=null?at(L,prevT):null})).filter(x=>x.v!=null),strong=t%Q===0,last=j===durs.length-1,mv=at(placed[0],t),mpv=prevT!=null?at(placed[0],prevT):null;
+      let best=S[0],bc=1e9;
+      for(const v of S){let cost=Math.abs(v-c)*.06+R()*.9;
+        for(const x of snd){const iv=((Math.round(v-x.v)%12)+12)%12;
+          if(v>x.v)cost+=6+(v-x.v);if(Math.abs(v-x.v)<.5)cost+=3;
+          if([3,4,8,9].includes(iv))cost+=0;else if(iv===7||iv===0)cost+=.6;else if(iv===5)cost+=low?3:.8;else cost+=strong||species==='note'?8:2.5;
+          if(prev!=null&&x.pv!=null&&Math.abs(v-prev)>.4){const pi=((Math.round(prev-x.pv)%12)+12)%12;if(pi===iv&&(iv===7||iv===0))cost+=9}}
+        if(prev!=null){const dd=Math.abs(v-prev);cost+=dd<.5?1.2:dd<=2?0:dd<=4?1:dd<=7?2.2:6;if(mv!=null&&mpv!=null&&Math.sign(v-prev)===Math.sign(mv-mpv)&&mv!==mpv)cost+=.7}
+        const pc=((Math.round(v)%12)+12)%12;if((j===0||last)&&!triad.includes(pc))cost+=4;if(last&&low&&pc!==ton)cost+=6;
+        if(cost<bc){bc=cost;best=v}}
+      items.push({len:d.len,notes:[toNote(best,o.flat)]});mine.push({t0:t,t1:t+d.len,v:best});prev=best;prevT=t;t+=d.len});
+    placed.push(mine);out.set(g,items)});
+  return out}
+/* imitation: the melody comes in again on each staff, one after another, at the octave or the fifth */
+function imitLines(o,mel,staves){const steps=o.scale==='row'?SCALES.chromatic[1]:SCALES[o.scale][1],S=scaleNotes(o.root,steps,0,127),T=capsFrom(o.m,o.bars).reduce((a,b)=>a+b,0),gap=Math.max(Q,Math.round((o.gap||1)*cap(sc,o.m))),out=new Map();
+  const vs=mel.filter(i=>i.notes).map(i=>hz(i.notes[0])),avg=vs.reduce((a,b)=>a+b,0)/Math.max(1,vs.length),n=steps.length||7;
+  staves.slice().sort((a,b)=>stCenter(b)-stCenter(a)).forEach((g,k)=>{const d=(k+1)*gap,c=stCenter(g),fifth=Math.round(n*4/7);let bs=0,bc=1e9;
+    for(let s=-6*n;s<=6*n;s++){if(((s%n)+n)%n!==0&&((s%n)+n)%n!==(k%2?n-fifth:0))continue;const ia=S.indexOf(nearestIn(S,avg))+s;if(ia<0||ia>=S.length)continue;const cc=Math.abs(S[ia]-c);if(cc<bc){bc=cc;bs=s}}
+    const tr=mel.map(it=>it.notes?{...it,notes:it.notes.map(nn=>{const v=hz(nn),i=S.indexOf(nearestIn(S,v)),j=Math.max(0,Math.min(S.length-1,i+bs));return toNote(inRange(g,S[j]+(v-S[i])),o.flat)})}:it);
+    const items=[];if(d>=T){out.set(g,[{len:T,notes:null}]);return}items.push({len:d,notes:null});let left=T-d;for(const it of tr){if(left<=0)break;const len=Math.min(it.len,left);items.push({...it,len,tup:len===it.len?it.tup:undefined});left-=len}
+    out.set(g,items.filter(it=>!it.tup))});
+  return out}
+/* the tones of a sustained ensemble chord or cluster */
+function droneTones(o,stv){const per=o.per,root=o.root,steps=o.dk==='chrom'?[...Array(12).keys()]:o.dk==='qt'?SCALES.quarter[1]:o.dk==='whole'?[0,2,4,6,8,10]:o.dk==='dia'?(SCALES[o.scale]&&SCALES[o.scale][1].length?SCALES[o.scale][1]:SCALES.major[1]):o.dk==='triad'?(/minor|harmonic|dorian|phrygian/.test(o.scale)?[0,3,7]:[0,4,7]):o.dk==='quart'?null:o.dk==='fifths'?null:[0,7];
+  const chain=iv=>{const r=[];for(let v=root-60;v<=127;v+=iv)if(v>=12)r.push(v);return r};
+  const all=steps?scaleNotes(root,steps,12,120):chain(o.dk==='quart'?5:7),shift={low:-7,mid:0,high:7}[o.reg||'mid'],res=new Map();
+  const hiLo=stv.slice().sort((a,b)=>stCenter(b)-stCenter(a)),fit=(g,ch)=>{const[lo,hi]=stFull(g);while(Math.max(...ch)>hi&&Math.min(...ch)-12>=lo-12)ch=ch.map(x=>x-12);while(Math.min(...ch)<lo)ch=ch.map(x=>x+12);return ch};
+  if(o.dk==='spec'){const lowG=hiLo[hiLo.length-1],[flo]=stFull(lowG);let f0=root;while(f0>flo)f0-=12;while(f0+12<=flo)f0+=12;const P=[];for(let k=1;k<=64;k++)P.push(f0+12*Math.log2(k));let ptr=0;
+    hiLo.slice().reverse().forEach(g=>{const[lo,hi]=stFull(g),[mlo]=rangeFor(g,'mid');let i=P.findIndex((v,j)=>j>=ptr&&v>=Math.max(lo,mlo-5));if(i<0)i=P.length-per;const ch=[];for(let j=i;j<P.length&&ch.length<per;j++)if(P[j]<=hi)ch.push(P[j]);ptr=i+Math.max(1,ch.length);res.set(g,ch.length?ch.sort((a,b)=>b-a):[f0+12*Math.ceil((lo-f0)/12)])});return res}
+  if(o.layout==='close'){const c=hiLo.reduce((a,g)=>a+stCenter(g),0)/hiLo.length+shift,N=hiLo.length*per,i=all.indexOf(nearestIn(all,c)),a=Math.max(0,Math.min(all.length-N,i-Math.floor(N/2))),band=all.slice(a,a+N).reverse();
+    hiLo.forEach((g,k)=>{const ch=band.slice(k*per,k*per+per);res.set(g,ch.length?fit(g,ch):null)})}
+  else{const used=new Set();hiLo.forEach(g=>{const c=stCenter(g)+shift,[flo,fhi]=stFull(g),i=all.indexOf(nearestIn(all,c));let a=Math.max(0,Math.min(all.length-per,i-Math.floor((per-1)/2)));
+    /* two instruments in the same register share out the tones instead of doubling them */
+    for(let d=0;d<24;d++){const cand=[a-d*per,a+d*per].find(x=>x>=0&&x+per<=all.length&&all.slice(x,x+per).every(v=>!used.has(v)&&v>=flo&&v<=fhi));if(cand!=null){a=cand;break}}
+    const ch=all.slice(a,a+per);ch.forEach(v=>used.add(v));res.set(g,fit(g,ch.reverse()))})}
+  for(const[g,ch]of res)if(ch)res.set(g,[...new Set(ch.map(v=>inRange(g,v)))].sort((a,b)=>b-a));
+  return res}
+const lastNoteOf=(g,m0,m1)=>{for(let m=Math.min(m1,sc.measures.length-1);m>=m0;m--){const L=lay(sc,m,g,0);for(let i=L.length-1;i>=0;i--)if(!L[i].r)return L[i]}return null};
+const staffChecks=on=>`<div class="stv">${staffList(sc).map((x,i)=>`<label class="chk"><input type="checkbox" name="stv" value="${i}"${on(i)?' checked':''}> ${esc(x.name||('Staff '+(i+1)))}</label>`).join('')}</div>`;
+const checkedStaves=()=>[...$('#dlg').querySelectorAll('[name=stv]:checked')].map(i=>+i.value);
 /* ---------- generate ---------- */
 function rangeFor(g,where){const L=staffList(sc)[g],i=partInst(sc.parts[L.pi]),c=CENTER[L.clef]||60;let lo=i?Math.max(i.lo,c-14):c-12,hi=i?Math.min(i.hi,c+14):c+12;
   if(where==='low')hi=Math.round((lo+hi)/2)+2;if(where==='high')lo=Math.round((lo+hi)/2)-2;return[lo,hi]}
 function genDlg(){const g=sel?sel.g:0,m0=sel?sel.m:0,L=staffList(sc);
-  dialog(`<h2>Generate</h2><label>What<select name="kind" data-sw><option value="phrase">A phrase (melody)</option><option value="form">A form (several phrases)</option><option value="tones">Tones (drone, cluster, spectrum, pulse)</option></select></label>
-    <div class="row"><label>Staff<select name="g">${staffOpts(g)}</select></label><label>From bar<input name="bar" type="number" inputmode="numeric" min="1" max="${sc.measures.length+1}" value="${m0+1}"></label></div>
-    <div class="row" data-show="phrase form"><label>Scale<select name="scale">${scaleOpts(keyAt(sc,m0)>=0?'major':'major')}</select></label><label>Key note<select name="root">${pcOpts(tonicNow())}</select></label></div>
-    <div class="row" data-show="phrase form"><label>Shape<select name="contour"><option value="arch">Arch</option><option value="rising">Rising</option><option value="falling">Falling</option><option value="wave">Waves</option><option value="valley">Valley</option><option value="walk">Free walk</option></select></label><label>Rhythm<select name="density"><option value="0">Calm</option><option value="0.5" selected>Flowing</option><option value="1">Busy</option></select></label><label>Register<select name="reg"><option value="mid">Middle</option><option value="low">Low</option><option value="high">High</option></select></label></div>
-    <div class="row" data-show="phrase"><label>Bars<input name="bars" type="number" min="1" max="64" value="4"></label><label class="chk" style="align-self:end"><input type="checkbox" name="cad" checked> End on the key note</label></div>
+  dialog(`<h2>Generate</h2><label>What<select name="kind" data-sw><option value="phrase">A phrase (melody)</option><option value="form">A form (several phrases)</option><option value="tones">Tones (drone, cluster, spectrum, pulse)</option><option value="ensline">Melody with harmony or counterpoint for the ensemble</option><option value="ensdrone">Cluster or drone spread over the ensemble</option></select></label>
+    <div class="row"><label data-show="phrase form tones ensline"><span data-show="phrase form tones">Staff</span><span data-show="ensline">Melody on</span><select name="g">${staffOpts(g)}</select></label><label>From bar<input name="bar" type="number" inputmode="numeric" min="1" max="${sc.measures.length+1}" value="${m0+1}"></label></div>
+    <div data-show="ensline ensdrone"><p class="note" style="margin:6px 0 2px">Instruments taking part:</p>${staffChecks(i=>isPitched(i))}</div>
+    <div class="row" data-show="ensdrone"><label>Harmony<select name="dk"><option value="chrom">Chromatic cluster</option><option value="dia">Cluster of the scale</option><option value="qt">Quarter-tone cluster</option><option value="whole">Whole-tone cluster</option><option value="fifths">Stacked fifths</option><option value="quart">Stacked fourths</option><option value="triad">Chord of the key (major or minor)</option><option value="spec">Harmonic spectrum (one partial each)</option></select></label><label>Notes per instrument<select name="dper"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+    <div class="row" data-show="ensdrone"><label>Layout<select name="layout"><option value="close">Close band</option><option value="spread">Own registers</option></select></label><label>Register<select name="dreg"><option value="mid">Middle</option><option value="low">Low</option><option value="high">High</option></select></label><label>Bars<input name="dbars" type="number" min="1" max="64" value="4"></label></div>
+    <div class="row" data-show="ensdrone"><label>Entries<select name="entry"><option value="together">Together</option><option value="up">Bottom up</option><option value="down">Top down</option><option value="random">Random order</option></select></label><label>Entry gap<select name="egap"><option value="0.5">Half a beat</option><option value="1" selected>A beat</option><option value="2">Two beats</option><option value="bar">A bar</option></select></label><label>Dynamics<select name="ddyn"><option value="none">None</option><option value="pp">pp, held</option><option value="niente">From niente, crescendo</option><option value="swell">Swell (pp &lt; f &gt; pp)</option></select></label></div>
+    <div class="row" data-show="ensline"><label>Texture<select name="tex"><option value="chorale">Chorale (a chord on every note)</option><option value="beats">Melody and chords on the beats</option><option value="bars">Melody and held chords (one a bar)</option><option value="cp1">Counterpoint, note against note</option><option value="cpfree">Free counterpoint (own rhythms)</option><option value="imit">Imitation (entries one after another)</option></select></label><label>Harmony<select name="hs"><option value="functional">Classical</option><option value="jazz">Jazz</option><option value="quartal">Quartal</option><option value="planing">Planing</option><option value="cluster">Clusters</option><option value="spectral">Spectral</option></select></label><label>Notes per instrument<select name="lper"><option>1</option><option>2</option><option>3</option></select></label></div>
+    <div class="row" data-show="ensline"><label>Imitation entries every<select name="igap"><option value="0.5">Half a bar</option><option value="1" selected>Bar</option><option value="2">Two bars</option></select></label></div>
+    <div class="row" data-show="phrase form ensline ensdrone"><label>Scale<select name="scale">${scaleOpts(keyAt(sc,m0)>=0?'major':'major')}</select></label><label>Key note<select name="root">${pcOpts(tonicNow())}</select></label></div>
+    <div class="row" data-show="phrase form ensline"><label>Shape<select name="contour"><option value="arch">Arch</option><option value="rising">Rising</option><option value="falling">Falling</option><option value="wave">Waves</option><option value="valley">Valley</option><option value="walk">Free walk</option></select></label><label>Rhythm<select name="density"><option value="0">Calm</option><option value="0.5" selected>Flowing</option><option value="1">Busy</option></select></label><label>Register<select name="reg"><option value="mid">Middle</option><option value="low">Low</option><option value="high">High</option></select></label></div>
+    <div class="row" data-show="phrase ensline"><label>Bars<input name="bars" type="number" min="1" max="64" value="4"></label><label class="chk" style="align-self:end"><input type="checkbox" name="cad" checked> End on the key note</label></div>
     <div class="row" data-show="form"><label>Form<select name="form"><option value="ABA">A B A</option><option value="AB">A B</option><option value="AABA">A A B A (song form)</option><option value="ABACA">A B A C A (rondo)</option><option value="var">Theme and variations</option><option value="canon">Canon (two staves)</option><option value="ost">Melody over an ostinato (two staves)</option></select></label><label>Bars per phrase<select name="pl"><option>2</option><option selected>4</option><option>8</option></select></label></div>
     <div class="row" data-show="form"><label>Second staff (canon, ostinato)<select name="g2">${staffOpts(Math.min(g+1,L.length-1))}</select></label></div>
     <div class="row" data-show="tones"><label>Tones<select name="tk"><option value="drone">Drone (root and fifth)</option><option value="cluster">Cluster</option><option value="spectrum">Harmonic spectrum (quarter tones and cents)</option><option value="pulse">Pulse (repeated note)</option></select></label><label>Bars<input name="tbars" type="number" min="1" max="64" value="2"></label></div>
     <div class="row" data-show="tones"><label>Root<select name="troot">${pcOpts(tonicNow())}</select></label><label>Partials or notes<input name="np" type="number" min="2" max="24" value="8"></label></div>`,
     v=>{const o={g:+v.g,m:Math.max(0,(+v.bar||1)-1),scale:v.scale,root:+v.root,contour:v.contour,density:+v.density,reg:v.reg,bars:Math.max(1,+v.bars||4),cad:!!v.cad,form:v.form,pl:+v.pl,g2:+v.g2,tk:v.tk,tbars:Math.max(1,+v.tbars||2),troot:+v.troot,np:Math.max(2,Math.min(24,+v.np||8)),seed:(Math.random()*1e9)>>>0};
       if(v.kind==='form'&&(o.form==='canon'||o.form==='ost')&&o.g2===o.g)return toast('Choose a different second staff for the canon or ostinato.');
+      if(v.kind==='ensline'||v.kind==='ensdrone'){o.staves=checkedStaves();if(v.kind==='ensline'&&!o.staves.includes(o.g))o.staves.unshift(o.g);
+        if(o.staves.length<2)return toast('Tick at least two instruments.');Object.assign(o,{dk:v.dk,per:+(v.kind==='ensdrone'?v.dper:v.lper)||1,layout:v.layout,reg:v.kind==='ensdrone'?v.dreg:v.reg,dbars:Math.max(1,+v.dbars||4),entry:v.entry,egap:v.egap,ddyn:v.ddyn,tex:v.tex,hs:v.hs,gap:+v.igap||1,flat:keyAt(sc,o.m)<0})}
       runGen(v.kind,o);toast('Generated. Tools → ↻ Again makes a new version.')});switcher()}
 const capsFrom=(m,n)=>Array.from({length:n},(_,k)=>cap(sc,Math.min(m+k,sc.measures.length-1)));
 function phraseOpts(o,k,over){const[lo,hi]=rangeFor(o.g,o.reg);return{seed:o.seed+k*101,flat:keyAt(sc,o.m)<0,scale:o.scale,root:o.root,lo,hi,contour:o.contour,density:o.density,cadence:true,...over}}
@@ -1609,7 +1701,24 @@ const GEN={
     else if(o.tk==='spectrum'){let f0=root;while(f0>lo-12)f0-=12;const P=[];for(let k=1;k<=o.np;k++){const v=f0+12*Math.log2(k);if(v>=lo-12&&v<=hi+12)P.push(toNote(v,flat))}items=[{len:total,notes:P.length?P:[toNote(root,flat)]}]}
     else{const step=o.np>12?Q/2:o.np>6?Q:2*Q;items=Array.from({length:Math.floor(total/step)},()=>({len:step,notes:[toNote(root,flat)]}))}
     writeLine(sc,o.g,o.m,0,items);sel={g:o.g,m:o.m,i:0,ni:null}},
-  harm:o=>{const X=evIndex(sc),list=wholeTuplets(o.ids.map(id=>X.get(id)).filter(Boolean)).filter(x=>x&&!x.e.gr).map(x=>({m:x.m,g:x.g,i:x.i,e:x.e,v:x.v}));if(!list.length)return false;harmonize(sc,list,o.g,o)},
+  ensline:o=>{const gm=o.g,others=o.staves.filter(g=>g!==gm),caps=capsFrom(o.m,o.bars),mel=genPhrase({...phraseOpts(o,0),caps,cadence:o.cad});writeLine(sc,gm,o.m,0,mel);
+    if(['chorale','beats','bars'].includes(o.tex)){const list=[];for(let m=o.m;m<o.m+o.bars&&m<sc.measures.length;m++)lay(sc,m,gm,0).forEach((e,i)=>{if(!e.gr)list.push({m,g:gm,i,e,v:0})});
+      const mode=/minor|harmonic|dorian|phrygian|locrian|minpent|blues/.test(o.scale)?'minor':'major';
+      harmonize(sc,list,gm,{spreadChord,style:o.hs,rhythm:{chorale:'note',beats:'beat',bars:'bar'}[o.tex],tonic:o.root,mode,chords:'spread',bass:'none',staves:others,per:o.per,seed:o.seed})}
+    else{const L=o.tex==='imit'?imitLines(o,mel,others):cpLines(o,mel,others,o.tex==='cp1'?'note':'free');for(const[g,its]of L)writeLine(sc,g,o.m,0,its)}
+    sel={g:gm,m:o.m,i:0,ni:null}},
+  ensdrone:o=>{const stv=o.staves,T=capsFrom(o.m,o.dbars).reduce((a,b)=>a+b,0),tones=droneTones(o,stv),R=rng(o.seed);
+    let order=stv.slice().sort((a,b)=>stCenter(a)-stCenter(b));if(o.entry==='down')order.reverse();if(o.entry==='random')for(let i=order.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+    let gap=o.entry==='together'?0:o.egap==='bar'?cap(sc,o.m):Math.round(beatOf(timeAt(sc,o.m))*(+o.egap||1));while(gap>Q/4&&gap*(order.length-1)>=T)gap=Math.round(gap/2);
+    order.forEach((g,k)=>{const ch=tones.get(g),off=k*gap,its=[];if(off)its.push({len:off,notes:null});its.push({len:T-off,notes:ch&&ch.length?ch.map(v=>toNote(v,o.flat)):null});const r=writeLine(sc,g,o.m,0,its);
+      const X=evIndex(sc),fid=r.ids.find(id=>{const x=X.get(id);return x&&!x.e.r});if(!fid||o.ddyn==='none')return;const last=lastNoteOf(g,o.m,o.m+o.dbars-1),first=X.get(fid).e;
+      const dyn=(e,v)=>sc.marks.push({id:nid('k'),t:'dyn',ev:e.id,v}),txt=(e,v)=>sc.marks.push({id:nid('k'),t:'text',ev:e.id,v,plain:1});
+      if(o.ddyn==='pp')dyn(first,'pp');
+      else if(o.ddyn==='niente'){txt(first,'dal niente');if(last&&last.id!==first.id){sc.spans.push({t:'cres',a:first.id,b:last.id});dyn(last,'mf')}}
+      else if(o.ddyn==='swell'){dyn(first,'pp');const evs=[];for(let m=o.m;m<o.m+o.dbars&&m<sc.measures.length;m++)lay(sc,m,g,0).forEach(e=>{if(!e.r&&(evs.length||e.id===first.id))evs.push(e)});
+        if(evs.length>2){const mid=evs[Math.floor((evs.length-1)/2)];sc.spans.push({t:'cres',a:first.id,b:mid.id},{t:'dim',a:mid.id,b:evs[evs.length-1].id});dyn(mid,'f');dyn(evs[evs.length-1],'pp')}}});
+    sel={g:stv[0],m:o.m,i:0,ni:null}},
+  harm:o=>{const X=evIndex(sc),list=wholeTuplets(o.ids.map(id=>X.get(id)).filter(Boolean)).filter(x=>x&&!x.e.gr).map(x=>({m:x.m,g:x.g,i:x.i,e:x.e,v:x.v}));if(!list.length)return false;harmonize(sc,list,o.g,{...o,spreadChord})},
   xform:o=>{const X=evIndex(sc),list=wholeTuplets(o.ids.map(id=>X.get(id)).filter(Boolean));if(!list.length)return false;if(o.op.startsWith('dyn'))return applyDyn(list,o);
     const src=extractLine(sc,list);let items=transformItems(src,o.op,o);
     if(o.out==='replace'){const a0=src.reduce((x,i)=>x+i.len,0),b0=items.reduce((x,i)=>x+i.len,0);if(b0<a0)items=items.concat([{len:a0-b0,notes:null}])}
@@ -1681,7 +1790,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.11g';
+const APPV='2026.12.11h';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2458,6 +2567,8 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Generate for the whole ensemble</b> (Tools → Generate): <i>Cluster or drone spread over the ensemble</i> shares a chromatic, scale, quarter-tone or whole-tone cluster, stacked fifths or fourths, a chord or a harmonic spectrum out over the instruments you tick, with 1–4 notes each, in one close band or each in its own register, entering together or one by one, with optional swell or dal niente dynamics. <i>Melody with harmony or counterpoint</i> writes a melody and gives the other instruments a chorale, chords on the beats or held chords (in any harmony style), counterpoint note against note, free counterpoint, or imitation.</li>
+  <li><b>Harmonize over many instruments</b>: chords can now be spread over the other staves, choosing how many notes each instrument gets (1 note each turns a soprano note into a chord sung by the whole choir). A single selected note can be harmonized on its own.</li>
   <li><b>Find anything</b> (🔍 at the top, or ⌘K / Ctrl+K): search every tool, mark, technique, dynamic, notehead, graphic shape and instrument by name, in English or Italian (pizz, ponticello, ottava, flutter, cresc…), even with a typo. Pick one and it's applied to the selected note. Type a number to go to that bar, or a letter for a rehearsal mark; your recent picks come first.</li>
   <li><b>Copy, paste and duplicate everything</b>: ⌘C / ⌘X / ⌘V (Ctrl on Windows) and the Copy, Cut and Paste buttons now work on a selected drawing too, and copying notes brings their drawings, dynamics, texts, boxes and lines along (bar copies bring rehearsal notes). ⌘D / Ctrl+D or ⧉ Duplicate (Draw tab) duplicates. <b>Alt/Option-drag</b> leaves the original and drops a copy where you let go: notes, drawings, dynamics and texts, chord symbols, lyrics, tempo and rehearsal marks.</li>
   <li><b>Import MIDI into a staff</b> (⋯ menu): bring one track of a MIDI file into any staff from any bar, with the rhythm rounded to 16ths, 8ths, triplets or 32nds.</li>
