@@ -965,7 +965,7 @@ function harmonize(sc,list,g,opts){const R=rng(opts.seed||1),flat=keyAt(sc,list[
       else{upper=L.filter(x=>x>sl.mel-24);bassN=Math.min(...L)}}
     else if(sl.mel!=null||opts.rhythm!=='note'){const ch=chords[k];
       if(cg==='same'){const mel=sl.mel;if(mel!=null){upper=[];for(const pc of ch.pcs){if(pc===((Math.round(mel)%12)+12)%12)continue;let x=mel-1;while(((x%12)+12)%12!==pc)x--;upper.push(x)}upper=upper.sort((a,b)=>b-a);
-        if(opts.per)while(upper.length<opts.per&&upper.length)upper.push(upper[upper.length-upper.length%ch.pcs.length-1]-12);upper=upper.slice(0,opts.per||(st==='jazz'?3:2))}}
+        if(opts.per){const base=upper.slice();let k=0;while(upper.length<opts.per&&base.length){upper.push(base[k%base.length]-12*(1+Math.floor(k/base.length)));k++}}upper=upper.slice(0,opts.per||(st==='jazz'?3:2))}}
       else if(cg!=='none'&&cg!=='spread'){upper=voiceNear(ch.pcs,CENTER[clefOf(cg)]||60,prevC);prevC=upper;if(opts.per)upper=limitN(upper,opts.per,sl.mel)}
       let r=ch.root,base=prevB??43;let x=base-6;while(((x%12)+12)%12!==r)x++;bassN=x;prevB=x}
     const wr=(gg,notes)=>{const ev=writeAt(sc,sl.m,gg,sl.tick,sl.len,notes&&notes.length?notes:null,false);if(k===0)first.push(ev)};
@@ -1194,10 +1194,15 @@ async function sampleFor(b,m){m=Math.round(m);for(let d=0;d<=12;d++)for(const s_
     if(!b.buf[m+s_])b.buf[m+s_]=decode(b.raw[k]);try{return{buf:await b.buf[m+s_],base:m+s_}}catch(e){delete b.raw[k];continue}}return null}
 const instOfStaff=g=>{const L=staffList(sc)[g],i=L&&partInst(sc.parts[L.pi]);return i?i.id:'pno'};
 const SUSTAIN=new Set(['str','wind','reed','brass','voice','organ','synth']);
+/* a held note longer than its sample loops the middle of the sample; the end of the loop is crossfaded into the sound just before its start, so the jump back is seamless (no click once a second) */
+const LOOPS=new WeakMap();
+function loopable(buf){let L=LOOPS.get(buf);if(L)return L;const sr=buf.sampleRate,n=buf.length,a=Math.floor(n*.45),b=Math.floor(n*.85),N=Math.max(1,Math.min(Math.round(.15*sr),a,Math.floor((b-a)/2))),out=new AudioBuffer({length:b,sampleRate:sr,numberOfChannels:buf.numberOfChannels});
+  for(let k=0;k<buf.numberOfChannels;k++){const d=buf.getChannelData(k),o=out.getChannelData(k);o.set(d.subarray(0,b));for(let i=0;i<N;i++){const t=(i+.5)/N,w=.5-.5*Math.cos(Math.PI*t);o[b-N+i]=d[b-N+i]*(1-w)+d[a-N+i]*w}}
+  L={buf:out,a:a/sr,b:b/sr};LOOPS.set(buf,L);return L}
 function sampleVoice(c,o,x){const src=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter(),rate=2**((x.md-x.base)/12),bd=x.buf.duration/rate;
-  src.buffer=x.buf;src.playbackRate.value=rate;if(x.glide!=null&&isFinite(x.glide)){src.playbackRate.setValueAtTime(rate,x.t+x.dur*.1);src.playbackRate.linearRampToValueAtTime(2**((x.glide-x.base)/12),x.t+x.dur*.95)}f.type='lowpass';f.frequency.value=Math.min(18000,1200+x.vel*14000);
+  src.playbackRate.value=rate;if(x.glide!=null&&isFinite(x.glide)){src.playbackRate.setValueAtTime(rate,x.t+x.dur*.1);src.playbackRate.linearRampToValueAtTime(2**((x.glide-x.base)/12),x.t+x.dur*.95)}f.type='lowpass';f.frequency.value=Math.min(18000,1200+x.vel*14000);
   const sus=SUSTAIN.has(x.sn),att=sus?.03:.004,rel=sus?(x.sn==='str'||x.sn==='voice'?.35:.18):.5,end=x.t+Math.max(.05,x.dur),pk=.55*x.vel;
-  if(sus&&x.dur>bd-.2&&bd>.6){src.loop=true;src.loopStart=x.buf.duration*.45;src.loopEnd=x.buf.duration*.85}
+  if(sus&&x.dur>bd-.2&&bd>.6){const L=loopable(x.buf);src.buffer=L.buf;src.loop=true;src.loopStart=L.a;src.loopEnd=L.b}else src.buffer=x.buf;
   src.connect(f).connect(g).connect(o);g.gain.setValueAtTime(0,x.t);g.gain.linearRampToValueAtTime(pk,x.t+att);
   if(!sus)g.gain.setTargetAtTime(pk*.8,x.t+att,1.2);g.gain.setValueAtTime(sus?pk:pk*.8,end);g.gain.setTargetAtTime(0,end,rel/3);src.start(x.t);src.stop(end+rel*2+.05)}
 const ROOMS={room:['Small room',1.1,4.2],studio:['Studio',1.6,3.2],hall:['Concert hall',2.6,2],church:['Church',4.8,1.05],dry:['Dry (no reverb)',.1,20]};
@@ -1221,7 +1226,7 @@ async function renderAudio(specs,total,onStatus,forceSynth,tail=2.6){const OC=wi
     const o=busOf(x.pi);if(x.click){const k=c.createOscillator(),g=c.createGain();k.frequency.value=x.acc?1900:1250;k.connect(g).connect(dry);g.gain.setValueAtTime(0,x.t);g.gain.linearRampToValueAtTime(x.acc?.5:.32,x.t+.002);g.gain.setTargetAtTime(0,x.t+.004,.018);k.start(x.t);k.stop(x.t+.12);continue}
     if(real&&x.buf)sampleVoice(c,o,x);else voice(c,o,x.md,x.t,x.dur,x.sn,x.vel,x.glide)}catch(e){console.error(e)}}
   return await new Promise((res,rej)=>{c.oncomplete=e=>res(e.renderedBuffer);const pr=c.startRendering();if(pr&&pr.then)pr.then(res,rej)})}
-function wavGain(buf){const ch=buf.numberOfChannels,n=buf.length;let peak=0;for(let k=0;k<ch;k++){const d=buf.getChannelData(k);for(let i=0;i<n;i+=7)peak=Math.max(peak,Math.abs(d[i]))}return peak>0?Math.min(1.7,.89/peak):1}
+function wavGain(buf){const ch=buf.numberOfChannels,n=buf.length;let peak=0;for(let k=0;k<ch;k++){const d=buf.getChannelData(k);for(let i=0;i<n;i++){const v=d[i]<0?-d[i]:d[i];if(v>peak)peak=v}}return peak>0?Math.min(1.7,.89/peak):1}
 function toWav(buf,fixed){const ch=buf.numberOfChannels,n=buf.length,sr=buf.sampleRate,data=new DataView(new ArrayBuffer(44+n*ch*2)),w=(o,t)=>[...t].forEach((x,i)=>data.setUint8(o+i,x.charCodeAt(0)));
   w(0,'RIFF');data.setUint32(4,36+n*ch*2,true);w(8,'WAVEfmt ');data.setUint32(16,16,true);data.setUint16(20,1,true);data.setUint16(22,ch,true);data.setUint32(24,sr,true);data.setUint32(28,sr*ch*2,true);data.setUint16(32,ch*2,true);data.setUint16(34,16,true);w(36,'data');data.setUint32(40,n*ch*2,true);
   const C=[...Array(ch)].map((_,k)=>buf.getChannelData(k));const gain=(fixed!=null?fixed:wavGain(buf))*Math.max(.05,Math.min(1.2,prefs.vol??.9))/.9;
@@ -1369,7 +1374,7 @@ function buildPlayback(range,loop){const P=collectNotes(range),L=staffList(sc),s
    so Play starts at once. Nothing is prepared while playing, while looping, with MIDI out, or for pieces longer than 90 seconds (memory). */
 const PREP={key:null,buf:null,job:null,t:0};
 const prepKey=B=>JSON.stringify([B.specs,B.total,B.cin,soundMode,prefs,sc.parts.map(p=>[p.vol,p.pan,p.mute,p.solo,p.synth,p.prog,p.media])]);
-function schedulePrep(){if(/[?&]test\b/.test(location.search)&&!window.DMprep)return;clearTimeout(PREP.t);PREP.t=setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,0)))(()=>doPrep().catch(()=>{}))},1200)}
+function schedulePrep(){if(play)return;if(/[?&]test\b/.test(location.search)&&!window.DMprep)return;clearTimeout(PREP.t);PREP.t=setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,0)))(()=>doPrep().catch(()=>{}))},1200)}
 async function doPrep(){if(play||prefs.loop||midiOn()||document.hidden)return;const B=buildPlayback(null,false);if(!B)return;
   if(soundMode==='real'){const names=[...new Set(B.specs.filter(x=>!x.nos&&!x.mediaId&&!x.click).map(x=>x.gm||GM[x.inst]||'acoustic_grand_piano'))];
     await Promise.all(names.map(n=>loadBank(n)&&Promise.resolve(bank[n].p).catch(()=>{})));
@@ -1383,7 +1388,8 @@ async function start(fromStart){unlockMedia();const me={pending:1,raf:0};play=me
   if(B.P.total>600)toast('Playing the first 10 minutes.');
   me.loop=loop;me.range=range;me.OFF=B.OFF;me.marks=B.P.marks;me.total=B.total;
   const slow=setTimeout(()=>{if(play===me)toast('Preparing playback…')},350);
-  const pk=!loop&&!midiOn()?prepKey(B):null;let pre=null;if(pk&&PREP.key===pk)pre=PREP.buf||(PREP.job&&await PREP.job);
+  clearTimeout(PREP.t);const pk=!loop&&!midiOn()?prepKey(B):null;let pre=null;if(pk&&PREP.key===pk)pre=PREP.buf||(PREP.job&&await PREP.job);
+  else if(PREP.job)await PREP.job.catch(()=>{}); /* never two renders at once: they compete for the processor and the sound can crackle */
   if(midiOn())await midiReady();const buf=pre||(midiOn()&&!prefs.midiOut.sound?silentBuf(B.total+B.cin+(loop?1.6:2.6)):await renderAudio(B.specs,B.total+B.cin,msg=>{if(play===me)toast(msg)},false,loop?1.6:2.6));clearTimeout(slow);if(play!==me)return;me.mspecs=B.specs;me.pre=!!pre;
   player.loop=loop;me.loopLen=loop?B.total:0;
   try{await playBlob(player,toWav(loop?loopBuf(buf,B.total):buf))}catch(err){play=null;paint();return toast('Tap Play again to start the sound (the browser asked for a tap).')}
@@ -1829,7 +1835,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.11n';
+const APPV='2026.12.11o';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2614,6 +2620,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Fixes</b>: no more clicking on long held notes (choir drones especially): the loop inside a held sample is now crossfaded. Background preparation never runs at the same time as playback. Harmonize on the same staff with 4 notes no longer breaks the score.</li>
   <li><b>Play starts at once</b>: while you look at a score, its instrument sounds are loaded and prepared in the background (and short pieces are rendered ahead), so pressing Play no longer makes you wait.</li>
   <li><b>Tool dialogs remember your choices</b>: Generate, Harmonize, Transform, Transpose, Split, Notes from drawing, Import MIDI, Parts and more open with the options you used last (scale, bars, style, instruments…); only the starting bar and staff come from your selection.</li>
   <li><b>Zoom on the computer</b>: − 100% + next to the status line, ⌘/Ctrl + and −, ⌘/Ctrl 0 to fit, or ⌘/Ctrl + mouse wheel and trackpad pinch on the score. The same size limit as on phones keeps it readable.</li>
