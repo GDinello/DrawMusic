@@ -134,7 +134,7 @@ h1 span{color:var(--acc)}
   #bPlay .lbl{display:none}
   .ph{display:inline-flex!important}
   #statrow,#chips{order:-1;flex:none}#status{margin:0 2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .span2{grid-column:span 2}.span3{grid-column:span 3}.span4{grid-column:span 4}.span7{grid-column:1/-1}
+  .span2{grid-column:span 2}.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span7{grid-column:1/-1}
   .bar .tempo{justify-content:center}.bar .tempo input{width:100%;min-height:44px}
 }
 /* phones, landscape: the dock moves to the right-hand side so the score keeps the height */
@@ -154,7 +154,7 @@ h1 span{color:var(--acc)}
   .ur{flex-direction:row;gap:4px!important}.ur small{display:inline;font-size:12px}#bPlay .lbl{display:none}
   .ph{display:inline-flex!important}
   #statrow,#chips{order:-1;flex:none}#status{font-size:11px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .span2{grid-column:span 2}.span3{grid-column:span 3}.span4{grid-column:span 4}.span7{grid-column:1/-1}
+  .span2{grid-column:span 2}.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span7{grid-column:1/-1}
   .bar .tempo input{width:100%;min-height:38px}
 }
 
@@ -760,6 +760,7 @@ function shapeD(sh,map,k){
   if(sh.free)return smoothD(sh.raw.map(map),!!sh.closed);
   if(sh.type==='ellipse'){const c=map(sh.pts[0]),rx=sh.pts[1][0]*k,ry=sh.pts[1][1]*k;return `M${(c[0]-rx).toFixed(2)},${c[1].toFixed(2)}a${rx.toFixed(2)},${ry.toFixed(2)} 0 1,0 ${(2*rx).toFixed(2)},0a${rx.toFixed(2)},${ry.toFixed(2)} 0 1,0 ${(-2*rx).toFixed(2)},0Z`}
   const P=sh.pts.map(map);
+  if(sh.dots)return P.map(p=>'M'+f1(p)+'l0.01,0').join('');
   if(sh.type==='curve')return smoothD(P,false);if(sh.type==='blob')return smoothD(P,true);
   return 'M'+P.map(f1).join('L')+(sh.type==='polygon'?'Z':'')}
 function shapeBox(sh){if(sh.type==='ellipse'&&!sh.free){const[c,r]=sh.pts;return{x0:c[0]-r[0],y0:c[1]-r[1],x1:c[0]+r[0],y1:c[1]+r[1]}}return bbox(sh.free?sh.raw:sh.pts)}
@@ -1801,7 +1802,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.11k';
+const APPV='2026.12.11l';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2580,6 +2581,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>17 more graphic-notation shapes</b>: highest / lowest possible note, triangular and square fermatas, slow, irregular and fading vibrato, step glissandi up and down, hourglass and diamond clusters, a hatched noise band, impulses, loops (circular bowing), an on/off square wave, a grain cloud and a duration line. The Draw tab's Graphic notation button no longer gets squeezed on phones.</li>
   <li><b>Clearer buttons</b>: the section tabs (Write, Pitch, Marks, Draw, Score, Tools) have an orange outline, undo is tinted red and redo green, delete (⌫) is bold and outlined, the search 🔍 and Marks → More are highlighted in blue. <b>Use offline…</b> is now also in Scores.</li>
   <li><b>Generate for the whole ensemble</b> (Tools → Generate): <i>Cluster or drone spread over the ensemble</i> shares a chromatic, scale, quarter-tone or whole-tone cluster, stacked fifths or fourths, a chord or a harmonic spectrum out over the instruments you tick, with 1–4 notes each, in one close band or each in its own register, entering together or one by one, with optional swell or dal niente dynamics. <i>Melody with harmony or counterpoint</i> writes a melody and gives the other instruments a chorale, chords on the beats or held chords (in any harmony style), counterpoint note against note, free counterpoint, or imitation.</li>
   <li><b>Harmonize over many instruments</b>: chords can now be spread over the other staves, choosing how many notes each instrument gets (1 note each turns a soprano note into a chord sung by the whole choir). A single selected note can be harmonized on its own.</li>
@@ -3033,13 +3035,30 @@ const STAMPS=[
  ['box','Box (frame)',()=>({type:'polygon',pts:[[0,-.6],[8,-.6],[8,4.6],[0,4.6]]})],
  ['spiral','Spiral (swirling)',()=>{const P=[];for(let t=0;t<=4*Math.PI+.01;t+=.25){const r=.15+t*.14;P.push([R2(3.5+r*Math.cos(t)),R2(2+r*.85*Math.sin(t))])}return{type:'curve',pts:P,free:true}}],
  ['scribble','Scribble (noise)',()=>{let x=0,y=2,seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const P=[[0,2]];while(x<8){x+=.18+rnd()*.25;y=Math.max(.3,Math.min(3.7,y+(rnd()-.5)*1.6));P.push([R2(Math.min(8,x)),R2(y)])}return{type:'curve',pts:P,free:true}}],
- ['dots','Pointillist line',()=>({type:'line',pts:[[0,2],[8,2]],dash:true,w:.55})]];
+ ['dots','Pointillist line',()=>({type:'line',pts:[[0,2],[8,2]],dash:true,w:.55})],
+ ['hiNote','Highest possible note (▲)',()=>({type:'polygon',pts:[[0,1.6],[.8,.2],[1.6,1.6]],fill:2})],
+ ['loNote','Lowest possible note (▼)',()=>({type:'polygon',pts:[[0,2.4],[1.6,2.4],[.8,3.8]],fill:2})],
+ ['fshort','Short pause (triangular fermata)',()=>({type:'poly',pts:[[0,2.6],[1.4,.6],[2.8,2.6]]})],
+ ['flong','Long pause (square fermata)',()=>({type:'poly',pts:[[0,2.6],[0,.8],[3,.8],[3,2.6]]})],
+ ['slowvib','Slow, wide vibrato',()=>{const P=[];for(let x=0;x<=8.001;x+=.25)P.push([R2(x),R2(2+1*Math.sin(x*Math.PI/2))]);return{type:'curve',pts:P,free:true}}],
+ ['irrvib','Irregular vibrato',()=>{let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const P=[];let ph=0;for(let x=0;x<=8.001;x+=.2){ph+=.35+rnd()*1.1;P.push([R2(x),R2(2+(.3+rnd()*.5)*Math.sin(ph))])}return{type:'curve',pts:P,free:true}}],
+ ['fadewave','Fading wave (vibrato dying away)',()=>{const P=[];for(let x=0;x<=8.001;x+=.2)P.push([R2(x),R2(2+(1.5-x*.18)*Math.sin(x*Math.PI*1.25))]);return{type:'curve',pts:P,free:true}}],
+ ['stairup','Step glissando up (staircase)',()=>{const P=[[0,3.8]];for(let i=0;i<5;i++){P.push([i*1.6+1.6,3.8-i*.85]);if(i<4)P.push([i*1.6+1.6,3.8-(i+1)*.85])}return{type:'poly',pts:P.map(p=>[R2(p[0]),R2(p[1])])}}],
+ ['stairdn','Step glissando down (staircase)',()=>{const P=[[0,.2]];for(let i=0;i<5;i++){P.push([i*1.6+1.6,.2+i*.85]);if(i<4)P.push([i*1.6+1.6,.2+(i+1)*.85])}return{type:'poly',pts:P.map(p=>[R2(p[0]),R2(p[1])])}}],
+ ['hourglass','Cluster narrowing to one note and opening (hourglass)',()=>({type:'polygon',pts:[[0,.3],[4,1.9],[8,.3],[8,3.7],[4,2.1],[0,3.7]],fill:2})],
+ ['diamond','Unison opening to a cluster and closing (diamond)',()=>({type:'polygon',pts:[[0,2],[4,.3],[8,2],[4,3.7]],fill:2})],
+ ['hatch','Noise band (hatched)',()=>{const P=[[0,1],[8,1],[8,3],[0,3],[0,1]];for(let x=.5;x<=8;x+=.5)P.push([x,x%1?3:1]);return{type:'poly',pts:P}}],
+ ['impulse','Impulses (spikes, clicks)',()=>{const X=[.6,1.1,2.4,2.8,3.1,4.6,5.9,6.2,7.4],P=[[0,3]];X.forEach((x,i)=>{P.push([x-.12,3],[x,i%3?1.4:.6],[x+.12,3])});P.push([8,3]);return{type:'poly',pts:P.map(p=>[R2(p[0]),R2(p[1])])}}],
+ ['loops','Loops (circular bowing)',()=>{const P=[];for(let t=0;t<=8*Math.PI+.01;t+=.15)P.push([R2(1+t*.24-.9*Math.sin(t)),R2(2-1.1*Math.cos(t))]);return{type:'curve',pts:P,free:true}}],
+ ['square','On / off (square wave)',()=>{const P=[];for(let i=0;i<4;i++)P.push([i*2,3],[i*2,1],[i*2+1,1],[i*2+1,3]);P.push([8,3]);return{type:'poly',pts:P}}],
+ ['grains','Grain cloud (scattered dots)',()=>{let seed=5;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const P=[];for(let i=0;i<46;i++)P.push([R2(.2+rnd()*7.6),R2(.4+rnd()*3.2)]);return{type:'poly',pts:P,dots:1,w:.42}}],
+ ['bracket','Duration line',()=>({type:'poly',pts:[[0,1.2],[0,2.8],[0,2],[8,2],[8,1.2],[8,2.8]]})]];
 function stampPreview(make){const sh={...make()};const P=sh.pts,B=sh.type==='ellipse'?{x0:P[0][0]-P[1][0],y0:P[0][1]-P[1][1],x1:P[0][0]+P[1][0],y1:P[0][1]+P[1][1]}:bbox(P),k=Math.min(52/Math.max(.1,B.x1-B.x0),26/Math.max(.1,B.y1-B.y0),7);
   const map=p=>[4+(p[0]-B.x0)*k,4+(p[1]-B.y0)*k],w=(B.x1-B.x0)*k+8,h=(B.y1-B.y0)*k+8,d=shapeD({...sh,raw:P},map,k),sw=Math.max(1.4,(sh.w||.2)*k*.9);
   return `<svg width="${w.toFixed(0)}" height="${h.toFixed(0)}" viewBox="0 0 ${w.toFixed(1)} ${h.toFixed(1)}"><path d="${d}" fill="${sh.fill?'currentColor':'none'}" fill-opacity="${sh.fill===2?1:.3}" stroke="currentColor" stroke-width="${sw.toFixed(1)}"${sh.dash?` stroke-dasharray="${(k*.9).toFixed(1)} ${(k*.6).toFixed(1)}"`:''} stroke-linecap="round" stroke-linejoin="round"/></svg>`}
 function placeStamp(key,where){const S=STAMPS.find(x=>x[0]===key);if(!S)return;const e=selEv();const m=sel?sel.m:0,g=sel?sel.g:0;const evs=sc.measures[m]&&sc.measures[m].st[g];if(!evs)return toast('Select a note or a bar first.');
   const ev=(e||evs[0]).id;const L=evIndex(sc).get(ev);const fx=L?posOf(sc,L.m,L.g,L.i,L.v||0)/cap(sc,L.m):0,base=S[2](),dy=where==='above'?-4.6:where==='below'?5.4:0;
-  const pts=base.pts.map(p=>[R2(p[0]+.6),R2(p[1]+dy)]),sh={id:nid('g'),type:base.type,pts:base.type==='ellipse'?[[R2(base.pts[0][0]+.6),R2(base.pts[0][1]+dy)],base.pts[1]]:pts,raw:base.type==='ellipse'?[[0,0]]:pts.map(p=>p.slice()),closed:['polygon','blob','ellipse'].includes(base.type),free:!!base.free,w:base.w||gw,col:gcol,dash:!!base.dash,fill:base.fill||0,anchor:{ev,m:L?L.m:m,g:L?L.g:g,fx:+fx.toFixed(4)}};
+  const pts=base.pts.map(p=>[R2(p[0]+.6),R2(p[1]+dy)]),sh={id:nid('g'),type:base.type,pts:base.type==='ellipse'?[[R2(base.pts[0][0]+.6),R2(base.pts[0][1]+dy)],base.pts[1]]:pts,raw:base.type==='ellipse'?[[0,0]]:pts.map(p=>p.slice()),closed:['polygon','blob','ellipse'].includes(base.type),free:!!base.free,w:base.w||gw,col:gcol,dash:!!base.dash,...(base.dots?{dots:1}:{}),fill:base.fill||0,anchor:{ev,m:L?L.m:m,g:L?L.g:g,fx:+fx.toFixed(4)}};
   if(sh.type==='ellipse'){const[c,r]=sh.pts,P=[];for(let i=0;i<24;i++){const a=i/24*2*Math.PI;P.push([R2(c[0]+r[0]*Math.cos(a)),R2(c[1]+r[1]*Math.sin(a))])}sh.raw=P}
   if(pen)setPen(false);commit(()=>{sc.graphics.push(sh);gsel=sh.id});toast(`${S[1]} placed. Drag it to move it, pull the handles to stretch it; Delete removes it.`)}
 function stampsDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;const where=prefs.stampWhere||'on';
