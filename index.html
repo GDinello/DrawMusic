@@ -252,6 +252,7 @@ html{overscroll-behavior-y:none}
 #bar .tabbtn:not(.on){border:1.5px solid rgba(245,154,60,.8)!important;background:rgba(245,154,60,.08)!important;color:var(--ink)!important;border-radius:9px!important}
 #bar .tabbtn{margin:2px 0}
 /* undo a little red, redo a little green */
+#bar .btn[data-a=develop]{border:1.5px solid var(--acc)!important;background:color-mix(in srgb,var(--acc) 12%,var(--panel))!important;color:var(--acc)!important;font-weight:700}
 #bar .btn[data-a=more]{border:1.5px solid var(--acc)!important;background:color-mix(in srgb,var(--acc) 12%,var(--panel))!important;color:var(--acc)!important;font-weight:700}
 #bar .btn[data-a=more]{padding-left:2px;padding-right:2px}
 #bar .btn:is([data-a=del],[data-a=clearmarks],[data-a=gdel]){font-weight:800;font-size:1.15em;border:2px solid var(--ink)!important}
@@ -298,7 +299,7 @@ html{overscroll-behavior-y:none}
   <div class="grp g4" data-tab="score"><button class="btn" data-a="jumps" title="Segno, coda, To Coda, Fine, D.C. and D.S.">Jumps…</button><button class="btn" id="tempo" data-a="tempo0" title="Starting tempo and tempo changes">♩ = 90</button><button class="btn span2" data-a="goto" title="Go to a bar (Ctrl G)">Go to…</button></div>
   <div class="grp g4" data-tab="score"><button class="btn" data-a="focuspick" title="Show only some instruments, larger (playback still plays all)">◎ Focus…</button><button class="btn" data-a="view" title="Pages or panorama, spacing, bar numbers, hide empty staves">👁 View…</button><button class="btn" data-a="notes" title="Rehearsal notes pinned to bars">📝 Notes…</button><button class="btn" data-a="perform" title="Performance view: full screen, page by page, for playing from"><span class="lw">🎼 Perform</span><span class="ls">Perform</span></button></div>
   <div class="grp g4" data-tab="tools"><button class="btn" data-a="transpose" title="Transpose a selection, bars or the whole score">Transpose</button><button class="btn" data-a="harm" title="Harmonize the selected melody">Harmonize</button><button class="btn" data-a="gen" title="Generate tones, phrases and forms">Generate</button><button class="btn" data-a="xform" title="Retrograde, inversion, augmentation, sequence, canon">Transform</button></div>
-  <div class="grp g4" data-tab="tools"><button class="btn wide span2" data-a="again" title="Generate again with a new seed">↻ Again</button><button class="btn wide span2" data-a="photo" title="Read notation from a photo">📷 Photo</button></div>
+  <div class="grp g4" data-tab="tools"><button class="btn wide span2" data-a="develop" title="Transform a section across the instruments, or continue from it">✦ Develop</button><button class="btn" data-a="again" title="Generate again with a new seed">↻ Again</button><button class="btn" data-a="photo" title="Read notation from a photo">📷 Photo</button></div>
   <div id="statrow"><div id="status" aria-live="polite"></div><button type="button" class="btn nav" data-a="prev" aria-label="Previous note" title="Previous note (←)">‹</button><button type="button" class="btn nav" data-a="next" aria-label="Next note" title="Next note (→)">›</button><span id="zoomc"><button type="button" class="btn nav" data-a="zout" aria-label="Zoom out" title="Zoom out (Ctrl −, or Ctrl + scroll)">−</button><button type="button" class="btn nav zv" data-a="zfit" title="Fit to the window (Ctrl 0)" id="zoomv">100%</button><button type="button" class="btn nav" data-a="zin" aria-label="Zoom in" title="Zoom in (Ctrl +, or Ctrl + scroll)">+</button></span><button type="button" class="btn" id="bRange" title="Select a passage by tapping: first note, then last note (also across instruments)" aria-pressed="false">⬚ Range</button></div>
   <div id="chips" hidden aria-label="Attached to the selection"></div>
 </div>
@@ -1471,7 +1472,7 @@ function delBar(){if(sc.measures.length<2)return toast('A score needs at least o
 
 /* dialogs */
 /* the tool dialogs open with the options chosen last time; where to write (bar, staff) still comes from the selection */
-const MEMO=['Transpose','Harmonize','Generate','Transform','Split notes','Time-space bars','Import MIDI into a staff','Notes from drawing','Parts for the players','Stems and click track','Drawing size'],MEMO_SKIP=new Set(['bar','g','file','trk','m']);
+const MEMO=['Develop','Transpose','Harmonize','Generate','Transform','Split notes','Time-space bars','Import MIDI into a staff','Notes from drawing','Parts for the players','Stems and click track','Drawing size'],MEMO_SKIP=new Set(['bar','g','file','trk','m']);
 function memoSave(key,f){const o={};f.querySelectorAll('[name]').forEach(el=>{const k=el.name;if(MEMO_SKIP.has(k)||el.type==='file')return;
     if(k==='stv'){(o.stv=o.stv||[]);if(el.checked)o.stv.push(el.value);o.__n=f.querySelectorAll('[name=stv]').length;return}
     if(el.type==='checkbox')o[k]=el.checked;else if(el.type==='radio'){if(el.checked)o[k]=el.value}else o[k]=el.value});
@@ -1696,6 +1697,190 @@ function droneTones(o,stv){const R=rng((o.seed||1)*7+3>>>0),jit=k=>Math.round((R
 const lastNoteOf=(g,m0,m1)=>{for(let m=Math.min(m1,sc.measures.length-1);m>=m0;m--){const L=lay(sc,m,g,0);for(let i=L.length-1;i>=0;i--)if(!L[i].r)return L[i]}return null};
 const staffChecks=on=>`<div class="stv">${staffList(sc).map((x,i)=>`<label class="chk"><input type="checkbox" name="stv" value="${i}"${on(i)?' checked':''}> ${esc(x.name||('Staff '+(i+1)))}</label>`).join('')}</div>`;
 const checkedStaves=()=>[...$('#dlg').querySelectorAll('[name=stv]:checked')].map(i=>+i.value);
+/* ---------- develop a section: transform what is written across the instruments, or continue from it ---------- */
+const DEV_OPS=[['reharm','Reharmonize under the top line','t'],['mode','Change mode or scale','t'],['voicing','Open or close the voicing','t'],['swap','Swap the parts between instruments','t'],
+  ['arp','Chords into figures through the ensemble','t'],['chordify','Figures into held chords','t'],['texture','Change the texture','t'],['double','Double a line in another instrument','t'],['thin','Thin out to fewer parts','t'],
+  ['cont','Continue','c'],['seq','Sequence (repeat it stepping)','c'],['motif','Develop a motif through the instruments','c'],['vari','Variation (same harmony, new surface)','c'],['answer','Answer the phrase','c'],['modul','Modulate to another key','c'],['morph','Morph to a chord','c']];
+function devSection(){const MS=multiSel();let g0,g1,m0,m1;if(!sel||!selEv())return null;
+  if(MS)({g0,g1,m0,m1}=MS);else if(sel.am!=null){g0=g1=sel.g;m0=Math.min(sel.am,sel.m);m1=Math.max(sel.am,sel.m)}else{m0=m1=sel.m;g0=0;g1=staffList(sc).length-1}
+  const staves=[];for(let g=g0;g<=g1;g++)if(isPitched(g))staves.push(g);return{m0,m1,staves}}
+function devLines(o){const L=new Map();for(const g of o.staves){const list=[];for(let m=o.m0;m<=o.m1;m++)(lay(sc,m,g,0)||[]).forEach((e,i)=>list.push({m,g,i,e,v:0}));L.set(g,extractLine(sc,list))}return L}
+const dvTL=its=>{let t=0;return its.map(it=>{const x={t0:t,t1:t+it.len,v:it.notes?it.notes.map(hz):null,it};t+=it.len;return x})};
+const dvAt=(tl,t)=>{const x=tl.find(x=>x.t0<=t&&t<x.t1);return x&&x.v?x.v:null};
+const dvLen=its=>its.reduce((a,x)=>a+x.len,0);
+const pcOf_=v=>((Math.round(v)%12)+12)%12;
+function devKey(L,m0){const w=new Array(12).fill(0);for(const its of L.values())for(const it of its)if(it.notes)it.notes.forEach(n=>w[pcOf_(hz(n))]+=it.len);
+  const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MIN=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17],ks=TONIC_PC(keyAt(sc,m0));let best={t:ks,mode:'major',s:-1e18};
+  if(!w.some(Boolean))return best;for(let t=0;t<12;t++)for(const[mode,P]of[['major',MAJ],['minor',MIN]]){let s_=0;for(let i=0;i<12;i++)s_+=w[(t+i)%12]*P[i];if((mode==='major'&&t===ks)||(mode==='minor'&&t===(ks+9)%12))s_*=1.06;if(s_>best.s)best={t,mode,s:s_}}return best}
+const dvScale=K=>({t:K.t,steps:K.steps||(K.mode==='minor'?SCALES.minor[1]:SCALES.major[1])});
+/* move v by k steps of scale S, keeping any chromatic offset */
+function dvDia(v,S,k){const n=S.steps.length,rel=v-S.t,oct=Math.floor(rel/12),r=rel-12*oct;let b=0;S.steps.forEach((x,j)=>{if(Math.abs(x-r)<Math.abs(S.steps[b]-r))b=j});
+  if(Math.abs(12-r)<Math.abs(S.steps[b]-r)){return dvDia(v-12,S,k)+12}const off=r-S.steps[b];let j=b+k;const o2=oct+Math.floor(j/n);j=((j%n)+n)%n;return S.t+12*o2+S.steps[j]+off}
+function dvChord(pcs){const T=[[0,4,7],[0,3,7],[0,4,7,10],[0,3,7,10],[0,4,7,11],[0,3,6],[0,4,8],[0,2,7],[0,5,7]];let best={root:pcs[0]||0,pcs:pcs.slice(),s:-99};
+  for(let r=0;r<12;r++)for(const t of T){const tp=t.map(x=>(r+x)%12),hit=tp.filter(q=>pcs.includes(q)).length,miss=pcs.filter(q=>!tp.includes(q)).length,sc_=hit*2-miss*1.2-(tp.length-hit)*.6+(pcs.includes(r)?.4:0);if(sc_>best.s)best={root:r,pcs:tp,s:sc_}}return best}
+const dvTriad=(K,d)=>{const st=K.mode==='minor'?SCALES.harmonic[1]:SCALES.major[1],pcs=[0,2,4].map(k=>(K.t+st[(d+k)%7])%12);return{root:pcs[0],pcs,deg:d}};
+const dvSeventh=(K,d)=>{const st=K.mode==='minor'?SCALES.harmonic[1]:SCALES.major[1],pcs=[0,2,4,6].map(k=>(K.t+st[(d+k)%7])%12);return{root:pcs[0],pcs,deg:d}};
+/* a functional progression of n chords from degree d0, ending on a cadence */
+function dvProg(K,R,n,d0,end){const NX={0:[3,4,5,1,3],1:[4,4,6,3],2:[5,3],3:[4,1,0,4],4:[0,5,0,3],5:[1,3,4],6:[0,2]},out=[];let d=d0;
+  const tail=end==='full'?[4,0]:end==='half'?[1,4]:end==='deceptive'?[4,5]:end==='tonic'?[4,0]:end==='dominant'?[1,4]:end==='relative'?(K.mode==='minor'?[6,2]:[4,5]):[];
+  const free=Math.max(0,n-tail.length);for(let i=0;i<free;i++){const c=NX[d]||[0];d=c[Math.floor(R()*c.length)];out.push(d)}
+  return out.concat(tail.slice(Math.max(0,tail.length-n))).map(x=>x===4&&(end==='full'||end==='tonic')&&x!==undefined?dvSeventh(K,4):dvTriad(K,x))}
+const dvRests=T=>[{len:T,notes:null}];
+/* segments (start, length, pitches) into items, rests in the gaps, later entries cutting earlier ones */
+function dvItems(segs,T,flat){segs=segs.filter(x=>x.len>0&&x.t<T).sort((a,b)=>a.t-b.t);const out=[];let t=0;
+  segs.forEach((x,k)=>{if(x.t<t)return;if(x.t>t)out.push({len:x.t-t,notes:null});const nx=segs.slice(k+1).find(y=>y.t>x.t),end=Math.min(T,x.t+x.len,nx?nx.t:T);out.push({len:end-x.t,notes:x.v.map(v=>toNote(v,flat))});t=end});
+  if(t<T)out.push({len:T-t,notes:null});return out}
+/* the continuation engine: each part keeps the rhythm of its last bar and moves to the chords given, by step in the top line, by root in the bass */
+function dvContinue(c,chords,N,fromT,lines){const{o,K,R,flat}=c,C=cap(sc,o.m1),T=N*C,res=new Map(),src=lines||c.L;
+  const order=o.staves.slice().sort((a,b)=>stCenter(b)-stCenter(a)),active=order.filter(g=>src.get(g).some(i=>i.notes)),top=active[0],bass=active.length>1?active[active.length-1]:null;
+  const chAt=t=>{let a=0;for(const ch of chords){if(t<a+ch.len)return ch;a+=ch.len}return chords[chords.length-1]};
+  for(const g of order){const its=src.get(g),tl=dvTL(its);if(!its.some(i=>i.notes)){res.set(g,dvRests(T));continue}
+    let pat=[];for(let b=Math.floor((fromT-1)/C);b>=0&&!pat.length;b--){const a=b*C,z=a+C,seg=tl.filter(x=>x.t0>=a&&x.t1<=z+1);if(seg.some(x=>x.v)&&!seg.some(x=>x.it.tup))pat=seg.map(x=>({len:x.t1-x.t0,rest:!x.v,n:x.v?x.v.length:0}))}
+    if(!pat.length)pat=rhythmBar(R,C,.5,0).map(len=>({len,rest:false,n:1}));
+    let prev=null;for(let k=tl.length-1;k>=0;k--)if(tl[k].t0<fromT&&tl[k].v){prev=Math.max(...tl[k].v);break}
+    const[lo,hi]=rangeFor(g,'mid'),[flo,fhi]=stFull(g);if(prev==null)prev=(lo+hi)/2;const segs=[];let t=0,k=0,rep=0,last=null;
+    while(t<T){const pt=pat[k%pat.length];k++;const len=Math.min(pt.len,T-t);if(pt.rest){t+=len;continue}const ch=chAt(t),S=ch.scale||dvScale(K),strong=t%Q===0,final=t+len>=T;
+      let best=prev,bc=1e9;for(let v=Math.max(flo,lo-5);v<=Math.min(fhi,hi+5);v++){const pc=pcOf_(v),inCh=ch.pcs.includes(pc),inSc=S.steps.some(x=>(S.t+x)%12===pc);if(!inSc&&!inCh)continue;let cost=R()*.8;
+        if(g===top){const d=Math.abs(v-prev);cost+=d===0?(rep>0?4:1.5):d<=2?0:d<=4?1:d<=7?2.5:6;if(strong&&!inCh)cost+=3;if(final&&pc!==ch.root)cost+=5;if(v<lo||v>hi)cost+=2}
+        else if(g===bass){cost+=Math.abs(v-prev)*.25+(pc===ch.root?0:strong||ch!==last?5:1.5)+(inCh?0:6)+(v>hi?3:0)}
+        else{cost+=Math.abs(v-prev)*.5+(inCh?0:7)+(pc===ch.root?.4:0)}
+        if(cost<bc){bc=cost;best=v}}
+      const vs=[best];for(let j=1;j<pt.n;j++){let x=vs[vs.length-1]-1;while(x>flo&&!ch.pcs.includes(pcOf_(x)))x--;if(x>=flo)vs.push(x)}
+      rep=best===prev?rep+1:0;segs.push({t,len,v:vs});prev=best;last=ch;t+=len}
+    res.set(g,dvItems(segs,T,flat))}
+  return res}
+function dvPlace(o,res){let m=o.out==='here'?o.m0:o.m1+1;const len=Math.max(0,...[...res.values()].map(dvLen));
+  if(o.out==='insert'){const C=cap(sc,o.m1),nb=Math.max(1,Math.ceil(len/C-1e-9));for(let k=0;k<nb;k++)addBarAfter(o.m1+k)}
+  for(const[g,its]of res)if(its.length)writeLine(sc,g,m,0,its);return m}
+function devRun(o){const L=devLines(o),K0=devKey(L,o.m0),K=o.key&&o.key!=='auto'?{t:+o.key.split(':')[0],mode:o.key.split(':')[1]}:K0,R=rng(o.seed),flat=keyAt(sc,o.m0)<0,caps=capsFrom(o.m0,o.m1-o.m0+1),T=caps.reduce((a,b)=>a+b,0);
+  const c={o,L,K,R,flat,T},order=o.staves.slice().sort((a,b)=>stCenter(b)-stCenter(a)),active=order.filter(g=>L.get(g).some(i=>i.notes)),top=active[0]??order[0],S=dvScale(K),N=Math.max(1,Math.min(32,+o.nb||4)),C=cap(sc,o.m1);
+  if(!active.length){toast('There are no notes in the selected bars.');return false}
+  const mapLines=fn=>{const r=new Map();for(const g of o.staves)r.set(g,L.get(g).map(it=>it.notes?{...it,notes:it.notes.map(n=>toNote(fn(hz(n),g),flat))}:{...it}));return r};
+  const lastPitches=()=>{const r=new Map();for(const g of o.staves){const tl=dvTL(L.get(g));let v=null;for(let k=tl.length-1;k>=0;k--)if(tl[k].v){v=tl[k].v;break}r.set(g,v)}return r};
+  const fit=(g,its)=>{const vs=its.filter(i=>i.notes).flatMap(i=>i.notes.map(hz));if(!vs.length)return its;const mean=vs.reduce((a,b)=>a+b,0)/vs.length,k=Math.round((stCenter(g)-mean)/12)*12;return its.map(it=>it.notes?{...it,notes:it.notes.map(n=>toNote(inRange(g,hz(n)+k),flat))}:it)};
+  let res=new Map(),post=null;
+  switch(o.op){
+  case 'reharm':{const others=o.staves.filter(g=>g!==top);if(!others.length){toast('Select at least two instruments: the top line and the parts to harmonize.');return false}
+    let m=o.m0;if(o.out!=='here')m=dvPlace(o,new Map([[top,L.get(top)]].concat(others.map(g=>[g,dvRests(T)]))));
+    const list=[];for(let mm=m;mm<m+caps.length;mm++)(lay(sc,mm,top,0)||[]).forEach((e,i)=>{if(!e.gr)list.push({m:mm,g:top,i,e,v:0})});
+    harmonize(sc,list,top,{spreadChord,style:o.hs||'jazz',rhythm:o.hr||'beat',tonic:K.t,mode:K.mode,chords:'spread',bass:'none',staves:others,per:+o.per||1,seed:o.seed});sel={g:top,m,i:0,ni:null};return}
+  case 'mode':{const tg=SCALES[o.scale]?SCALES[o.scale][1]:SCALES.major[1],tt=o.mtonic==='same'||o.mtonic==null?K.t:+o.mtonic,sh=((tt-K.t+18)%12)-6;
+    const fn=(v,g)=>inRange(g,fn0(v)),fn0=v=>{const rel=v-K.t,oct=Math.floor(rel/12),r=rel-12*oct;let b=0;S.steps.forEach((x,j)=>{if(Math.abs(x-r)<Math.abs(S.steps[b]-r))b=j});const off=r-S.steps[b],j=Math.round(b*tg.length/S.steps.length)%tg.length;return K.t+sh+12*oct+tg[j]+off};
+    res=mapLines(fn);break}
+  case 'voicing':{const tls=new Map(o.staves.map(g=>[g,dvTL(L.get(g))])),on=[...new Set([...tls.values()].flatMap(tl=>tl.filter(x=>x.v).map(x=>x.t0)))].sort((a,b)=>a-b),shift=new Map();
+    for(const t of on){const nn=[];for(const g of o.staves){const x=tls.get(g).find(x=>x.t0<=t&&t<x.t1);if(x&&x.v)x.v.forEach((v,i)=>nn.push({g,v,i,start:x.t0===t}))}if(nn.length<3)continue;nn.sort((a,b)=>b.v-a.v);
+      const topV=nn[0].v,bassV=nn[nn.length-1].v;nn.forEach((x,r)=>{if(!x.start||r===0||r===nn.length-1)return;const[flo,fhi]=stFull(x.g);let v=x.v;
+        if(o.vo==='close'){while(v<topV-12&&v+12<=fhi)v+=12;while(v>topV&&v-12>=flo)v-=12}else{if((r===1||r===3)&&v-12>bassV&&v-12>=flo)v-=12;if(o.vo==='wide'&&r===2&&v+12<topV&&v+12<=fhi)v+=12}
+        if(v!==x.v)shift.set(x.g+':'+t+':'+x.i,v-x.v)})}
+    for(const g of o.staves){const tl=tls.get(g);res.set(g,tl.map(x=>x.v?{...x.it,notes:x.it.notes.map((n,i)=>toNote(hz(n)+(shift.get(g+':'+x.t0+':'+i)||0),flat))}:{...x.it}))}break}
+  case 'swap':{if(order.length<2){toast('Select at least two instruments to swap.');return false}const n=order.length;
+    order.forEach((g,i)=>{const from=o.swp==='mirror'?order[n-1-i]:o.swp==='down'?order[(i-1+n)%n]:order[(i+1)%n];res.set(g,fit(g,L.get(from)))});break}
+  case 'arp':case 'chordify':{const tls=new Map(o.staves.map(g=>[g,dvTL(L.get(g))])),segs=new Map(o.staves.map(g=>[g,[]]));let a=0;
+    caps.forEach((Cb,bi)=>{const u=Math.min(Cb,o.unit==='bar'?Cb:o.unit==='half'?Math.max(Q,Cb/2):beatOf(timeAt(sc,o.m0+bi)));for(let u0=a;u0<a+Cb-1;u0+=u){const u1=Math.min(a+Cb,u0+u);
+      if(o.op==='chordify'){for(const g of o.staves){const tally=new Map();for(const x of tls.get(g)){const ov=Math.min(u1,x.t1)-Math.max(u0,x.t0);if(ov>0&&x.v)x.v.forEach(v=>tally.set(v,(tally.get(v)||0)+ov))}
+          if(tally.size){const v=[...tally].sort((p,q)=>q[1]-p[1])[0][0];const S2=segs.get(g),l=S2[S2.length-1];if(l&&l.v[0]===v&&l.t+l.len===u0)l.len+=u1-u0;else S2.push({t:u0,len:u1-u0,v:[v]})}}continue}
+      const pool=[];for(const g of o.staves){const x=tls.get(g).find(x=>x.t0<=u0&&u0<x.t1)||tls.get(g).find(x=>x.t0>=u0&&x.t0<u1&&x.v);if(x&&x.v)x.v.forEach(v=>pool.push({g,v}))}if(!pool.length)continue;
+      pool.sort((p,q)=>p.v-q.v);let seq=o.dir==='down'?pool.slice().reverse():o.dir==='updown'?pool.concat(pool.slice(1,-1).reverse()):pool.slice();if(o.dir==='random')for(let i=seq.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[seq[i],seq[j]]=[seq[j],seq[i]]}
+      const sub=+o.sub||Q/2;let k=0;for(let t=u0;t<u1;t+=sub,k++){const x=seq[k%seq.length];segs.get(x.g).push({t,len:o.ring?u1-t:Math.min(sub,u1-t),v:[x.v]})}}a+=Cb});
+    for(const g of o.staves)res.set(g,dvItems(segs.get(g),T,flat));break}
+  case 'texture':{for(const g of o.staves){const its=[];let t=0;for(const it of L.get(g)){if(!it.notes||it.tup){its.push({...it});t+=it.len;continue}
+      const v=it.notes.map(hz);if(o.tx==='trem'||o.tx==='short'&&it.len<=Q/2){its.push({...it});t+=it.len;continue}
+      if(o.tx==='short'){const nl=Math.min(Q/2,it.len);its.push({len:nl,notes:it.notes,art:['stacc']});if(it.len>nl)its.push({len:it.len-nl,notes:null});t+=it.len;continue}
+      const p=o.tx==='pulse8'||o.tx==='offbeat'?Q/2:Q/4;let r=it.len,k=0;while(r>0){const l=Math.min(p,r);let nv=v;if(o.tx==='shimmer'&&k%2)nv=v.map(x=>dvDia(x,S,1));
+        if(o.tx==='offbeat'&&k%2===0)its.push({len:l,notes:null});else its.push({len:l,notes:nv.map(x=>toNote(x,flat))});r-=l;k++}t+=it.len}res.set(g,its)}
+    if(o.tx==='trem')post=m=>{for(const g of o.staves)for(let mm=m;mm<m+caps.length&&mm<sc.measures.length;mm++)(lay(sc,mm,g,0)||[]).forEach(e=>{if(!e.r)e.trem='z'})};break}
+  case 'double':{const sg=o.src==='top'||o.src==null?top:+o.src,dg=o.dst==null||o.dst===''?order.find(g=>g!==sg):+o.dst;if(dg==null||dg===sg){toast('Choose another instrument to double the line in.');return false}
+    const iv={'oct-':v=>v-12,'oct+':v=>v+12,'uni':v=>v,'3-':v=>dvDia(v,S,-2),'3+':v=>dvDia(v,S,2),'6-':v=>dvDia(v,S,-5),'6+':v=>dvDia(v,S,5),'10-':v=>dvDia(v,S,-9)}[o.dint||'oct-'];
+    const src=(o.out==='here'?L.get(sg):L.get(sg)),its=src.map(it=>it.notes?{...it,notes:it.notes.map(n=>toNote(iv(hz(n)),flat))}:{...it}),vs=its.filter(i=>i.notes).flatMap(i=>i.notes.map(hz)),[flo,fhi]=stFull(dg);
+    const out=vs.length&&(Math.min(...vs)<flo||Math.max(...vs)>fhi)?fit(dg,its):its;res.set(dg,out.map(it=>it.notes?{...it,notes:it.notes.map(n=>toNote(inRange(dg,hz(n)),flat))}:it));if(o.out!=='here')res.set(sg,L.get(sg));break}
+  case 'thin':{const keep=new Set([top]);const bass=active.length>1?active[active.length-1]:null;if(o.keep!=='mel'&&bass!=null)keep.add(bass);
+    if(o.keep==='mbi'){const inner=active.filter(g=>!keep.has(g)).sort((p,q)=>L.get(q).filter(i=>i.notes).length-L.get(p).filter(i=>i.notes).length)[0];if(inner!=null)keep.add(inner)}
+    for(const g of o.staves)res.set(g,keep.has(g)?L.get(g).map(i=>({...i})):dvRests(T));break}
+  case 'cont':{const last=lastPitches(),pcs=[...new Set([...last.values()].filter(Boolean).flat().map(pcOf_))],ch=dvChord(pcs),st=K.mode==='minor'?SCALES.harmonic[1]:SCALES.major[1];
+    let d0=st.findIndex(x=>(K.t+x)%12===ch.root);if(d0<0)d0=0;const hr=Math.max(1,Math.min(4,+o.hr||1)),prog=dvProg(K,R,N*hr,d0,o.cad||'full');prog.forEach(x=>x.len=C/hr);
+    res=dvContinue(c,prog,N,T);o.out=o.out==='over'?'over':'insert';break}
+  case 'seq':{const reps=Math.max(1,Math.min(6,+o.reps||1)),stp=o.sstep||'d-1',sh=k=>stp==='fifth'?v=>dvDia(v,S,-4*k):stp[0]==='d'?v=>dvDia(v,S,+stp.slice(1)*k):v=>v+(+stp.slice(1))*k;
+    for(const g of o.staves){const its=[];for(let r=1;r<=reps;r++){const f=sh(r);L.get(g).forEach(it=>its.push(it.notes?{...it,notes:it.notes.map(n=>toNote(inRange(g,f(hz(n))),flat))}:{...it}))}res.set(g,its)}
+    o.out=o.out==='over'?'over':'insert';break}
+  case 'motif':{const tl=dvTL(L.get(top)),a=T-C;let mot=tl.filter(x=>x.t0>=a&&!x.it.tup);if(!mot.some(x=>x.v)){mot=tl.filter(x=>!x.it.tup)}
+    let first=mot.findIndex(x=>x.v),lastI=mot.length-1;while(lastI>first&&!mot[lastI].v)lastI--;mot=mot.slice(first,lastI+1);if(!mot.length||!mot.some(x=>x.v)){toast('No motif found at the end of the top line.');return false}
+    const m0t=mot[0].t0,M=mot.map(x=>({t:x.t0-m0t,len:x.t1-x.t0,v:x.v})),ML=M[M.length-1].t+M[M.length-1].len,TT=N*C,ev=o.every==='half'?Math.max(Q,C/2):o.every==='two'?2*C:C;
+    const half=ML/2,frag=(k)=>k===0?M.filter(x=>x.t<half).map(x=>({...x,len:Math.min(x.len,half-x.t)})):M.filter(x=>x.t>=half).map(x=>({...x,t:x.t-half})),segs=new Map(o.staves.map(g=>[g,[]]));
+    const pedal=lastPitches(),step=+(o.mstep??-1);let j=0;
+    for(let t=0;t<TT;t+=ev,j++){const g=order[j%order.length];let piece=M;const tr=o.treat||'mix';if(tr==='frag'||(tr==='mix'&&j%3===2))piece=frag(j%2);
+      const inv=tr==='inv'?j%2===1:tr==='mix'&&j%3===1,ax=M.find(x=>x.v).v[0],sh=step*j;
+      const vs=piece.filter(x=>x.v).flatMap(x=>x.v),mean=vs.length?vs.reduce((p,q)=>p+q,0)/vs.length:60,oc=Math.round((stCenter(g)-mean)/12)*12;
+      piece.forEach(x=>{if(!x.v)return;const vv=x.v.map(v=>{let y=inv?dvDia(ax,S,0)*2-v:v;if(inv)y=nearestIn(scaleNotes(S.t,S.steps,y-2,y+2),y)??y;return inRange(g,dvDia(y,S,sh)+oc)});segs.get(g).push({t:t+x.t,len:x.len,v:vv})})}
+    if(o.bg==='hold')for(const g of o.staves){const pv=pedal.get(g);if(!pv)continue;const S2=segs.get(g).sort((p,q)=>p.t-q.t),gaps=[];let t=0;for(const x of S2){if(x.t>t)gaps.push({t,len:x.t-t,v:[Math.min(...pv)]});t=Math.max(t,x.t+x.len)}if(t<TT)gaps.push({t,len:TT-t,v:[Math.min(...pv)]});S2.push(...gaps)}
+    for(const g of o.staves)res.set(g,dvItems(segs.get(g),TT,flat));o.out=o.out==='over'?'over':'insert';break}
+  case 'vari':{const prob={light:.35,medium:.6,florid:.9}[o.intens||'medium'],sub=o.intens==='florid'?Q/4:Q/2;
+    for(const g of o.staves){const src=L.get(g);if(o.parts==='top'&&g!==top){res.set(g,src.map(i=>({...i})));continue}const out=[];
+      src.forEach((it,i)=>{if(it.tup||!it.notes||it.notes.length>1||it.len<2*sub||R()>prob){out.push({...it});return}const v=hz(it.notes[0]),nx=src.slice(i+1).find(x=>x.notes&&!x.tup),w=nx?hz(nx.notes[0]):v,n=Math.floor(it.len/sub),N_=x=>toNote(inRange(g,x),flat),push=(len,x)=>out.push({len,notes:[N_(x)]});
+        const r=R(),gap=Math.abs(w-v);
+        if(gap>=3&&n>=2&&r<.45){const dir=w>v?1:-1,steps=[];let x=v;for(let k=0;k<n-1;k++){x=dvDia(x,S,dir);if(dir>0?x>=w:x<=w)break;steps.push(x)}push(it.len-steps.length*sub,v);steps.forEach(x=>push(sub,x))}
+        else if(n>=4&&r<.65){push(it.len-3*sub,v);push(sub,dvDia(v,S,1));push(sub,v);push(sub,dvDia(v,S,-1))}
+        else if(n>=2&&r<.85){push(it.len-2*sub,v);push(sub,dvDia(v,S,R()<.5?1:-1));push(sub,v)}
+        else{push(it.len-sub,v);push(sub,nx?w:dvDia(v,S,1))}});res.set(g,out)}
+    o.out=o.out==='over'?'over':'insert';break}
+  case 'answer':{const nb=caps.length,h=Math.max(1,Math.ceil(nb/2)),Th=caps.slice(0,h).reduce((p,q)=>p+q,0),Tr=T-Th,firstHalf=new Map();
+    for(const g of o.staves){const its=[];let t=0;for(const it of L.get(g)){if(t>=Th)break;const len=Math.min(it.len,Th-t);its.push({...it,len,tup:len===it.len?it.tup:undefined});t+=len}firstHalf.set(g,its.filter(i=>!i.tup||dvLen([i])===i.len))}
+    const last=lastPitches(),pcs=[...new Set([...last.values()].filter(Boolean).flat().map(pcOf_))],ch=dvChord(pcs),endsV=(ch.root-K.t+12)%12===7;
+    const end=o.acad==='auto'||!o.acad?(endsV?'tonic':'dominant'):o.acad,midTl=new Map(o.staves.map(g=>[g,L.get(g)]));let rest=new Map();
+    if(Tr>0){const nR=Math.max(1,Math.round(Tr/C)),prog=dvProg(K,R,nR,0,end);prog.forEach(x=>x.len=Tr/nR);rest=dvContinue(c,prog,Tr/C,Th,midTl)}
+    for(const g of o.staves)res.set(g,firstHalf.get(g).concat(rest.get(g)||[]));o.out=o.out==='over'?'over':'insert';break}
+  case 'modul':{const tk=+o.tk||0,t2=o.tmode==='minor'?(TONIC_PC(tk)+9)%12:TONIC_PC(tk),K2={t:t2,mode:o.tmode||'major'},st1=K.mode==='minor'?SCALES.harmonic[1]:SCALES.major[1],st2=K2.mode==='minor'?SCALES.harmonic[1]:SCALES.major[1];
+    const in2=pcs=>pcs.every(q=>st2.some(x=>(t2+x)%12===q)),cands=[0,1,2,3,4,5].map(d=>dvTriad(K,d)).filter(x=>in2(x.pcs));const pref=x=>{const d2=st2.findIndex(s_=>(t2+s_)%12===x.root);return[1,3,5].includes(d2)?0:1};cands.sort((p,q)=>pref(p)-pref(q));
+    const pivot=cands[0]||dvTriad(K2,1),hr=N<=2?2:1,n=N*hr,S1=dvScale(K),S2=dvScale(K2),seq=[];for(let i=0;i<Math.max(0,n-3);i++)seq.push({...dvTriad(K,i===0?0:[3,5,1][i%3]),scale:S1});
+    const tail=[{...pivot,scale:S1},{...dvSeventh(K2,4),scale:S2},{...dvTriad(K2,0),scale:S2}].slice(Math.max(0,3-n));const prog=seq.concat(tail);prog.forEach(x=>x.len=C/hr);
+    res=dvContinue(c,prog,N,T);o.out=o.out==='over'?'over':'insert';if(o.keysig)post=m=>{const mk=m+Math.floor(prog.slice(0,prog.length-1).reduce((p,q)=>p+q.len,0)/C);if(sc.measures[mk])sc.measures[mk].key=tk};break}
+  case 'morph':{const cur=lastPitches(),TT=N*C,grid=Q/2,n=order.length;let tgt=new Map();
+    if(o.target==='start'){for(const g of o.staves){const tl=dvTL(L.get(g)),x=tl.find(x=>x.v);tgt.set(g,x?[Math.max(...x.v)]:null)}}
+    else{const r=+o.troot||0,mean=[...cur.values()].filter(Boolean).flat().reduce((p,q,_,A)=>p+q/A.length,0)||60;
+      if(o.target==='cluster'||o.target==='qcluster'){const st=o.target==='qcluster'?.5:1,band=order.map((_,i)=>Math.round(mean)+st*(Math.floor(n/2)-i));order.forEach((g,i)=>tgt.set(g,[inRange(g,band[i])]))}
+      else if(o.target==='unison'){order.forEach(g=>tgt.set(g,[inRange(g,nearestIn(scaleNotes(r,[0],0,127),cur.get(g)?Math.max(...cur.get(g)):stCenter(g)))]))}
+      else{const pcs={maj:[0,4,7],min:[0,3,7],quartal:[0,5,10,3],wholetone:[0,2,4,6,8,10],fifths:[0,7,2,9],dim7:[0,3,6,9],aug:[0,4,8]}[o.target||'maj'].map(x=>(r+x)%12);
+        const prev=new Map([...cur].filter(([,v])=>v).map(([g,v])=>[g,[Math.max(...v)]]));const sp=spreadChord(pcs,o.target==='maj'||o.target==='min'?r:null,order,1,prev,null,[]);order.forEach(g=>tgt.set(g,sp.get(g)))}}
+    const segs=new Map(o.staves.map(g=>[g,[]])),idx=order.map((g,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}const gliss=[];
+    order.forEach((g,i)=>{const A=cur.get(g)?Math.max(...cur.get(g)):null,B=tgt.get(g)?tgt.get(g)[0]:null;const S2=segs.get(g);if(B==null){if(A!=null)S2.push({t:0,len:TT,v:[A]});return}
+      if(A==null){const tt=Math.round(TT*(idx[i]+1)/(n+1)/grid)*grid;S2.push({t:tt,len:TT-tt,v:[B]});return}
+      if(o.mstyle==='stagger'){const tt=Math.max(grid,Math.min(TT-grid,Math.round(TT*(idx[i]+1)/(n+1)/grid)*grid));S2.push({t:0,len:tt,v:[A]},{t:tt,len:TT-tt,v:[B]});return}
+      if(o.mstyle==='gliss'){const t1=Math.max(grid,Math.round(TT*(.25+.35*idx[i]/Math.max(1,n))/grid)*grid);S2.push({t:0,len:t1,v:[A]},{t:t1,len:TT-t1,v:[B]});if(Math.abs(B-A)>.4)gliss.push(g);return}
+      const st=o.mstyle==='qsteps'?.5:1,d=B-A,ns=Math.round(Math.abs(d)/st);if(!ns){S2.push({t:0,len:TT,v:[A]});return}const t0=Math.round(TT*.1*idx[i]/n/grid)*grid,span=TT-t0-grid;
+      let pts=[{t:0,v:A}];for(let k=1;k<=ns;k++){const tt=Math.round((t0+span*k/(ns+1))/grid)*grid;pts.push({t:Math.max(pts[pts.length-1].t+(k>1||tt>0?0:grid),tt),v:A+Math.sign(d)*st*k})}
+      pts=pts.filter((x,k)=>k===pts.length-1||pts[k+1].t>x.t);pts.forEach((x,k)=>S2.push({t:x.t,len:(k<pts.length-1?pts[k+1].t:TT)-x.t,v:[x.v]}))});
+    for(const g of o.staves)res.set(g,dvItems(segs.get(g),TT,flat));o.out=o.out==='over'?'over':'insert';
+    if(gliss.length)post=m=>{for(const g of gliss){const evs=[];for(let mm=m;mm<sc.measures.length&&mm<m+N;mm++)(lay(sc,mm,g,0)||[]).forEach(e=>{if(!e.r)evs.push(e)});const a=evs.find(e=>!e.n.some(n=>n.tie))||evs[0];const ai=evs.indexOf(a),b=evs.slice(ai+1).find(e=>hz(e.n[0])!==hz(a.n[0]));if(a&&b)sc.spans.push({t:'gliss',a:a.id,b:b.id})}};break}
+  }
+  const m=dvPlace(o,res);if(post)post(m);sel={g:top,m,i:0,ni:null}}
+function devDlg(op0){const S0=devSection();if(!S0)return needRange(()=>devDlg(op0),'to develop');if(!S0.staves.length)return toast('Select bars with pitched instruments.');
+  const L=staffList(sc),K=devKey(devLines(S0),S0.m0),names=S0.staves.map(g=>L[g].name||('Staff '+(g+1))),nb=S0.m1-S0.m0+1,ks=keyAt(sc,S0.m0);
+  const opt=(t)=>DEV_OPS.filter(x=>x[2]===t).map(([k,l])=>`<option value="${k}"${k===op0?' selected':''}>${l}</option>`).join(''),T_='reharm mode voicing swap arp chordify texture double thin',C_='cont seq motif vari answer modul morph';
+  const pcOpts=(sel_)=>PCN.map((n,i)=>`<option value="${i}"${i===sel_?' selected':''}>${n}</option>`).join(''),stOpts=x=>S0.staves.map(g=>`<option value="${g}"${g===x?' selected':''}>${esc(L[g].name||('Staff '+(g+1)))}</option>`).join('');
+  dialog(`<h2>Develop</h2><p class="note">Bar${nb>1?'s':''} ${S0.m0+1}${nb>1?'–'+(S0.m1+1):''} · ${esc(names.slice(0,5).join(', ')+(names.length>5?'…':''))}. Whole bars are used.</p>
+    <label>What<select name="op" data-sw><optgroup label="Transform the section">${opt('t')}</optgroup><optgroup label="Continue from it">${opt('c')}</optgroup></select></label>
+    <div class="row" data-show="reharm"><label>Harmony<select name="hs"><option value="functional">Classical</option><option value="jazz" selected>Jazz</option><option value="quartal">Quartal</option><option value="planing">Planing</option><option value="cluster">Clusters</option><option value="spectral">Spectral</option><option value="negative">Negative harmony</option></select></label><label>A new chord<select name="hr"><option value="note">On every note</option><option value="beat" selected>Every beat</option><option value="bar">Every bar</option></select></label><label>Notes each<select name="per"><option>1</option><option>2</option><option>3</option></select></label></div>
+    <div class="row" data-show="mode"><label>New scale<select name="scale">${Object.entries(SCALES).filter(([k])=>k!=='row'&&k!=='chromatic').map(([k,v])=>`<option value="${k}"${k===(K.mode==='major'?'minor':'major')?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>On<select name="mtonic"><option value="same">The same key note (${PCN[K.t]})</option>${pcOpts(-1)}</select></label></div>
+    <div class="row" data-show="voicing"><label>Voicing<select name="vo"><option value="open">Open (drop the 2nd and 4th voice an octave)</option><option value="wide">Wide (open, and the 3rd voice up)</option><option value="close">Close (inner voices within an octave of the top)</option></select></label></div>
+    <div class="row" data-show="swap"><label>Lines go<select name="swp"><option value="up">Each to the instrument below</option><option value="down">Each to the instrument above</option><option value="mirror">Top and bottom exchange (mirror)</option></select></label></div>
+    <div class="row" data-show="arp chordify"><label>A chord every<select name="unit"><option value="beat">Beat</option><option value="half">Half bar</option><option value="bar">Bar</option></select></label><label data-show="arp">Figure in<select name="sub"><option value="${Q/2}">8ths</option><option value="${Q/4}" selected>16ths</option><option value="${Q/8}">32nds</option></select></label><label data-show="arp">Going<select name="dir"><option value="up">Up</option><option value="down">Down</option><option value="updown">Up and down</option><option value="random">Random</option></select></label></div>
+    <label class="chk" data-show="arp"><input type="checkbox" name="ring" checked> Let the notes ring (each holds until the next chord)</label>
+    <div class="row" data-show="texture"><label>New texture<select name="tx"><option value="pulse8">Repeated 8ths</option><option value="pulse16">Repeated 16ths</option><option value="trem">Tremolo</option><option value="short">Short notes (staccato)</option><option value="shimmer">Shimmer (with the note above, in 16ths)</option><option value="offbeat">Off-beat pulses</option></select></label></div>
+    <div class="row" data-show="double"><label>Line of<select name="src"><option value="top">The top line</option>${stOpts(-1)}</select></label><label>Into<select name="dst">${stOpts(S0.staves.length>1?S0.staves[1]:-1)}</select></label><label>At<select name="dint"><option value="oct-">An octave below</option><option value="oct+">An octave above</option><option value="uni">Unison</option><option value="3-">A 3rd below</option><option value="6-">A 6th below</option><option value="3+">A 3rd above</option><option value="6+">A 6th above</option><option value="10-">A 10th below</option></select></label></div>
+    <div class="row" data-show="thin"><label>Keep<select name="keep"><option value="mb">Melody and bass</option><option value="mbi">Melody, bass and the busiest inner part</option><option value="mel">The melody only</option></select></label></div>
+    <div class="row" data-show="cont motif modul morph"><label>Bars<input name="nb" type="number" min="1" max="32" value="${Math.min(8,Math.max(2,nb))}"></label>
+      <label data-show="cont">Ending<select name="cad"><option value="full">Full cadence (V–I)</option><option value="half">Half cadence (on V)</option><option value="deceptive">Deceptive (V–vi)</option><option value="open">Open (no cadence)</option></select></label><label data-show="cont">Chords a bar<select name="hr2"><option value="1">1</option><option value="2">2</option><option value="4">4</option></select></label></div>
+    <div class="row" data-show="seq"><label>Each time<select name="sstep"><option value="d-1">A step down</option><option value="d1">A step up</option><option value="d-2">A 3rd down</option><option value="d2">A 3rd up</option><option value="fifth">Down a 5th (circle of fifths)</option><option value="c-1">A semitone down</option><option value="c1">A semitone up</option><option value="c2">A tone up (chromatic)</option></select></label><label>Times<select name="reps"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label></div>
+    <div class="row" data-show="motif"><label>Entries every<select name="every"><option value="half">Half bar</option><option value="bar" selected>Bar</option><option value="two">Two bars</option></select></label><label>Using<select name="treat"><option value="mix">A mix</option><option value="whole">The whole motif</option><option value="frag">Fragments of it</option><option value="inv">It and its inversion</option></select></label><label>Each entry<select name="mstep"><option value="-1">A step lower</option><option value="1">A step higher</option><option value="0">At the same pitch</option></select></label><label>The others<select name="bg"><option value="hold">Hold a note</option><option value="rest">Rest</option></select></label></div>
+    <div class="row" data-show="vari"><label>How much<select name="intens"><option value="light">Light</option><option value="medium" selected>Medium</option><option value="florid">Florid (16ths)</option></select></label><label>On<select name="parts"><option value="all">Every part</option><option value="top">The top line only</option></select></label></div>
+    <div class="row" data-show="answer"><label>The answer ends<select name="acad"><option value="auto">Where it fits (on I after V, on V after I)</option><option value="tonic">On the tonic</option><option value="dominant">On the dominant</option><option value="relative">On the relative chord</option><option value="deceptive">Deceptively</option></select></label></div>
+    <div class="row" data-show="modul"><label>To the key of<select name="tk">${[-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6].map(k=>`<option value="${k}"${k===(ks+1>6?ks-1:ks+1)?' selected':''}>${k===0?'no sharps or flats':Math.abs(k)+(k>0?' ♯':' ♭')} (${PCN[TONIC_PC(k)]} major / ${PCN[(TONIC_PC(k)+9)%12]} minor)</option>`).join('')}</select></label><label>Mode<select name="tmode"><option value="major">Major</option><option value="minor">Minor</option></select></label></div>
+    <label class="chk" data-show="modul"><input type="checkbox" name="keysig" checked> Write the new key signature where it arrives</label>
+    <div class="row" data-show="morph"><label>Towards<select name="target"><option value="maj">A major chord</option><option value="min">A minor chord</option><option value="cluster">A chromatic cluster</option><option value="qcluster">A quarter-tone cluster</option><option value="quartal">A quartal chord</option><option value="fifths">Stacked fifths</option><option value="wholetone">A whole-tone chord</option><option value="dim7">A diminished 7th</option><option value="aug">An augmented chord</option><option value="unison">A unison (octaves)</option><option value="start">The section's first chord</option></select></label><label>On<select name="troot">${pcOpts(K.t)}</select></label><label>Moving<select name="mstyle"><option value="steps">By semitones, part by part</option><option value="qsteps">By quarter tones</option><option value="stagger">One part at a time</option><option value="gliss">In glissandi</option></select></label></div>
+    <div class="row"><label>Key of the section<select name="key"><option value="auto">${PCN[K.t]} ${K.mode} (found from the notes)</option>${PCN.flatMap((n,i)=>[`<option value="${i}:major">${n} major</option>`,`<option value="${i}:minor">${n} minor</option>`]).join('')}</select></label>
+      <label data-show="${T_}">Write it<select name="out"><option value="here">In place</option><option value="insert">After it, in new bars</option><option value="over">After it, over the next bars</option></select></label>
+      <label data-show="${C_}">Write it<select name="cout"><option value="insert">After it, in new bars</option><option value="over">Over the next bars</option></select></label></div>`,
+    v=>{const op=v.op,o={...v,op,m0:S0.m0,m1:S0.m1,staves:S0.staves,out:DEV_OPS.find(x=>x[0]===op)[2]==='c'?v.cout:v.out,hr:op==='cont'?v.hr2:v.hr,ring:!!v.ring,keysig:!!v.keysig,seed:(Math.random()*1e9)>>>0};
+      runGen('dev',o);toast(DEV_OPS.find(x=>x[0]===op)[1]+' — done. ↻ Again makes another version.')});switcher()}
 /* ---------- generate ---------- */
 function rangeFor(g,where){const L=staffList(sc)[g],i=partInst(sc.parts[L.pi]),c=CENTER[L.clef]||60;let lo=i?Math.max(i.lo,c-14):c-12,hi=i?Math.min(i.hi,c+14):c+12;
   if(where==='low')hi=Math.round((lo+hi)/2)+2;if(where==='high')lo=Math.round((lo+hi)/2)-2;return[lo,hi]}
@@ -1746,6 +1931,7 @@ const GEN={
     else if(o.tk==='spectrum'){let f0=root;while(f0>lo-12)f0-=12;const P=[];for(let k=1;k<=o.np;k++){const v=f0+12*Math.log2(k);if(v>=lo-12&&v<=hi+12)P.push(toNote(v,flat))}items=[{len:total,notes:P.length?P:[toNote(root,flat)]}]}
     else{const step=o.np>12?Q/2:o.np>6?Q:2*Q;items=Array.from({length:Math.floor(total/step)},()=>({len:step,notes:[toNote(root,flat)]}))}
     writeLine(sc,o.g,o.m,0,items);sel={g:o.g,m:o.m,i:0,ni:null}},
+  dev:o=>devRun(o),
   ensline:o=>{const gm=o.g,others=o.staves.filter(g=>g!==gm),caps=capsFrom(o.m,o.bars),mel=genPhrase({...phraseOpts(o,0),caps,cadence:o.cad});writeLine(sc,gm,o.m,0,mel);
     if(['chorale','beats','bars'].includes(o.tex)){const list=[];for(let m=o.m;m<o.m+o.bars&&m<sc.measures.length;m++)lay(sc,m,gm,0).forEach((e,i)=>{if(!e.gr)list.push({m,g:gm,i,e,v:0})});
       const mode=/minor|harmonic|dorian|phrygian|locrian|minpent|blues/.test(o.scale)?'minor':'major';
@@ -1835,7 +2021,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.12a';
+const APPV='2026.12.12b';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2096,7 +2282,7 @@ const CMDS=()=>[
   ['Staccato','stacc',''],['Accent','acc',''],['Tenuto','ten',''],['Marcato','marc',''],['Fermata','ferm',''],['Crescendo hairpin','cres',''],['Diminuendo hairpin','dim',''],['Type a mark under the note (mf, <, pizz., rit.…)','marktype','X'],['Expression text with style options…','textstyled',''],['Remove marks','clearmarks',''],['Split notes into shorter ones…','split',''],['Join notes','join',''],['Tremolo (cycle 1, 2, 3 slashes, z)','trem',''],['Notehead…','head',''],['Trill','o_tr',''],['Mordent','o_mord',''],['Turn','o_turn',''],['Arpeggio','o_arp',''],['Breath mark','o_breath',''],['8va line','l_8va',''],['More marks (bowings, harmonics, pedal, 8vb, 15ma…)','more',''],['Put moved text back (selection)','resetoffs',''],['Put all moved text back','resetoffsall',''],['Chord symbols: type above the notes','chords','K'],['Tempo change…','tempo',''],['Rehearsal mark','reh',''],['rit.','rit',''],['accel.','accel',''],['a tempo','atempo',''],
   ...DYNS.slice(0,8).concat(['sfz','fp']).map(d=>['Dynamic '+d,'dyn:'+d,'']),
   ['Pen (draw)','pen','P'],['Exact or free drawing','free',''],['Drawing size…','gsize',''],['Notes from drawing…','gnotes',''],['Snap on/off','snap',''],
-  ['Instruments…','instr',''],['Transpose…','transpose',''],['Harmonize…','harm',''],['Generate…','gen',''],['Transform…','xform',''],['Generate again','again',''],['Concert / transposed pitch','concert',''],['Add bars from a photo…','photo',''],
+  ['Instruments…','instr',''],['Transpose…','transpose',''],['Harmonize…','harm',''],['Generate…','gen',''],['Develop the section…','develop',''],['Transform…','xform',''],['Generate again','again',''],['Concert / transposed pitch','concert',''],['Add bars from a photo…','photo',''],
   ['Add a bar','addbar',''],['Delete the bar','delbar',''],['Time signature…','time',''],['Key signature…','key',''],['Clef…','clef',''],['Repeats and endings…','repeats',''],['Jumps (D.C., D.S., coda)…','jumps',''],
   ['View options…','view',''],['Focus on this instrument (zoomed)','focus','Z'],['Focus on instruments…','focuspick',''],['Go to bar…','goto','Ctrl+G'],['Fit to width','zfit',''],['Panorama / page view','pano',''],['On-screen piano on/off','piano',''],['MIDI keyboard on/off','midi',''],['Zoom in','zin',''],['Zoom out','zout',''],
   ['Rehearsal notes…','notes',''],['Import MIDI into a staff…','midistaff',''],['Duplicate (notes or drawing)','dup','Ctrl+D'],['Graphic notation shapes (wedge, cloud, wave, arrow…)','stamps',''],['MIDI out to a DAW or synth…','midiout',''],['Performance view (full screen, page turns)','perform',''],['Extended techniques (col legno, sul pont., air, flz., cluster…)','tech',''],['Feathered beam (accel./rit.)…','fbeam',''],['Aleatoric box (repeat freely, ×N, ≈ seconds)…','box',''],['Time-space bars (seconds, senza misura)…','tspace',''],['Microphone input (sing or play notes)','mic',''],['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export stems and click track','x:stems',''],['Share as a link','x:share',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
@@ -2105,7 +2291,7 @@ const CMDKW={play:'start listen playback abspielen suonare',loop:'repeat cycle w
   rest:'pause silence pausa',dot:'dotted punctuated',tie:'bind hold legatura',slur:'legato phrase bogen',gliss:'portamento slide glissando',del:'remove erase',grace:'appoggiatura acciaccatura ornament vorschlag',trip:'tuplet three triplet terzina',tuplet:'quintuplet sextuplet irregular',lyrics:'words text song syllables',
   stacc:'short detached staccato punto',acc:'accent stress',ten:'tenuto held',marc:'marcato strong',ferm:'fermata pause hold corona',cres:'crescendo hairpin louder < cresc',dim:'diminuendo decrescendo hairpin softer > dim',marktype:'expression text dynamic',trem:'tremolo tremolando measured unmeasured',head:'notehead x diamond cross triangle slash',
   o_tr:'trill trillo',o_mord:'mordent',o_turn:'turn gruppetto doppelschlag',o_arp:'arpeggio rolled chord',o_breath:'breath comma respiro',l_8va:'ottava octave',chords:'harmony chord symbols jazz',tempo:'bpm metronome speed tempo change',reh:'rehearsal letter section marker',rit:'ritardando slower ritenuto',accel:'accelerando faster',
-  pen:'draw drawing pencil freehand ink',stamps:'graphic shapes symbols contemporary',instr:'instruments add remove orchestra',transpose:'transposition key change',harm:'harmony voices chords',gen:'generate random algorithmic compose',xform:'transform retrograde inversion stretch augment diminish',
+  pen:'draw drawing pencil freehand ink',stamps:'graphic shapes symbols contemporary',instr:'instruments add remove orchestra',transpose:'transposition key change',harm:'harmony voices chords',gen:'generate random algorithmic compose',develop:'continue sequence motif variation reharmonize modulate morph voicing arpeggio texture double thin answer swap parts',xform:'transform retrograde inversion stretch augment diminish',
   addbar:'measure insert',delbar:'measure remove',time:'meter time signature',key:'key signature sharps flats tonality',clef:'treble bass alto tenor clef',repeats:'repeat sign volta ending',jumps:'da capo dal segno coda fine',focus:'zoom one instrument',midistaff:'import midi file track',midiout:'daw external synth',perform:'concert page turn stand fullscreen',
   tech:'extended techniques contemporary',fbeam:'feathered beam accelerando ritardando',box:'aleatoric repeat freely improvisation',tspace:'time space proportional seconds senza misura',mic:'microphone sing audio input pitch',save:'download file',help:'manual shortcuts keyboard'};
 const TECHKW={'pizz.':'pizzicato plucked','arco':'bow','col legno battuto':'wood clb','col legno tratto':'wood clt','sul pont.':'ponticello bridge','molto sul pont.':'ponticello bridge msp','sul tasto':'fingerboard tasto','flautando':'flautato','ord.':'ordinario normal','con sord.':'mute sordino','senza sord.':'mute off sordino','molto vib.':'vibrato','senza vib.':'no vibrato non vib','ric.':'ricochet','gettato':'ricochet thrown','Bartók pizz.':'snap bartok',
@@ -2115,6 +2301,7 @@ const nrm=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 function findIndex_(){if(findIndex_.c&&findIndex_.n===sc.measures.length&&findIndex_.r===sc.measures.filter(M=>M.reh).length)return findIndex_.c;const L=[],add=(label,cat,run,key,kw,need)=>L.push({label,cat,run,key:key||'',kw:kw||'',need});
   const actCat=k=>/^(play|playstart|loop|mixer|sound|midiout|mic|perform)$/.test(k)?'Playback':/^(undo|redo|copy|cut|paste|repeat|selall|selscore|range|dup)$/.test(k)?'Edit':/^(view|focus|focuspick|goto|zfit|pano|piano|midi|zin|zout)$/.test(k)?'View':/^(library|example|new|save|whatsnew|help)$/.test(k)||k.startsWith('x:')?'File':/^(pen|free|gsize|gnotes|snap|stamps)$/.test(k)?'Drawing':/^(addbar|delbar|time|key|clef|repeats|jumps|tspace|instr|transpose|harm|gen|xform|again|concert|photo|midistaff)$/.test(k)?'Score':k.startsWith('dyn:')?'Dynamic':/^(stacc|acc|ten|marc|ferm|cres|dim|trem|head|o_|l_|more|tech|fbeam|box|marktype|textstyled|clearmarks|chords|tempo|reh|rit|accel|atempo|resetoffs)/.test(k)?'Mark':'Note';
   for(const[l,k,sh]of CMDS())if(!k.startsWith('dyn:'))add(l,actCat(k),()=>runCmd(k),sh,CMDKW[k]||k);
+  for(const[k,l,t]of DEV_OPS)add(l,'Develop · '+(t==='t'?'transform the section':'continue'),()=>devDlg(k),'','develop section '+k);
   for(const d of DYNS)add('Dynamic '+d,'Dynamic',()=>addDyn(d),'','dynamic loudness '+({ppp:'pianississimo very soft',pp:'pianissimo soft',p:'piano soft quiet',mp:'mezzo piano',mf:'mezzo forte',f:'forte loud',ff:'fortissimo loud',fff:'fortississimo very loud',sfz:'sforzando accent',fp:'fortepiano',sf:'sforzato'}[d]||''),1);
   [['art:stacciss','Staccatissimo'],['art:upbow','Up-bow'],['art:dnbow','Down-bow'],['art:harm','Harmonic (o)'],['art:snap','Snap pizzicato'],['art:stop','Left-hand pizzicato (+)'],['orn:mordinv','Inverted mordent'],['orn:caes','Caesura'],['line:8vb','8vb line'],['line:15ma','15ma line'],['line:15mb','15mb line'],['line:ped','Pedal (Ped. … *)']].forEach(([k,l])=>{const[t,v]=k.split(':');
     add(l,'Mark',()=>t==='art'?artToggle(v):t==='orn'?ornToggle(v):lineSpan(v),'',(MMKW[v]||'')+' more marks',1)});
@@ -2620,6 +2807,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>✦ Develop</b> (Tools): select a passage across instruments and transform it — reharmonize under the top line, change mode, open or close the voicing, swap the parts, turn chords into figures passing through the ensemble or figures into held chords, change the texture (pulses, tremolo, staccato, shimmer, off-beats), double a line, thin out — or continue from it: continue to a cadence, sequence, develop a motif through the instruments, variation, answer the phrase, modulate, or morph to another chord. Transforms can be written in place or after the passage; ↻ Again gives another version.</li>
   <li><b>Clusters and drones vary</b>: each time you generate one (or press ↻ Again) the band sits a little higher or lower and the parts take different notes of the chord, instead of repeating the same voicing.</li>
   <li><b>Fixes</b>: no more clicking on long held notes (choir drones especially): the loop inside a held sample is now crossfaded. Background preparation never runs at the same time as playback. Harmonize on the same staff with 4 notes no longer breaks the score.</li>
   <li><b>Play starts at once</b>: while you look at a score, its instrument sounds are loaded and prepared in the background (and short pieces are rendered ahead), so pressing Play no longer makes you wait.</li>
@@ -2744,7 +2932,7 @@ const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,ch
   pen:()=>setPen(!pen),gdel,gsize:sizeDlg,gnotes:gnotesDlg,snap:()=>{gsnap=!gsnap;paintDraw();toast(gsnap?'Snapping to quarter staff spaces.':'Snapping off.')},
   free:()=>styleShape(sh=>{sh.free=!sh.free},()=>{gfree=!gfree}),dash:()=>styleShape(sh=>{sh.dash=!sh.dash},()=>{gdash=!gdash}),fill:()=>styleShape(sh=>{if(!sh.closed)return false;sh.fill=((sh.fill||0)+1)%3},()=>{gfill=(gfill+1)%3}),
   ...Object.fromEntries(GSIZES.map((w,i)=>['sz'+i,()=>styleShape(sh=>{sh.w=w},()=>{gw=w},true)])),...Object.fromEntries(GCOLS.map((c,i)=>['col'+i,()=>styleShape(sh=>{sh.col=c},()=>{gcol=c},true)])),
-  sound:()=>{soundMode=soundMode==='real'?'synth':'real';try{localStorage.setItem('drawmusic.sound',soundMode)}catch(e){}paint();toast(soundMode==='real'?'Realistic sounds: recorded instruments with hall reverb (loaded on first use, needs a connection).':'Simple synth: works offline.')},grace:insertGrace,clef:clefDlg,jumps:jumpsDlg,voice:()=>setVoice(sel?((sel.v||0)+1)%4:1),trip:()=>makeTuplet(3,2,cur.d),tuplet:tupletDlg,lyrics:lyricsDlg,repeats:repeatsDlg,instr:instrDlg,transpose:transposeDlg,harm:harmDlg,gen:genDlg,xform:xformDlg,again,help:helpDlg,photo:()=>photoDlg(),
+  sound:()=>{soundMode=soundMode==='real'?'synth':'real';try{localStorage.setItem('drawmusic.sound',soundMode)}catch(e){}paint();toast(soundMode==='real'?'Realistic sounds: recorded instruments with hall reverb (loaded on first use, needs a connection).':'Simple synth: works offline.')},grace:insertGrace,clef:clefDlg,jumps:jumpsDlg,voice:()=>setVoice(sel?((sel.v||0)+1)%4:1),trip:()=>makeTuplet(3,2,cur.d),tuplet:tupletDlg,lyrics:lyricsDlg,repeats:repeatsDlg,instr:instrDlg,transpose:transposeDlg,harm:harmDlg,gen:genDlg,develop:()=>devDlg(),xform:xformDlg,again,help:helpDlg,photo:()=>photoDlg(),
   concert:()=>{sc.concert=sc.concert===false;save();render();toast(sc.concert?'Concert pitch: everything is shown as it sounds.':'Transposed score: transposing instruments are shown as they read.')},
   undo:doUndo,redo:doRedo,zout:()=>zoomBy(-4),zin:()=>zoomBy(4),zfit:()=>{zoom=0;try{localStorage.removeItem(LZ)}catch(e){}render()},
   copy:()=>copyAny(),cut:()=>cutAny(),paste:()=>pasteAny(),dup:()=>dupAny(),repeat:repeatSel,selall:()=>selectAll(),selscore:()=>selectAll(true),playstart:()=>{stop();togglePlay(true)},loop:toggleLoop,mixer:mixerDlg,offline:offlineDlg,stamps:stampsDlg,midistaff:midiStaffDlg,perform:perfOpen,midiout:midiOutDlg,tech:techDlg,fbeam:featherDlg,box:()=>boxDlg(),tspace:tsDlg,mic:()=>micToggle(),notes:()=>notesDlg(),view:viewDlg,pano:togglePano,library:libraryDlg,cmd:cmdDlg,new:newDlg,save:()=>$('#bSave').click(),
