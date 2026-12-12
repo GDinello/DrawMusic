@@ -1679,15 +1679,15 @@ function imitLines(o,mel,staves){const steps=o.scale==='row'?SCALES.chromatic[1]
     out.set(g,items.filter(it=>!it.tup))});
   return out}
 /* the tones of a sustained ensemble chord or cluster */
-function droneTones(o,stv){const per=o.per,root=o.root,steps=o.dk==='chrom'?[...Array(12).keys()]:o.dk==='qt'?SCALES.quarter[1]:o.dk==='whole'?[0,2,4,6,8,10]:o.dk==='dia'?(SCALES[o.scale]&&SCALES[o.scale][1].length?SCALES[o.scale][1]:SCALES.major[1]):o.dk==='triad'?(/minor|harmonic|dorian|phrygian/.test(o.scale)?[0,3,7]:[0,4,7]):o.dk==='quart'?null:o.dk==='fifths'?null:[0,7];
+function droneTones(o,stv){const R=rng((o.seed||1)*7+3>>>0),jit=k=>Math.round((R()*2-1)*k),per=o.per,root=o.root,steps=o.dk==='chrom'?[...Array(12).keys()]:o.dk==='qt'?SCALES.quarter[1]:o.dk==='whole'?[0,2,4,6,8,10]:o.dk==='dia'?(SCALES[o.scale]&&SCALES[o.scale][1].length?SCALES[o.scale][1]:SCALES.major[1]):o.dk==='triad'?(/minor|harmonic|dorian|phrygian/.test(o.scale)?[0,3,7]:[0,4,7]):o.dk==='quart'?null:o.dk==='fifths'?null:[0,7];
   const chain=iv=>{const r=[];for(let v=root-60;v<=127;v+=iv)if(v>=12)r.push(v);return r};
   const all=steps?scaleNotes(root,steps,12,120):chain(o.dk==='quart'?5:7),shift={low:-7,mid:0,high:7}[o.reg||'mid'],res=new Map();
   const hiLo=stv.slice().sort((a,b)=>stCenter(b)-stCenter(a)),fit=(g,ch)=>{const[lo,hi]=stFull(g);while(Math.max(...ch)>hi&&Math.min(...ch)-12>=lo-12)ch=ch.map(x=>x-12);while(Math.min(...ch)<lo)ch=ch.map(x=>x+12);return ch};
   if(o.dk==='spec'){const lowG=hiLo[hiLo.length-1],[flo]=stFull(lowG);let f0=root;while(f0>flo)f0-=12;while(f0+12<=flo)f0+=12;const P=[];for(let k=1;k<=64;k++)P.push(f0+12*Math.log2(k));let ptr=0;
-    hiLo.slice().reverse().forEach(g=>{const[lo,hi]=stFull(g),[mlo]=rangeFor(g,'mid');let i=P.findIndex((v,j)=>j>=ptr&&v>=Math.max(lo,mlo-5));if(i<0)i=P.length-per;const ch=[];for(let j=i;j<P.length&&ch.length<per;j++)if(P[j]<=hi)ch.push(P[j]);ptr=i+Math.max(1,ch.length);res.set(g,ch.length?ch.sort((a,b)=>b-a):[f0+12*Math.ceil((lo-f0)/12)])});return res}
-  if(o.layout==='close'){const c=hiLo.reduce((a,g)=>a+stCenter(g),0)/hiLo.length+shift,N=hiLo.length*per,i=all.indexOf(nearestIn(all,c)),a=Math.max(0,Math.min(all.length-N,i-Math.floor(N/2))),band=all.slice(a,a+N).reverse();
+    hiLo.slice().reverse().forEach(g=>{const[lo,hi]=stFull(g),[mlo]=rangeFor(g,'mid');const C=[];for(let j=ptr;j<P.length&&C.length<5;j++)if(P[j]>=Math.max(lo,mlo-7)&&P[j]<=hi)C.push(j);let i=C.length?C[Math.floor(R()*Math.min(C.length,ptr<2?2:4))]:-1;if(i<0)i=P.length-per;const ch=[];for(let j=i;j<P.length&&ch.length<per;j++)if(P[j]<=hi)ch.push(P[j]);ptr=i+Math.max(1,ch.length);res.set(g,ch.length?ch.sort((a,b)=>b-a):[f0+12*Math.ceil((lo-f0)/12)])});return res}
+  if(o.layout==='close'){const c=hiLo.reduce((a,g)=>a+stCenter(g),0)/hiLo.length+shift+jit(6),N=hiLo.length*per,i=all.indexOf(nearestIn(all,c)),a=Math.max(0,Math.min(all.length-N,i-Math.floor(N/2))),band=all.slice(a,a+N).reverse();
     hiLo.forEach((g,k)=>{const ch=band.slice(k*per,k*per+per);res.set(g,ch.length?fit(g,ch):null)})}
-  else{const used=new Set();hiLo.forEach(g=>{const c=stCenter(g)+shift,[flo,fhi]=stFull(g),i=all.indexOf(nearestIn(all,c));let a=Math.max(0,Math.min(all.length-per,i-Math.floor((per-1)/2)));
+  else{const used=new Set();hiLo.forEach(g=>{const c=stCenter(g)+shift+jit(5),[flo,fhi]=stFull(g),i=all.indexOf(nearestIn(all,c));let a=Math.max(0,Math.min(all.length-per,i-Math.floor((per-1)/2)));
     /* two instruments in the same register share out the tones instead of doubling them */
     for(let d=0;d<24;d++){const cand=[a-d*per,a+d*per].find(x=>x>=0&&x+per<=all.length&&all.slice(x,x+per).every(v=>!used.has(v)&&v>=flo&&v<=fhi));if(cand!=null){a=cand;break}}
     const ch=all.slice(a,a+per);ch.forEach(v=>used.add(v));res.set(g,fit(g,ch.reverse()))})}
@@ -1835,7 +1835,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.11o';
+const APPV='2026.12.12a';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2620,6 +2620,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Clusters and drones vary</b>: each time you generate one (or press ↻ Again) the band sits a little higher or lower and the parts take different notes of the chord, instead of repeating the same voicing.</li>
   <li><b>Fixes</b>: no more clicking on long held notes (choir drones especially): the loop inside a held sample is now crossfaded. Background preparation never runs at the same time as playback. Harmonize on the same staff with 4 notes no longer breaks the score.</li>
   <li><b>Play starts at once</b>: while you look at a score, its instrument sounds are loaded and prepared in the background (and short pieces are rendered ahead), so pressing Play no longer makes you wait.</li>
   <li><b>Tool dialogs remember your choices</b>: Generate, Harmonize, Transform, Transpose, Split, Notes from drawing, Import MIDI, Parts and more open with the options you used last (scale, bars, style, instruments…); only the starting bar and staff come from your selection.</li>
