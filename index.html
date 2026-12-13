@@ -161,8 +161,9 @@ h1 span{color:var(--acc)}
 
 #paper{touch-action:pan-x pan-y;position:relative}
 body:not(.perf) #paper.mag{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;justify-items:start;justify-content:start;place-items:start}body:not(.perf) #paper.mag:not(.pano) .page{width:calc(100% * var(--mag,1));max-width:none}
-#magchip{position:fixed;z-index:30;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--panel));color:var(--acc);font-weight:600;font-size:14px}
-body.perf #magchip{display:none}
+#magbar{position:fixed;z-index:30;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));display:flex;gap:6px}#magbar[hidden]{display:none}#magbar .btn{width:auto;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--panel));color:var(--acc);font-weight:600;font-size:14px;white-space:nowrap}
+#magchip{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--panel));color:var(--acc);font-weight:600;font-size:14px}
+body.perf #magbar{display:none!important}
 body.linking #paper{cursor:crosshair}body.fstretch,body.fstretch *{cursor:ew-resize!important}body.altcopy,body.altcopy *{cursor:copy!important}
 .bar .btn[data-a=chords]{padding-left:1px;padding-right:1px;letter-spacing:-.2px}
 @media (orientation:landscape) and (max-height:540px) and (max-width:720px){.bar .btn[data-a=chords]{letter-spacing:-.5px}}
@@ -371,7 +372,7 @@ header.top,.bar,#status,.keys,#toast,.modal{display:none!important}body,main{bac
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 </style>
-<button type="button" id="magchip" class="btn" hidden aria-label="Back to the whole page width">⤢ Fit</button>
+<div id="magbar" hidden><button type="button" id="relay" class="btn" title="Lay the music out again at about this size: bigger notes, fewer bars on each line">⇲ Fit bars here</button><button type="button" id="magchip" class="btn" aria-label="Back to the whole page width">⤢ Fit</button></div>
 <div class="modal" id="modal" hidden><form class="dlg" id="dlg"></form></div>
 <div id="toast" role="status"></div>
 <div id="perfui" hidden><div class="pbar"><button type="button" class="btn" data-pf="close" aria-label="Close the performance view">✕</button><span class="pt"></span><span class="pn"></span><select data-pf="part" aria-label="Score or part"></select><button type="button" class="btn" data-pf="smaller" aria-label="Smaller">A−</button><button type="button" class="btn" data-pf="larger" aria-label="Larger">A+</button><button type="button" class="btn" data-pf="night" aria-label="Night mode">🌙</button><button type="button" class="btn" data-pf="play" aria-label="Play from this page">▶</button></div><div class="pnav pl" data-pf="prev"></div><div class="pnav pr" data-pf="next"></div><div class="pnav ptop" data-pf="bar"></div></div>
@@ -1506,6 +1507,11 @@ function dialog(html,ok){const md=$('#modal'),f=$('#dlg');f.innerHTML=html+'<div
   f.onsubmit=e=>{e.preventDefault();if(key)memoSave(key,f);md.hidden=true;ok(Object.fromEntries(new FormData(f)))};f.querySelector('[data-x=cancel]').onclick=()=>{md.hidden=true}}
 function closeDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=true;f.onclick=null;f.onkeydown=null;linkPend=null}
 $('#magchip').addEventListener('click',()=>{setMag(1);paper.scrollLeft=0});
+/* ⇲ turn the magnification into a real size: the music is laid out again about this big (as far as the screen allows), keeping the bar you were looking at in view */
+function relayout(){if(mag<=1.001)return;const want=Math.round(scale()*mag),mx=maxZoom(),s2=Math.max(16,Math.min(mx,want));const hit=evAtPoint(innerWidth/2,innerHeight*.4)||(sel&&selEv()?{e:selEv()}:null),aid=hit&&hit.e&&hit.e.id;
+  setMag(1);paper.scrollLeft=0;zoom=Math.max(16,Math.round(focus?s2/1.35:s2));try{localStorage.setItem(LZ,zoom)}catch(x){}render();
+  const el=aid&&document.getElementById(aid);if(el)el.scrollIntoView({block:'center',inline:'nearest'});toast(want>mx?'Laid out at the largest size for this screen; pinch again to magnify further.':'Laid out again at this size.')}
+$('#relay').addEventListener('click',relayout);
 $('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeDlg()});
 $('#dlg').addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('h2');if(h&&h.parentElement===$('#dlg')&&h===$('#dlg').firstElementChild){e.preventDefault();e.stopPropagation();closeDlg()}},true);
 const KEYS=['C♭','G♭','D♭','A♭','E♭','B♭','F','C','G','D','A','E','B','F♯','C♯'];
@@ -2143,7 +2149,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.13i';
+const APPV='2026.12.13j';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2619,7 +2625,11 @@ const MAGMAX=6;
 function setMag(m,cx,cy,base){m=Math.max(1,Math.min(MAGMAX,m));if(perf)return;const r=paper.getBoundingClientRect();base=base||{mag,sx:paper.scrollLeft,sy:scrollY};
   if(cx==null){cx=r.left+r.width/2;cy=innerHeight/2}const px=base.sx+(cx-r.left),top=r.top+scrollY,docY=base.sy+cy,k=m/base.mag;
   mag=m;paper.style.setProperty('--mag',m.toFixed(3));paper.classList.toggle('mag',m>1.001);
-  paper.scrollLeft=Math.max(0,px*k-(cx-r.left));scrollTo(scrollX,Math.max(0,top+(docY-top)*k-cy));zoomLabel();if(pline.id)pline(pline.id,true);const ch=$('#magchip');if(ch)ch.hidden=m<=1.001}
+  paper.scrollLeft=Math.max(0,px*k-(cx-r.left));scrollTo(scrollX,Math.max(0,top+(docY-top)*k-cy));zoomLabel();if(pline.id)pline(pline.id,true);const ch=$('#magbar');if(ch)ch.hidden=m<=1.001;placeMagbar()}
+/* the zoom buttons sit just above the tools on phones (beside them in landscape, under them on computers), never over the header */
+function placeMagbar(){const mb=$('#magbar');if(!mb||mb.hidden)return;const b=$('#bar').getBoundingClientRect(),st=mb.style;
+  if(b.top>innerHeight/2){st.top='auto';st.bottom=(innerHeight-b.top+10)+'px';st.right='10px'}else if(b.left>innerWidth/2){st.top='calc(10px + env(safe-area-inset-top,0px))';st.bottom='auto';st.right=(innerWidth-b.left+10)+'px'}else{st.top=(Math.max(0,b.bottom)+10)+'px';st.bottom='auto';st.right='16px'}}
+addEventListener('resize',()=>placeMagbar());new ResizeObserver(()=>placeMagbar()).observe($('#bar'));
 /* f: how much bigger than when the gesture began (base) */
 function zoomTo(f,cx,cy,base){const pano=prefs.view==='pano'&&!perf;
   if(pano||perf){const mx=pano?Math.max(maxZoom(),140):maxZoom(),s2=Math.max(16,Math.min(mx,Math.round(base.s*f)));if(s2===base.s)return;if(s2>=mx&&f>1.01)toast('That’s the largest size.');zoom=Math.max(16,Math.round(focus?s2/1.35:s2));try{localStorage.setItem(LZ,zoom)}catch(x){}render();return}
@@ -2951,6 +2961,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>⇲ Fit bars here</b>: when zoomed in, this button next to ⤢ Fit lays the music out again at about the size you zoomed to (bigger notes, fewer bars on a line), keeping the bar you were looking at in view.</li>
   <li><b>Fix</b>: while zoomed in, the green playback line moves together with the score when you move around, without lagging or wobbling; it stays on the note that is playing.</li>
   <li><b>Zoom into a bar</b>: pinching (or ⌘/Ctrl + scroll, + and −) now magnifies the page like a map, up to 6×, keeping every bar where it is: move around with one finger or the scroll wheel, and tap ⤢ Fit (or the % button) to see the whole width again. Pinching out past the full width still makes the music smaller so more bars fit on a line.</li>
   <li><b>Fix</b>: the on-screen piano (Write → Piano) showed no keys on phones; its keyboard now appears in place of the note-name buttons.</li>
