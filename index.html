@@ -160,6 +160,9 @@ h1 span{color:var(--acc)}
 }
 
 #paper{touch-action:pan-x pan-y}
+body:not(.perf) #paper.mag{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;justify-items:start;justify-content:start;place-items:start}body:not(.perf) #paper.mag:not(.pano) .page{width:calc(100% * var(--mag,1));max-width:none}
+#magchip{position:fixed;z-index:30;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--panel));color:var(--acc);font-weight:600;font-size:14px}
+body.perf #magchip{display:none}
 body.linking #paper{cursor:crosshair}body.fstretch,body.fstretch *{cursor:ew-resize!important}body.altcopy,body.altcopy *{cursor:copy!important}
 .bar .btn[data-a=chords]{padding-left:1px;padding-right:1px;letter-spacing:-.2px}
 @media (orientation:landscape) and (max-height:540px) and (max-width:720px){.bar .btn[data-a=chords]{letter-spacing:-.5px}}
@@ -368,6 +371,7 @@ header.top,.bar,#status,.keys,#toast,.modal{display:none!important}body,main{bac
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 </style>
+<button type="button" id="magchip" class="btn" hidden aria-label="Back to the whole page width">⤢ Fit</button>
 <div class="modal" id="modal" hidden><form class="dlg" id="dlg"></form></div>
 <div id="toast" role="status"></div>
 <div id="perfui" hidden><div class="pbar"><button type="button" class="btn" data-pf="close" aria-label="Close the performance view">✕</button><span class="pt"></span><span class="pn"></span><select data-pf="part" aria-label="Score or part"></select><button type="button" class="btn" data-pf="smaller" aria-label="Smaller">A−</button><button type="button" class="btn" data-pf="larger" aria-label="Larger">A+</button><button type="button" class="btn" data-pf="night" aria-label="Night mode">🌙</button><button type="button" class="btn" data-pf="play" aria-label="Play from this page">▶</button></div><div class="pnav pl" data-pf="prev"></div><div class="pnav pr" data-pf="next"></div><div class="pnav ptop" data-pf="bar"></div></div>
@@ -1105,7 +1109,7 @@ const prefs=Object.assign({reverb:.35,room:'hall',vol:.9,speed:100,click:false,c
 if(prefs.loop===true)prefs.loop='bar';
 const savePrefs=()=>{try{localStorage.setItem('drawmusic.prefs',JSON.stringify(prefs))}catch(e){}};
 let focus=null,lyr=null,sc,tk=null,sel=null,cur={d:4,dots:0},undo=[],redo=[],play=null,lastW=0;
-let zoom=(()=>{try{return +localStorage.getItem(LZ)||0}catch(e){return 0}})();
+let zoom=(()=>{try{return +localStorage.getItem(LZ)||0}catch(e){return 0}})(),mag=1;
 let returning=false;try{const j=localStorage.getItem(LS);returning=!!j;if(j){const s=JSON.parse(j);if(s&&s.measures&&s.parts)sc=s}}catch(e){}
 const firstVisit=!sc&&!/[?&]test\b/.test(location.search);if(!sc)sc=firstVisit?newScore({preset:'piano',bars:16,tempo:90,title:'Untitled'}):sample();
 function migrate(x){x.spans=x.spans||[];x.graphics=x.graphics||[];x.media=x.media||[];x.notes=x.notes||[];x.marks=x.marks||[];if(x.concert==null)x.concert=true;x.parts.forEach(p=>{if(!p.inst){const i=guessInst(p.name);if(i)p.inst=i.id}});return x}
@@ -1153,7 +1157,9 @@ function render(){try{schedulePrep()}catch(e){}
   let ok=false;try{const D=displayScore(sc);if(prefs.rangeColor!==false&&!prefs.oorSeen&&D.measures.some(M=>VK.some(k=>(M[k]||[]).some(evs=>(evs||[]).some(e=>!e.r&&e.n.some(n=>n._oor)))))){prefs.oorSeen=1;savePrefs();setTimeout(()=>toast('Orange notes are outside the instrument’s usual range (the selection is blue). View… can turn the orange off.'),600)}if(prefs.rangeColor===false||pf)D.measures.forEach(M=>VK.forEach(k=>(M[k]||[]).forEach(evs=>(evs||[]).forEach(e=>{if(!e.r)e.n.forEach(n=>delete n._oor)}))));ok=tk.loadData(toMEI(focusScore(D)))}catch(e){console.error(e)}
   if(!ok){paper.innerHTML='<p class="wait">The engraver could not draw this score. Try Undo.</p>';return}
   let h='';const n=tk.getPageCount();for(let p=1;p<=n;p++)h+=`<div class="page">${tk.renderToSVG(p)}</div>`;
-  paper.innerHTML=h;if(pf){perfPages(n,two);if(perfFit())return}applyOffsets();mark();drawGfx();paintVoice();if(lyr)lyPlace()}
+  paper.innerHTML=h;/* give each page a viewBox so it scales as a whole when the page is magnified */
+  paper.querySelectorAll('.page>svg').forEach(v=>{if(v.getAttribute('viewBox'))return;const w=parseFloat(v.getAttribute('width')),hh=parseFloat(v.getAttribute('height'));if(w>0&&hh>0)v.setAttribute('viewBox',`0 0 ${w} ${hh}`)});
+  if(pf){perfPages(n,two);if(perfFit())return}applyOffsets();mark();drawGfx();paintVoice();if(lyr)lyPlace()}
 function elOf(m,g,i,v=0){const evs=lay(sc,m,g,v);if(!evs||!evs[i])return null;return document.getElementById(evs[i].id)||(evs.every(e=>e.r)?document.getElementById(evs[0].id):null)}
 function rangeEvs(){if(!sel)return[];const L=seq(sc,sel.g,sel.v||0),k=L.findIndex(x=>x.m===sel.m&&x.i===sel.i);if(sel.am==null)return k<0?[]:[L[k]];
   const a=L.findIndex(x=>x.m===sel.am&&x.i===sel.ai);return L.slice(Math.min(a,k),Math.max(a,k)+1)}
@@ -1499,6 +1505,7 @@ function dialog(html,ok){const md=$('#modal'),f=$('#dlg');f.innerHTML=html+'<div
   if(key)setTimeout(()=>{if(dialog.n===tok&&!md.hidden)memoLoad(key,f)},0);
   f.onsubmit=e=>{e.preventDefault();if(key)memoSave(key,f);md.hidden=true;ok(Object.fromEntries(new FormData(f)))};f.querySelector('[data-x=cancel]').onclick=()=>{md.hidden=true}}
 function closeDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=true;f.onclick=null;f.onkeydown=null;linkPend=null}
+$('#magchip').addEventListener('click',()=>{setMag(1);paper.scrollLeft=0});
 $('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeDlg()});
 $('#dlg').addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('h2');if(h&&h.parentElement===$('#dlg')&&h===$('#dlg').firstElementChild){e.preventDefault();e.stopPropagation();closeDlg()}},true);
 const KEYS=['C♭','G♭','D♭','A♭','E♭','B♭','F','C','G','D','A','E','B','F♯','C♯'];
@@ -2136,7 +2143,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.13f';
+const APPV='2026.12.13g';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2604,12 +2611,27 @@ function applyMark(e,t){const lo=t.toLowerCase().replace(/\s+/g,' ');
   if(m&&(!m[1]||DYNS.includes(m[1]))&&(!m[3]||DYNS.includes(m[3]))){if(m[1])applyMark(e,m[1]);const S=lySlots(lyr.g,lyr.v,'mk'),k=S.findIndex(x=>x.e.id===e.id),nx=S[k+1];
     if(nx){sc.spans.push({t:m[2]==='<'?'cres':'dim',a:e.id,b:nx.e.id});if(m[3])applyMark(nx.e,m[3])}return}
   sc.marks.push({id:nid('k'),t:'text',ev:e.id,v:t.slice(0,60),...(/^(pizz|arco|sul |col |con sord|senza sord|flz|trem)/i.test(t)?{plain:1}:{})})}
+/* ---------- zoom: magnify the page (like a map) instead of laying the music out again ----------
+   In page view, zooming in makes the pages wider than the screen: the bars stay where they are, bigger, and you move around with one finger
+   (or the scroll wheel). Zooming out below "fit" makes the music smaller so more bars fit on a line. In panorama view there are no line breaks,
+   so there the music itself gets bigger or smaller. */
+const MAGMAX=6;
+function setMag(m,cx,cy,base){m=Math.max(1,Math.min(MAGMAX,m));if(perf)return;const r=paper.getBoundingClientRect();base=base||{mag,sx:paper.scrollLeft,sy:scrollY};
+  if(cx==null){cx=r.left+r.width/2;cy=innerHeight/2}const px=base.sx+(cx-r.left),top=r.top+scrollY,docY=base.sy+cy,k=m/base.mag;
+  mag=m;paper.style.setProperty('--mag',m.toFixed(3));paper.classList.toggle('mag',m>1.001);
+  paper.scrollLeft=Math.max(0,px*k-(cx-r.left));scrollTo(scrollX,Math.max(0,top+(docY-top)*k-cy));zoomLabel();const ch=$('#magchip');if(ch)ch.hidden=m<=1.001}
+/* f: how much bigger than when the gesture began (base) */
+function zoomTo(f,cx,cy,base){const pano=prefs.view==='pano'&&!perf;
+  if(pano||perf){const mx=pano?Math.max(maxZoom(),140):maxZoom(),s2=Math.max(16,Math.min(mx,Math.round(base.s*f)));if(s2===base.s)return;if(s2>=mx&&f>1.01)toast('That’s the largest size.');zoom=Math.max(16,Math.round(focus?s2/1.35:s2));try{localStorage.setItem(LZ,zoom)}catch(x){}render();return}
+  const m=base.mag*f;if(m>=1||base.mag>1.001){if(m>MAGMAX&&f>1.01)toast('That’s the largest zoom.');setMag(Math.max(1,m),cx,cy,base);return}
+  const s2=Math.max(16,Math.round(base.s*m));if(s2===base.s){if(f<.99)toast('That’s the smallest size.');return}zoom=Math.max(16,Math.round(focus?s2/1.35:s2));try{localStorage.setItem(LZ,zoom)}catch(x){}render()}
+const zbase=()=>({mag,s:scale(),sx:paper.scrollLeft,sy:scrollY});
 /* ---------- pinch to zoom the score (phones, tablets) ---------- */
 let pinch=null;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-paper.addEventListener('touchstart',e=>{if(e.touches.length===2&&!pen){pinch={d0:tdist(e.touches),s0:scale(),r:1};const r=paper.getBoundingClientRect();paper.style.transformOrigin=`${((e.touches[0].clientX+e.touches[1].clientX)/2-r.left).toFixed(0)}px ${((e.touches[0].clientY+e.touches[1].clientY)/2-r.top).toFixed(0)}px`}},{passive:true});
-paper.addEventListener('touchmove',e=>{if(!pinch||e.touches.length!==2)return;e.preventDefault();pinch.r=Math.max(.4,Math.min(2.5,maxZoom()/pinch.s0,tdist(e.touches)/pinch.d0));paper.style.transform=`scale(${pinch.r.toFixed(3)})`},{passive:false});
-paper.addEventListener('touchend',e=>{if(!pinch||e.touches.length>=2)return;const P=pinch;pinch=null;paper.style.transform='';if(Math.abs(P.r-1)<.06)return;
-  const mx=maxZoom(),s2=Math.max(16,Math.min(mx,Math.round(P.s0*P.r)));zoom=Math.max(16,Math.min(mx,Math.round(focus?s2/1.35:s2)));try{localStorage.setItem(LZ,zoom)}catch(x){}render()});
+paper.addEventListener('touchstart',e=>{if(e.touches.length===2&&!pen){const cx=(e.touches[0].clientX+e.touches[1].clientX)/2,cy=(e.touches[0].clientY+e.touches[1].clientY)/2,r=paper.getBoundingClientRect();
+  pinch={d0:tdist(e.touches),r:1,cx,cy,base:zbase()};paper.style.transformOrigin=`${(cx-r.left).toFixed(0)}px ${(cy-r.top).toFixed(0)}px`}},{passive:true});
+paper.addEventListener('touchmove',e=>{if(!pinch||e.touches.length!==2)return;e.preventDefault();pinch.r=Math.max(.3,Math.min(MAGMAX/Math.max(1,pinch.base.mag)*1.05,tdist(e.touches)/pinch.d0));paper.style.transform=`scale(${pinch.r.toFixed(3)})`},{passive:false});
+paper.addEventListener('touchend',e=>{if(!pinch||e.touches.length>=2)return;const P=pinch;pinch=null;paper.style.transform='';if(Math.abs(P.r-1)<.04)return;zoomTo(P.r,P.cx,P.cy,P.base)});
 /* the page itself never zooms: only the score does (pinch on the score) */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!(e.target.closest&&e.target.closest('#paper')))e.preventDefault()},{passive:false});
@@ -2926,6 +2948,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Zoom into a bar</b>: pinching (or ⌘/Ctrl + scroll, + and −) now magnifies the page like a map, up to 6×, keeping every bar where it is: move around with one finger or the scroll wheel, and tap ⤢ Fit (or the % button) to see the whole width again. Pinching out past the full width still makes the music smaller so more bars fit on a line.</li>
   <li><b>Fix</b>: the on-screen piano (Write → Piano) showed no keys on phones; its keyboard now appears in place of the note-name buttons.</li>
   <li><b>Next to Play</b>: ⇤ Start takes the cursor and the view back to the beginning of the score (and, while playing, starts again from the top), and ⇥ Follow turns on or off the sideways scrolling that keeps up with the music.</li>
   <li><b>Easier to close dialogs</b>: the title stays at the top while you scroll; tap it or its ✕ — or anywhere outside the dialog — to close without changes.</li>
@@ -3042,13 +3065,13 @@ $('#title').onchange=e=>{sc.title=e.target.value;save()};$('#composer').onchange
 
 
 /* palette + keyboard */
-const zoomBy=d=>{const mx=maxZoom();if(d>0&&scale()>=mx)return toast('That’s the largest size for this screen.');if(d<0&&scale()<=16)return toast('That’s the smallest size.');const s2=Math.max(16,Math.min(mx,scale()+d));zoom=Math.max(16,Math.round(focus?s2/1.35:s2));try{localStorage.setItem(LZ,zoom)}catch(e){}render()};
-function zoomLabel(){const z=document.getElementById('zoomv');if(z)z.textContent=Math.round(scale()/(paper.clientWidth<600?30:42)*100)+'%'}
+const zoomBy=d=>zoomTo(d>0?1.25:.8,null,null,zbase());
+function zoomLabel(){const z=document.getElementById('zoomv');if(z)z.textContent=Math.round(scale()/(paper.clientWidth<600?30:42)*mag*100)+'%'}
 /* desktop: Ctrl/⌘ + mouse wheel, or a trackpad pinch, zooms the score (previewed at once, laid out again when you stop) — never the page */
-let wz=null;paper.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const mx=maxZoom();
-  if(!wz){const r=paper.getBoundingClientRect();wz={s0:scale(),r:1};paper.style.transformOrigin=`${(e.clientX-r.left).toFixed(0)}px ${(e.clientY-r.top).toFixed(0)}px`}
-  wz.r=Math.max(16/wz.s0,Math.min(mx/wz.s0,wz.r*Math.exp(-e.deltaY*(e.deltaMode===1?.05:.0025))));paper.style.transform=`scale(${wz.r.toFixed(3)})`;
-  clearTimeout(wz.t);wz.t=setTimeout(()=>{const W_=wz;wz=null;paper.style.transform='';const s2=Math.max(16,Math.min(mx,Math.round(W_.s0*W_.r)));if(s2===W_.s0)return;if(s2>=mx&&W_.r>1.01)toast('That’s the largest size for this screen.');zoom=Math.max(16,Math.round(focus?s2/1.35:s2));try{localStorage.setItem(LZ,zoom)}catch(x){}render()},220)},{passive:false});
+let wz=null;paper.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();
+  if(!wz){const r=paper.getBoundingClientRect();wz={base:zbase(),r:1,cx:e.clientX,cy:e.clientY};paper.style.transformOrigin=`${(e.clientX-r.left).toFixed(0)}px ${(e.clientY-r.top).toFixed(0)}px`}
+  wz.r=Math.max(.3,Math.min(MAGMAX/Math.max(1,wz.base.mag),wz.r*Math.exp(-e.deltaY*(e.deltaMode===1?.05:.0025))));paper.style.transform=`scale(${wz.r.toFixed(3)})`;
+  clearTimeout(wz.t);wz.t=setTimeout(()=>{const W_=wz;wz=null;paper.style.transform='';if(Math.abs(W_.r-1)<.02)return;zoomTo(W_.r,W_.cx,W_.cy,W_.base)},220)},{passive:false});
 const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,chord:()=>{chordMode=!chordMode;paint()},sharp:()=>setAcc(1),flat:()=>setAcc(-1),natural:()=>setAcc(0),up:()=>semi(1),down:()=>semi(-1),
   octup:()=>octave(1),octdown:()=>octave(-1),tie,slur:()=>addSpan('slur'),gliss:()=>addSpan('gliss'),cres:()=>addSpan('cres'),dim:()=>addSpan('dim'),del,prev:()=>move(-1),next:()=>move(1),respell,
   addbar:()=>commit(()=>{const m=sel?sel.m:sc.measures.length-1;addBarAfter(m);sel={g:sel?sel.g:0,m:m+1,i:0,ni:null}}),delbar:delBar,time:timeDlg,key:keyDlg,qup:()=>quarter(.5),qdown:()=>quarter(-.5),cents:centsDlg,
@@ -3058,7 +3081,7 @@ const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,ch
   ...Object.fromEntries(GSIZES.map((w,i)=>['sz'+i,()=>styleShape(sh=>{sh.w=w},()=>{gw=w},true)])),...Object.fromEntries(GCOLS.map((c,i)=>['col'+i,()=>styleShape(sh=>{sh.col=c},()=>{gcol=c},true)])),
   sound:()=>{soundMode=soundMode==='real'?'synth':'real';try{localStorage.setItem('drawmusic.sound',soundMode)}catch(e){}paint();toast(soundMode==='real'?'Realistic sounds: recorded instruments with hall reverb (loaded on first use, needs a connection).':'Simple synth: works offline.')},grace:insertGrace,clef:clefDlg,jumps:jumpsDlg,voice:()=>setVoice(sel?((sel.v||0)+1)%4:1),trip:()=>makeTuplet(3,2,cur.d),tuplet:tupletDlg,lyrics:lyricsDlg,repeats:repeatsDlg,instr:instrDlg,transpose:transposeDlg,harm:harmDlg,gen:genDlg,develop:()=>devDlg(),senza:senzaDlg,cuenum:cueNum,linkcue:linkCue,downbeat:downbeat,fermsec:fermSecDlg,xform:xformDlg,again,help:helpDlg,photo:()=>photoDlg(),
   concert:()=>{sc.concert=sc.concert===false;save();render();toast(sc.concert?'Concert pitch: everything is shown as it sounds.':'Transposed score: transposing instruments are shown as they read.')},
-  undo:doUndo,redo:doRedo,zout:()=>zoomBy(-4),zin:()=>zoomBy(4),zfit:()=>{zoom=0;try{localStorage.removeItem(LZ)}catch(e){}render()},
+  undo:doUndo,redo:doRedo,zout:()=>zoomBy(-4),zin:()=>zoomBy(4),zfit:()=>{zoom=0;try{localStorage.removeItem(LZ)}catch(e){}setMag(1);paper.scrollLeft=0;render()},
   copy:()=>copyAny(),cut:()=>cutAny(),paste:()=>pasteAny(),dup:()=>dupAny(),repeat:repeatSel,selall:()=>selectAll(),selscore:()=>selectAll(true),playstart:()=>toStart(),followh:()=>{prefs.followH=prefs.followH===false;savePrefs();paint();toast(prefs.followH!==false?'Follow on: the score scrolls sideways with the music.':'Follow off: the score stays where you put it while playing.')},loop:toggleLoop,mixer:mixerDlg,offline:offlineDlg,stamps:stampsDlg,midistaff:midiStaffDlg,perform:perfOpen,midiout:midiOutDlg,tech:techDlg,fbeam:featherDlg,box:()=>boxDlg(),tspace:tsDlg,mic:()=>micToggle(),notes:()=>notesDlg(),view:viewDlg,pano:togglePano,library:libraryDlg,cmd:cmdDlg,new:newDlg,save:()=>$('#bSave').click(),
   piano:()=>{prefs.piano=!prefs.piano;savePrefs();drawPiano();paintToggles();if(prefs.piano)setTab('write')},midi:()=>{prefs.midi=!prefs.midi;savePrefs();if(prefs.midi)startMidi();else{stopMidi();toast('MIDI input off.')}},
   marktype:()=>lyricEdit(0,null,'mk'),textstyled:textDlg,split:splitDlg,join:joinNotes,trem:tremCycle,head:headDlg,more:moreMarksDlg,o_tr:()=>ornToggle('tr'),o_mord:()=>ornToggle('mord'),o_turn:()=>ornToggle('turn'),o_arp:()=>ornToggle('arp'),o_breath:()=>ornToggle('breath'),l_8va:()=>lineSpan('8va'),staffdown:()=>{needSel();jumpStaff(sel.g+1)},staffup:()=>{needSel();jumpStaff(sel.g-1)},parts:()=>partsDlg(),range:toggleRange,tempo0:()=>tempoDlg(sel&&sel.m>0?sel.m:0),example:openExample,resetoffs:()=>resetOffsets(false),resetoffsall:()=>resetOffsets(true),focus:toggleFocus,focuspick:focusDlg,focuspick:focusDlg,goto:gotoDlg,lyricstext:lyricsDlg,chords:()=>lyricEdit(0,null,'cs'),tempo:tempoDlg,reh:toggleReh,rit:()=>quickText('rit.'),accel:()=>quickText('accel.'),atempo:()=>quickText('a tempo'),
