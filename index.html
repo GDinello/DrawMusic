@@ -347,6 +347,9 @@ header.top,.bar,#status,.keys,#toast,.modal{display:none!important}body,main{bac
 .modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(10,12,18,.45)}
 .dlg{width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:12px}
 .dlg h2{font:700 20px var(--f-d);margin:0 0 2px}
+/* the title stays at the top while the dialog scrolls; tapping it (or the ✕) closes the dialog, like Cancel */
+.dlg>h2:first-child{position:sticky;top:-20px;z-index:3;margin:-20px -20px 0;padding:16px 56px 10px 20px;background:var(--panel);border-radius:16px 16px 0 0;cursor:pointer;user-select:none;-webkit-user-select:none}
+.dlg>h2:first-child::after{content:"✕";position:absolute;right:12px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);font:400 16px var(--f-b,system-ui);color:var(--muted)}
 .dlg label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
 .dlg input,.dlg select{min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px;color:var(--ink)}
 .row{display:flex;gap:10px}.row>*{flex:1}.row.end{justify-content:flex-end}.row.end>*{flex:none}
@@ -1495,7 +1498,9 @@ function dialog(html,ok){const md=$('#modal'),f=$('#dlg');f.innerHTML=html+'<div
   const tt=(html.match(/<h2>([^<]*)/)||[])[1]||'',key=MEMO.find(k=>tt.startsWith(k)),tok=dialog.n=(dialog.n||0)+1;
   if(key)setTimeout(()=>{if(dialog.n===tok&&!md.hidden)memoLoad(key,f)},0);
   f.onsubmit=e=>{e.preventDefault();if(key)memoSave(key,f);md.hidden=true;ok(Object.fromEntries(new FormData(f)))};f.querySelector('[data-x=cancel]').onclick=()=>{md.hidden=true}}
-$('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')e.target.hidden=true});
+function closeDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=true;f.onclick=null;f.onkeydown=null;linkPend=null}
+$('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeDlg()});
+$('#dlg').addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('h2');if(h&&h.parentElement===$('#dlg')&&h===$('#dlg').firstElementChild){e.preventDefault();e.stopPropagation();closeDlg()}},true);
 const KEYS=['C♭','G♭','D♭','A♭','E♭','B♭','F','C','G','D','A','E','B','F♯','C♯'];
 const keyOpts=sel0=>KEYS.map((k,i)=>{const f=i-7;return `<option value="${f}"${f===sel0?' selected':''}>${k} major · ${f?Math.abs(f)+(f>0?' sharps':' flats'):'no accidentals'}</option>`}).join('');
 const timeFields=t=>`<div class="row"><label>Beats<input name="n" type="number" min="1" max="32" value="${t.n}" required></label><label>Beat unit<select name="u">${[1,2,4,8,16,32].map(u=>`<option${u===t.u?' selected':''}>${u}</option>`).join('')}</select></label></div>`;
@@ -2131,7 +2136,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.13b';
+const APPV='2026.12.13c';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2917,6 +2922,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Easier to close dialogs</b>: the title stays at the top while you scroll; tap it or its ✕ — or anywhere outside the dialog — to close without changes.</li>
   <li><b>Choose instruments by section</b>: wherever you tick instruments (Generate, Harmonize), they are grouped into woodwinds, brass, percussion, keyboards, voices and strings. A section’s box ticks or clears all of it, and buttons choose All, None or Only one section.</li>
   <li><b>Senza misura</b> (Score → Time… or Marks → More…): unmeasured bars of any length in seconds, with no time signature, stemless notes and a line showing how long each lasts, spaced by time. Tap where a note should start and choose its pitch; drag the end of its line to stretch it; writing past the end makes the bar longer. A timeline (every 5, 10, 15 or 30″) can run over the music, and playback can be loose — a little different each time. Coordination signs: cue numbers ①②③, arrows linking one entry to another, downbeat signs and fermatas in seconds.</li>
   <li><b>✦ Develop</b> (Tools): select a passage across instruments and transform it — reharmonize under the top line, change mode, open or close the voicing, swap the parts, turn chords into figures passing through the ensemble or figures into held chords, change the texture (pulses, tremolo, staccato, shimmer, off-beats), double a line, thin out — or continue from it: continue to a cadence, sequence, develop a motif through the instruments, variation, answer the phrase, modulate, or morph to another chord. Transforms can be written in place or after the passage; ↻ Again gives another version.</li>
