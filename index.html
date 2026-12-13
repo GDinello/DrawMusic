@@ -2149,7 +2149,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.13j';
+const APPV='2026.12.13k';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2628,7 +2628,7 @@ function setMag(m,cx,cy,base){m=Math.max(1,Math.min(MAGMAX,m));if(perf)return;co
   paper.scrollLeft=Math.max(0,px*k-(cx-r.left));scrollTo(scrollX,Math.max(0,top+(docY-top)*k-cy));zoomLabel();if(pline.id)pline(pline.id,true);const ch=$('#magbar');if(ch)ch.hidden=m<=1.001;placeMagbar()}
 /* the zoom buttons sit just above the tools on phones (beside them in landscape, under them on computers), never over the header */
 function placeMagbar(){const mb=$('#magbar');if(!mb||mb.hidden)return;const b=$('#bar').getBoundingClientRect(),st=mb.style;
-  if(b.top>innerHeight/2){st.top='auto';st.bottom=(innerHeight-b.top+10)+'px';st.right='10px'}else if(b.left>innerWidth/2){st.top='calc(10px + env(safe-area-inset-top,0px))';st.bottom='auto';st.right=(innerWidth-b.left+10)+'px'}else{st.top=(Math.max(0,b.bottom)+10)+'px';st.bottom='auto';st.right='16px'}}
+  if(b.bottom>=innerHeight-4&&b.left<innerWidth/2){st.top='auto';st.bottom=(innerHeight-b.top+10)+'px';st.right='10px'}else if(b.left>innerWidth/2){st.top='calc(10px + env(safe-area-inset-top,0px))';st.bottom='auto';st.right=(innerWidth-b.left+10)+'px'}else{st.top=(Math.max(0,b.bottom)+10)+'px';st.bottom='auto';st.right='16px'}}
 addEventListener('resize',()=>placeMagbar());new ResizeObserver(()=>placeMagbar()).observe($('#bar'));
 /* f: how much bigger than when the gesture began (base) */
 function zoomTo(f,cx,cy,base){const pano=prefs.view==='pano'&&!perf;
