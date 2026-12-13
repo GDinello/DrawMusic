@@ -172,7 +172,9 @@ body.perf #paper.two .page.pcur+.page.pcur{border-left:1px solid #e3e6ec}body.pe
 #perfui.hide .pbar{transform:translateY(-110%);opacity:0}#perfui .pnav{position:fixed;z-index:61;top:0;bottom:0}#perfui .pl{left:0;width:33%}#perfui .pr{right:0;width:67%}#perfui .ptop{left:0;right:0;top:0;bottom:auto;height:calc(44px + env(safe-area-inset-top,0px));z-index:61}
 body.perf #paper .play{fill:#1e6bff;color:#1e6bff}
 html{overscroll-behavior-y:none}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.stv{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 6px}.stv .chk{font-size:14px}.chips .chip{min-height:34px;padding:0 11px;font-style:italic;width:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.stv{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 6px}.stv .chk{font-size:14px}
+.stv.grouped{display:block}.stvg{border:1px solid var(--line,#3a4150);border-radius:10px;padding:6px 10px 4px;margin:6px 0}.stvh{font-size:14px}.stvh small{color:var(--muted);font-weight:400}
+.stvm{display:flex;flex-wrap:wrap;gap:2px 14px;padding:2px 0 2px 26px}.stvq{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}.stvq .btn{min-height:32px;padding:0 10px;width:auto;font-size:13px}.chips .chip{min-height:34px;padding:0 11px;font-style:italic;width:auto}
 #paper g.abox{cursor:pointer}
 #micbar{position:fixed;z-index:40;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;background:#12151c;color:#fff;font:500 14px 'Instrument Sans',sans-serif;box-shadow:0 6px 24px #0004}#micbar .mn{font:600 15px 'DM Mono',monospace;min-width:7.5ch}#micbar .lv{width:46px;height:6px;border-radius:3px;background:#ffffff26;overflow:hidden}#micbar .lv i{display:block;height:100%;width:0;background:#38d39f}#micbar button{border:0;border-radius:999px;padding:6px 12px;background:#fff;color:#12151c;font:600 13px 'Instrument Sans',sans-serif}[data-a=mic].on{background:#d93a3a!important;color:#fff!important}
 #paper g.rnote{cursor:pointer}@media print{body:not(.printnotes) #paper g.rnote{display:none}}.rnl{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px;max-height:44vh;overflow:auto}.rnl li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;padding:7px 9px;border:1px solid var(--line);border-radius:10px}.rnl li.done{opacity:.55}.rnl li.done .rt{text-decoration:line-through}.rnl .rb{font:600 12px 'DM Mono',monospace;white-space:nowrap}.rnl .rt{white-space:pre-wrap;word-break:break-word;cursor:pointer}
@@ -1487,7 +1489,7 @@ function memoLoad(key,f){const M=(prefs.dlgMem||{})[key];if(!M)return;const chan
     if(k==='stv'){const els=[...f.querySelectorAll('[name=stv]')];if(els.length===M.__n)els.forEach(el=>{el.checked=v.includes(el.value)});continue}
     f.querySelectorAll(`[name="${k}"]`).forEach(el=>{if(el.type==='file')return;if(el.type==='checkbox')el.checked=!!v;else if(el.type==='radio')el.checked=el.value===v;
       else if(el.tagName==='SELECT'){if([...el.options].some(o=>o.value===String(v))&&el.value!==String(v)){el.value=String(v);changed.push(el)}}else el.value=v})}
-  changed.forEach(el=>el.dispatchEvent(new Event('change',{bubbles:true})))}
+  changed.forEach(el=>el.dispatchEvent(new Event('change',{bubbles:true})));if(f.querySelector('.stvg'))stvSync(f)}
 function dialog(html,ok){const md=$('#modal'),f=$('#dlg');f.innerHTML=html+'<div class="row end"><button type="button" class="btn" data-x="cancel">Cancel</button><button class="btn pri">OK</button></div>';
   md.hidden=false;const first=f.querySelector('input,select');if(first)first.focus();
   const tt=(html.match(/<h2>([^<]*)/)||[])[1]||'',key=MEMO.find(k=>tt.startsWith(k)),tok=dialog.n=(dialog.n||0)+1;
@@ -1700,7 +1702,18 @@ function droneTones(o,stv){const R=rng((o.seed||1)*7+3>>>0),jit=k=>Math.round((R
   for(const[g,ch]of res)if(ch)res.set(g,[...new Set(ch.map(v=>inRange(g,v)))].sort((a,b)=>b-a));
   return res}
 const lastNoteOf=(g,m0,m1)=>{for(let m=Math.min(m1,sc.measures.length-1);m>=m0;m--){const L=lay(sc,m,g,0);for(let i=L.length-1;i>=0;i--)if(!L[i].r)return L[i]}return null};
-const staffChecks=on=>`<div class="stv">${staffList(sc).map((x,i)=>`<label class="chk"><input type="checkbox" name="stv" value="${i}"${on(i)?' checked':''}> ${esc(x.name||('Staff '+(i+1)))}</label>`).join('')}</div>`;
+/* the instruments as a checklist grouped by section (woodwinds, brass, strings…): a section's box ticks or clears all of it */
+const staffChecks=on=>{const L=staffList(sc),groups=[];L.forEach((x,i)=>{const f=(partInst(sc.parts[x.pi])||{}).fam||'ot',G=groups[groups.length-1];if(G&&G.f===f)G.i.push(i);else groups.push({f,i:[i]})});
+  const box=i=>`<label class="chk"><input type="checkbox" name="stv" value="${i}"${on(i)?' checked':''}> ${esc(L[i].name||('Staff '+(i+1)))}</label>`,many=groups.length>1,short=f=>(FAMN[f]||'Other').split(/[ ,]/)[0].toLowerCase();
+  return `<div class="stvq"><button type="button" class="btn" data-stv="all">All</button><button type="button" class="btn" data-stv="none">None</button>${many?groups.map((G,k)=>`<button type="button" class="btn" data-stv="only" data-g="${k}">Only ${esc(short(G.f))}</button>`).join(''):''}</div>`+
+    `<div class="stv${many?' grouped':''}">${many?groups.map((G,k)=>`<div class="stvg" data-g="${k}"><label class="chk stvh"><input type="checkbox" data-fam="${k}"> <b>${esc(FAMN[G.f]||'Other')}</b> <small>${G.i.length}</small></label><div class="stvm">${G.i.map(box).join('')}</div></div>`).join(''):L.map((_,i)=>box(i)).join('')}</div>`};
+/* keep each section's box in step with its instruments (ticked, cleared or in between) */
+function stvSync(f){f.querySelectorAll('.stvg').forEach(G=>{const b=[...G.querySelectorAll('[name=stv]')],n=b.filter(x=>x.checked).length,h=G.querySelector('[data-fam]');if(!h)return;h.checked=n===b.length&&n>0;h.indeterminate=n>0&&n<b.length})}
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#dlg'))return;const f=$('#dlg');
+  if(t.dataset&&t.dataset.fam!=null){t.closest('.stvg').querySelectorAll('[name=stv]').forEach(x=>{x.checked=t.checked});stvSync(f)}else if(t.name==='stv')stvSync(f)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-stv]');if(!b||!b.closest('#dlg'))return;const f=$('#dlg'),k=b.dataset.stv;
+  f.querySelectorAll('[name=stv]').forEach(x=>{const G=x.closest('.stvg');x.checked=k==='all'?true:k==='none'?false:!!G&&G.dataset.g===b.dataset.g});stvSync(f)});
+{const D_=document.getElementById('dlg');if(D_)new MutationObserver(()=>{if(D_.querySelector('.stvg'))stvSync(D_)}).observe(D_,{childList:true})}
 const checkedStaves=()=>[...$('#dlg').querySelectorAll('[name=stv]:checked')].map(i=>+i.value);
 /* ---------- senza misura: unmeasured bars, proportional notation, coordination signs ---------- */
 const SLOTD={[Q]:4,[Q/2]:8,[Q/4]:16,[Q/8]:32};
@@ -2118,7 +2131,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.13a';
+const APPV='2026.12.13b';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2904,6 +2917,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Choose instruments by section</b>: wherever you tick instruments (Generate, Harmonize), they are grouped into woodwinds, brass, percussion, keyboards, voices and strings. A section’s box ticks or clears all of it, and buttons choose All, None or Only one section.</li>
   <li><b>Senza misura</b> (Score → Time… or Marks → More…): unmeasured bars of any length in seconds, with no time signature, stemless notes and a line showing how long each lasts, spaced by time. Tap where a note should start and choose its pitch; drag the end of its line to stretch it; writing past the end makes the bar longer. A timeline (every 5, 10, 15 or 30″) can run over the music, and playback can be loose — a little different each time. Coordination signs: cue numbers ①②③, arrows linking one entry to another, downbeat signs and fermatas in seconds.</li>
   <li><b>✦ Develop</b> (Tools): select a passage across instruments and transform it — reharmonize under the top line, change mode, open or close the voicing, swap the parts, turn chords into figures passing through the ensemble or figures into held chords, change the texture (pulses, tremolo, staccato, shimmer, off-beats), double a line, thin out — or continue from it: continue to a cadence, sequence, develop a motif through the instruments, variation, answer the phrase, modulate, or morph to another chord. Transforms can be written in place or after the passage; ↻ Again gives another version.</li>
   <li><b>Clusters and drones vary</b>: each time you generate one (or press ↻ Again) the band sits a little higher or lower and the parts take different notes of the chord, instead of repeating the same voicing.</li>
