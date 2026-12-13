@@ -2143,7 +2143,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.13g';
+const APPV='2026.12.13h';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2619,7 +2619,7 @@ const MAGMAX=6;
 function setMag(m,cx,cy,base){m=Math.max(1,Math.min(MAGMAX,m));if(perf)return;const r=paper.getBoundingClientRect();base=base||{mag,sx:paper.scrollLeft,sy:scrollY};
   if(cx==null){cx=r.left+r.width/2;cy=innerHeight/2}const px=base.sx+(cx-r.left),top=r.top+scrollY,docY=base.sy+cy,k=m/base.mag;
   mag=m;paper.style.setProperty('--mag',m.toFixed(3));paper.classList.toggle('mag',m>1.001);
-  paper.scrollLeft=Math.max(0,px*k-(cx-r.left));scrollTo(scrollX,Math.max(0,top+(docY-top)*k-cy));zoomLabel();const ch=$('#magchip');if(ch)ch.hidden=m<=1.001}
+  paper.scrollLeft=Math.max(0,px*k-(cx-r.left));scrollTo(scrollX,Math.max(0,top+(docY-top)*k-cy));zoomLabel();if(pline.id)pline(pline.id,true);const ch=$('#magchip');if(ch)ch.hidden=m<=1.001}
 /* f: how much bigger than when the gesture began (base) */
 function zoomTo(f,cx,cy,base){const pano=prefs.view==='pano'&&!perf;
   if(pano||perf){const mx=pano?Math.max(maxZoom(),140):maxZoom(),s2=Math.max(16,Math.min(mx,Math.round(base.s*f)));if(s2===base.s)return;if(s2>=mx&&f>1.01)toast('That’s the largest size.');zoom=Math.max(16,Math.round(focus?s2/1.35:s2));try{localStorage.setItem(LZ,zoom)}catch(x){}render();return}
@@ -2927,9 +2927,11 @@ async function openShared(){const h=location.hash;if(!h.startsWith('#s='))return
     ()=>{try{libStore()}catch(e){}stop();undo=[];redo=[];sc=migrate(x);curId=null;try{localStorage.removeItem('drawmusic.cur')}catch(e){}focus=null;sel={g:0,m:0,i:0,ni:null};save();render();toast(`Opened “${sc.title||'Untitled'}”.`)});return true}
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#s='))openShared()});
 /* ---------- playback line, single-part printing, what's new ---------- */
-function pline(id){const ln=$('#pline');if(!id){ln.hidden=true;return}const el=document.getElementById(id);if(!el){ln.hidden=true;return}
+/* the green playback line sits over the score; when the magnified page is moved sideways (or zoomed) it is placed again at once, so it stays on its note */
+function pline(id,now){const ln=$('#pline');pline.id=id||null;if(!id){ln.hidden=true;return}const el=document.getElementById(id);if(!el){ln.hidden=true;return}if(now){ln.style.transition='none';requestAnimationFrame(()=>requestAnimationFrame(()=>{ln.style.transition=''}))}
   const sys=el.closest('g.system')||el.closest('g.staff'),r=el.getBoundingClientRect(),sr=$('#sheet').getBoundingClientRect();let top=r.top-12,bot=r.bottom+12;
   if(sys){const q=sys.getBoundingClientRect();top=q.top-6;bot=q.bottom+6}ln.hidden=false;ln.style.left=((r.left+r.right)/2-sr.left)+'px';ln.style.top=(top-sr.top)+'px';ln.style.height=Math.max(20,bot-top)+'px'}
+paper.addEventListener('scroll',()=>{if(pline.id&&!$('#pline').hidden)pline(pline.id,true)},{passive:true});
 function printPart(){const L=staffList(sc),pi=sel&&L[sel.g]?L[sel.g].pi:0,keep=focus?[...new Set(focus.map(g=>L[g].pi))]:null,z=zoom;
   focusOn([pi],true);const back=()=>{removeEventListener('afterprint',back);focusOn(keep,true)};addEventListener('afterprint',back);setTimeout(()=>{try{window.print()}catch(e){back()}},250);
   toast('Printing the '+sc.parts[pi].name+' part. Choose “Save as PDF” in the print window for a file.')}
@@ -2948,6 +2950,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Fix</b>: while zoomed in, the green playback line no longer slides along when you move around the score; it stays on the note that is playing.</li>
   <li><b>Zoom into a bar</b>: pinching (or ⌘/Ctrl + scroll, + and −) now magnifies the page like a map, up to 6×, keeping every bar where it is: move around with one finger or the scroll wheel, and tap ⤢ Fit (or the % button) to see the whole width again. Pinching out past the full width still makes the music smaller so more bars fit on a line.</li>
   <li><b>Fix</b>: the on-screen piano (Write → Piano) showed no keys on phones; its keyboard now appears in place of the note-name buttons.</li>
   <li><b>Next to Play</b>: ⇤ Start takes the cursor and the view back to the beginning of the score (and, while playing, starts again from the top), and ⇥ Follow turns on or off the sideways scrolling that keeps up with the music.</li>
