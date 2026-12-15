@@ -2280,7 +2280,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.15i';
+const APPV='2026.12.15j';
 const HELP=[
 ['start','Getting around: the screen, tabs and menus',`<p><b>The six tabs</b> <span class="hw">bottom of the screen on a phone</span> <span class="hw">top on a computer</span>: <b>Write</b> (notes, rests, chords, ties, voices, tuplets, copy and paste), <b>Pitch</b> (accidentals, octaves, microtones, intervals), <b>Marks</b> (articulations, dynamics, text, lyrics, chords, tempo, ornaments, More…), <b>Draw</b> (graphic notation), <b>Score</b> (instruments, bars, time, key, layout, Perform) and <b>Tools</b> (transpose, harmonize, generate, transform, develop, photo). With the phone sideways they move to the right.</p>
 <p><b>The buttons at the top:</b> <b>⋯</b> view and sound, <b>🔍</b> find, <b>Scores</b> your scores, <b>Save</b> download the file, <b>Export</b> share, print and export, <b>?</b> this help.</p>
@@ -2361,8 +2361,17 @@ const HELP=[
 <p><b>Transform</b> <span class="hw">Tools tab</span>: retrograde, inversion, augmentation, diminution, sequence, canon, permutations, rhythm changes (shuffle, stretch, accelerando), dynamics shapes.</p>
 <p><b>✦ Develop</b> <span class="hw">Tools tab</span>: for a section over several instruments. Transform it (reharmonize, change mode, voicing, swap parts, chords into figures and back, texture, double a line, thin out) or continue from it (continue, sequence, motif through the instruments, variation, answer, modulate, morph to a chord).</p>
 <p><b>↻ Again</b> <span class="hw">Tools tab</span>: repeat the last transformation on a new selection, or make another version.</p>
-<p><b>📷 Photo</b> <span class="hw">Tools tab</span>: add bars from a photo of handwritten or printed music, then choose the bar, the staff and whether to write over, insert or add at the end. Two ways: with your own Claude API key (inside the app, a few cents a photo), or free with your Claude subscription: send the photo to Claude in a chat with the DrawMusic transcription skill, copy the block it gives you and tap <b>📋 Paste from Claude</b> in this dialog (or open its file).</p>
+<p><b>📷 Photo</b> <span class="hw">Tools tab</span>: add bars from a photo of handwritten or printed music, free with a Claude chat or with your own API key. See the next section, “📷 Photo”.</p>
 <p><b>Import MIDI into a staff</b> <span class="hw">⋯</span> <span class="hw">🔍</span>: one track of a MIDI file written into the selected staff.</p>`],
+['photo','Tools tab → 📷 Photo: notation from a picture (free with a Claude chat)',`<p><b>Two ways to turn a picture of music into bars</b> <span class="hw">Tools tab: 📷 Photo</span>: free with any Claude plan, using the DrawMusic skill in a Claude chat; or directly in the app with your own Claude API key. Both end in the same place: a preview, a list of things to check, and the choice of start bar, staff and whether to write over, insert or add at the end. One undo takes it back.</p>
+<p><b>A · With a Claude chat (no key)</b></p>
+<p><b>1. Get the skill</b> <span class="hw">once</span>: <a href="skills/drawmusic-transcribe.zip" download>⬇ Download drawmusic-transcribe.zip</a> (keep it zipped).</p>
+<p><b>2. Add it to Claude</b> <span class="hw">claude.ai in a browser, best on a computer</span>: Settings → Capabilities: turn on <i>Code execution and file creation</i> (<i>Create and edit files</i>). Then Customize → Skills → <b>+</b> → <i>Create skill</i> → <i>Upload a skill</i>, and choose the zip. It is then available in every chat, also in the Claude app on your phone.</p>
+<p><b>3. Send the photo</b> <span class="hw">any Claude chat</span>: attach the photo (or a scan or PDF page) and write “Transcribe this for DrawMusic”. Claude reads it, checks that every bar adds up, and answers with a file (<i>….dmbars.json</i>), the same as a block to copy, and the places it was unsure about.</p>
+<p><b>4. Bring it in</b> <span class="hw">Tools tab: 📷 Photo → 📋 Paste</span> <span class="hw">or Open its file</span> <span class="hw">or Scores → Open a file</span>: copy the block in Claude (or save the file), then tap 📋 Paste. Check the preview, choose where it goes, tap Insert.</p>
+<p><b>B · In the app with an API key</b> <span class="hw">Tools tab: 📷 Photo → Claude API key and model</span>: get a key at console.anthropic.com (paid separately from a Claude subscription, a few cents a photo), paste it once (it stays only in this browser), then Take photo or Choose image → Read notation → Insert.</p>
+<p><b>What comes in</b>: clefs, key and time signatures and their changes, notes and chords with accidentals, rests, dots, ties, slurs, glissandi, tuplets, grace notes, dynamics, hairpins, articulations, fermatas and expression text. One voice per staff; lyrics, second voices, chord symbols and graphic signs are listed under “To check” for you to add.</p>
+<p><b>Better photos</b>: flat page, good light, no shadow over the staves, the whole system in the picture, and one page (or a few systems) at a time.</p>`],
 ['play','Playback and sound (▶, Start, Follow, ⋯ → Mixer)',`<p><b>▶ Play</b> <span class="hw">bottom row</span> <kbd>Space</kbd>: from the selected bar; <kbd>Shift</kbd>+<kbd>Space</kbd> from the start.</p>
 <p><b>⇤ Start</b> and <b>⇥ Follow</b> <span class="hw">bottom row, next to ▶</span>: Start takes the cursor and view back to bar 1; Follow (blue when on) scrolls sideways with the music. The view never jumps up and down.</p>
 <p><b>⟲ Loop</b> <span class="hw">bottom row</span> <span class="hw">⋯</span> <kbd>O</kbd>: first tap loops everything, second the selected bars, third turns it off. Edits are heard while it plays.</p>
@@ -3318,6 +3327,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Get the DrawMusic skill</b>: Help → 📷 Photo explains step by step how to turn a photo into bars for free with a Claude chat, with the skill to download (also from the Photo dialog: ⬇ Get the skill).</li>
   <li><b>Transcriptions from a Claude chat</b>: send a photo of notation to Claude with the DrawMusic transcription skill, copy the block it gives you, and in Tools → 📷 Photo tap <b>📋 Paste from Claude</b> (or open its file). No API key needed. You see a preview, then choose the bar, the staff and whether to write over, insert or add at the end. Photo transcriptions now also bring dynamics, articulations, fermatas, text, grace notes, tuplets and hairpins.</li>
   <li><b>Help shows where everything is</b>: section titles name the tab or menu they are about, and every function has a 📍 tag saying where to find it. The ? button is highlighted in orange.</li>
   <li><b>A new Help (?)</b>: every function of the app explained in sections you can open and close, with a search box, Open all / Close all, and a full table of keyboard shortcuts. It remembers which sections you keep open.</li>
@@ -4002,6 +4012,7 @@ function photoDlg(pre){const L=staffList(sc),m0=sel?sel.m:0;let key='',model='cl
   f.innerHTML=`<h2>Add bars from a photo</h2>
   <details class="pclaude"${pre||!key?' open':''}><summary><b>Transcribed in a Claude chat?</b> Paste it here, no key needed</summary>
     <p class="note">Send the photo to Claude with the DrawMusic transcription skill, copy the block it gives you, then:</p>
+    <p class="note" style="margin-top:-2px"><a href="skills/drawmusic-transcribe.zip" download>⬇ Get the skill</a> · <a href="#" data-phelp>How to set it up</a></p>
     <div class="row"><button type="button" class="btn pri" data-pc>📋 Paste</button><label class="btn">Open its file<input type="file" accept=".json,application/json,text/plain" hidden data-tf></label></div>
     <textarea name="tx" rows="3" placeholder="…or paste the block here by hand" hidden></textarea></details>
   <p class="note" style="margin:8px 0 4px"><b>Or read the photo here</b> with your own Claude API key:</p>
@@ -4032,6 +4043,7 @@ function photoDlg(pre){const L=staffList(sc),m0=sel?sel.m:0;let key='',model='cl
     if(!t||t.indexOf('{')<0){const ta=f.querySelector('[name=tx]');ta.hidden=false;ta.focus();return msg('Paste the block into the box (hold, then Paste).')}useText(t,'From Claude')};
   f.querySelector('[name=tx]').oninput=e=>{if(e.target.value.trim().endsWith('}'))useText(e.target.value,'From Claude')};
   f.querySelector('[data-tf]').onchange=async e=>{const x=e.target.files[0];if(!x)return;useText(await x.text(),x.name);e.target.value=''};
+  f.querySelector('[data-phelp]').onclick=e=>{e.preventDefault();md.hidden=true;prefs.helpOpen=['photo'];savePrefs();setTimeout(()=>{helpDlg();const d=$('#dlg details[data-k=photo]');if(d)d.scrollIntoView()},10)};
   if(pre)useText(pre,'From Claude');
   f.onsubmit=async e=>{e.preventDefault();if(busy)return;const v=Object.fromEntries(new FormData(f));
     if(R){md.hidden=true;let res;commit(()=>{res=insertPhoto(sc,R,(+v.bar||1)-1,+v.staff||0,v.mode,!!v.sig);sel={g:+v.staff||0,m:res.start,i:0,ni:null}});
