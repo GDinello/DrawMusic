@@ -2149,7 +2149,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.15a';
+const APPV='2026.12.15b';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2378,29 +2378,76 @@ function stopMidi(){if(midiAcc)midiAcc.inputs.forEach(i=>i.onmidimessage=null);m
 /* ---------- score library (on this device) ---------- */
 const LIB='drawmusic.lib',libGet=()=>{try{return JSON.parse(localStorage.getItem(LIB))||{}}catch(e){return{}}},libSet=x=>{try{localStorage.setItem(LIB,JSON.stringify(x));return true}catch(e){return false}};
 let curId=(()=>{try{return localStorage.getItem('drawmusic.cur')}catch(e){return null}})();
+/* ---------- the vault: a second, larger copy of every score in this browser's database (IndexedDB) ----------
+   Every save goes to the quick store (localStorage, about 5 MB) and to the vault (hundreds of MB). Opening always takes the newest copy.
+   Nothing is ever removed from the vault except by deleting a score yourself, and deleted scores stay in Recently deleted for 30 days. */
+const VAULT=(()=>{let p=null;const db=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('drawmusic-scores',1);r.onupgradeneeded=()=>{const d=r.result;['scores','hist','trash'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n)})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+  const tx=(st,mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
+  return{put:(st,k,v)=>tx(st,'readwrite',o=>o.put(v,k)),get:(st,k)=>tx(st,'readonly',o=>o.get(k)),del:(st,k)=>tx(st,'readwrite',o=>o.delete(k)),all:st=>tx(st,'readonly',o=>o.getAll()),keys:st=>tx(st,'readonly',o=>o.getAllKeys())}})();
+let VMETA={};/* id → {t,at,n,b} of the scores in the vault, kept in memory for the library list */
+const libAll=()=>{const L=libGet(),A={...VMETA};for(const[id,m]of Object.entries(L))if(!A[id]||(m.at||0)>=(A[id].at||0))A[id]=m;return A};
+async function vaultSave(id,meta,js){try{await VAULT.put('scores',id,{id,...meta,s:js});VMETA[id]={...meta};
+    const H=(await VAULT.get('hist',id))||[],now=meta.at;if((!H.length||now-H[H.length-1].at>4*60e3)&&(!H.length||H[H.length-1].s!==js)){H.push({at:now,s:js});while(H.length>40)H.shift();await VAULT.put('hist',id,H)}
+    vaultSave.ok=true;return true}catch(e){vaultSave.ok=false;if(!vaultSave.warned){vaultSave.warned=1;toast('Couldn’t save the safety copy of this score. Please back up your scores now (Scores → Back up all scores).')}return false}}
+/* the newest copy of a score: quick store or vault */
+async function bestCopy(id){let a=null,b=null;try{const j=localStorage.getItem('drawmusic.s.'+id);if(j)a={at:(libGet()[id]||{}).at||0,s:j}}catch(e){}try{const v=await VAULT.get('scores',id);if(v&&v.s)b={at:v.at||0,s:v.s}}catch(e){}
+  if(a&&b)return b.at>a.at?b:a;return a||b}
+async function allVersions(id){const out=new Map();try{JSON.parse(localStorage.getItem('drawmusic.h.'+id)||'[]').forEach(h=>out.set(h.at,h))}catch(e){}try{((await VAULT.get('hist',id))||[]).forEach(h=>out.set(h.at,h))}catch(e){}return[...out.values()].sort((a,b)=>a.at-b.at)}
+/* at start: copy everything in the quick store into the vault (never the other way round, never deleting), ask the browser to keep our data,
+   and if the vault has a newer copy of the open score than the quick store (the quick store was full), use it */
+async function vaultStart(){try{if(navigator.storage&&navigator.storage.persist)vaultStart.persisted=await navigator.storage.persist()}catch(e){}
+  try{const V={};for(const r of await VAULT.all('scores'))if(r&&r.id)V[r.id]=r;VMETA=Object.fromEntries(Object.entries(V).map(([id,r])=>[id,{t:r.t,at:r.at,n:r.n,b:r.b}]));
+    const L=libGet();for(const[id,m]of Object.entries(L)){let j=null;try{j=localStorage.getItem('drawmusic.s.'+id)}catch(e){}if(!j)continue;if(!V[id]||(V[id].at||0)<(m.at||0)){await VAULT.put('scores',id,{id,...m,s:j});VMETA[id]={...m}}
+      let LH=[];try{LH=JSON.parse(localStorage.getItem('drawmusic.h.'+id)||'[]')}catch(e){}if(LH.length){const H=(await VAULT.get('hist',id))||[],have=new Set(H.map(h=>h.at));const M=H.concat(LH.filter(h=>!have.has(h.at))).sort((a,b)=>a.at-b.at);while(M.length>40)M.shift();await VAULT.put('hist',id,M)}}
+    if(curId&&V[curId]&&(V[curId].at||0)>((L[curId]||{}).at||0)+1000){try{const s_=JSON.parse(V[curId].s);if(s_&&s_.measures){sc=migrate(s_);render();toast('Restored the latest version of this score from the safety copy.')}}catch(e){}}
+    vaultStart.ok=true}catch(e){vaultStart.ok=false}
+  setTimeout(backupNudge,15000)}
+/* ---------- backups: one file with every score, to keep in Files / iCloud Drive ---------- */
+async function backupAll(){const A=libAll(),list=[];for(const id of Object.keys(A)){const c=await bestCopy(id);if(c)try{list.push({id,t:A[id].t,at:c.at,score:JSON.parse(c.s)})}catch(e){}}
+  if(!list.length)return toast('There are no scores to back up yet.');const d=new Date(),name=`DrawMusic backup ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`,
+    data=JSON.stringify({kind:'drawmusic-backup',v:1,at:Date.now(),scores:list}),file=new File([data],name,{type:'application/json'}),done=()=>{prefs.lastBackup=Date.now();savePrefs()};
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});done();toast(`Backed up ${list.length} score${list.length>1?'s':''}. Keep the file in Files or iCloud Drive.`);return}catch(e){if(e&&e.name==='AbortError')return}}
+  download(name,data,'application/json');done();toast(`Backed up ${list.length} score${list.length>1?'s':''} to ${name}.`)}
+/* restoring never replaces anything: a score that is already here is skipped if identical, otherwise added as a copy */
+async function restoreBackup(B){let added=0,same=0,copies=0;const L=libGet();
+  for(const x of B.scores||[]){if(!x||!x.score||!x.score.measures)continue;const js=JSON.stringify(x.score),have=libAll()[x.id]?await bestCopy(x.id):null;
+    if(have&&have.s===js){same++;continue}let id=x.id,t=x.t||x.score.title||'Untitled';if(have||!id){id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);t+=' (from backup)';x.score.title=t;copies++}else added++;
+    const meta={t,at:x.at||Date.now(),n:x.score.parts.length,b:x.score.measures.length},j2=JSON.stringify(x.score);try{localStorage.setItem('drawmusic.s.'+id,j2);L[id]=meta;libSet(L)}catch(e){}await vaultSave(id,meta,j2)}
+  toast(`Backup restored: ${added} added${copies?`, ${copies} added as copies (you already had a different version)`:''}${same?`, ${same} already here`:''}. Nothing was replaced.`);libraryDlg()}
+function backupNudge(){const n=Object.keys(libAll()).length;if(!n)return;const last=prefs.lastBackup||0,day=86400e3;if(Date.now()-last<7*day||Date.now()-(prefs.nagAt||0)<day)return;prefs.nagAt=Date.now();savePrefs();
+  toast(last?'It’s been over a week since your last backup: Scores → Back up all scores.':'Tip: keep a backup of your scores in Files or iCloud Drive: Scores → Back up all scores.')}
 function libStore(){if(!curId){curId='s'+Date.now().toString(36);try{localStorage.setItem('drawmusic.cur',curId)}catch(e){}}const L=libGet();L[curId]={t:sc.title||'Untitled',at:Date.now(),n:sc.parts.length,b:sc.measures.length};
-  let ok=libSet(L);const js=JSON.stringify(sc);try{localStorage.setItem('drawmusic.s.'+curId,js)}catch(e){ok=false}
+  let ok=libSet(L);const js=JSON.stringify(sc);try{localStorage.setItem('drawmusic.s.'+curId,js)}catch(e){ok=false}vaultSave(curId,L[curId],js).then(v=>{if(!ok&&v)freeQuick()});
   try{const hk='drawmusic.h.'+curId,H=JSON.parse(localStorage.getItem(hk)||'[]'),now=Date.now();if((!H.length||now-H[H.length-1].at>4*60e3)&&(!H.length||H[H.length-1].s!==js)){H.push({at:now,s:js});while(H.length>12)H.shift();
-    try{localStorage.setItem(hk,JSON.stringify(H))}catch(e){localStorage.setItem(hk,JSON.stringify(H.slice(-3)))}}}catch(e){}if(!ok&&!libStore.warned){libStore.warned=1;toast('This device’s storage for DrawMusic is full. Save a project file or delete scores from the library.')}}
-function libLoad(id){try{const s_=JSON.parse(localStorage.getItem('drawmusic.s.'+id));if(!s_)throw 0;stop();undo=[];redo=[];sc=migrate(s_);curId=id;localStorage.setItem('drawmusic.cur',id);sel=null;save();render();toast('Opened '+(sc.title||'Untitled')+'.')}catch(e){toast('That score could not be opened.')}}
-function libraryDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;let armed=null;
-  const draw=()=>{const L=Object.entries(libGet()).sort((a,b)=>b[1].at-a[1].at);f.innerHTML=`<h2>Your scores</h2><p class="note">Kept on this device and saved as you work.</p>
+    try{localStorage.setItem(hk,JSON.stringify(H))}catch(e){localStorage.setItem(hk,JSON.stringify(H.slice(-3)))}}}catch(e){}if(!ok&&!libStore.warned&&vaultSave.ok===false){libStore.warned=1;toast('This device’s storage for DrawMusic is full. Back up your scores (Scores → Back up all scores) and delete ones you don’t need.')}}
+/* the quick store is full but the vault has everything: make room by dropping quick-store version histories that the vault already holds */
+async function freeQuick(){try{for(const id of Object.keys(libGet())){const k='drawmusic.h.'+id,LH=JSON.parse(localStorage.getItem(k)||'[]');if(!LH.length)continue;const H=(await VAULT.get('hist',id))||[],have=new Set(H.map(h=>h.at));if(LH.every(h=>have.has(h.at)))localStorage.removeItem(k)}}catch(e){}}
+async function libLoad(id){try{const c=await bestCopy(id),s_=c&&JSON.parse(c.s);if(!s_)throw 0;stop();undo=[];redo=[];sc=migrate(s_);curId=id;localStorage.setItem('drawmusic.cur',id);sel=null;save();render();toast('Opened '+(sc.title||'Untitled')+'.')}catch(e){toast('That score could not be opened.')}}
+function libraryDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;let armed=null,hView=[],tView=[];
+  const draw=()=>{const L=Object.entries(libAll()).sort((a,b)=>b[1].at-a[1].at),lb=prefs.lastBackup;f.innerHTML=`<h2>Your scores</h2><p class="note">Saved as you work, twice on this device${vaultStart.ok?' (quick copy + safety copy)':''}${vaultStart.persisted?', in storage the browser won’t clear by itself':''}. Last backup: ${lb?new Date(lb).toLocaleDateString([], {dateStyle:'medium'}):'never'}.</p>
     <ul class="ilist lib">${L.map(([id,x])=>`<li${id===curId?' class="cur"':''}><button type="button" class="open" data-open="${id}"><b>${esc(x.t)}</b><small>${new Date(x.at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})} · ${x.n} instrument${x.n>1?'s':''}, ${x.b} bars${id===curId?' · open now':''}</small></button><span><button type="button" class="btn" data-hist="${id}" aria-label="Earlier versions of ${esc(x.t)}" title="Earlier versions">🕘</button><button type="button" class="btn" data-dup="${id}" aria-label="Duplicate ${esc(x.t)}">⧉</button><button type="button" class="btn${armed===id?' danger':''}" data-del="${id}" aria-label="Delete ${esc(x.t)}">${armed===id?'Delete?':'✕'}</button></span></li>`).join('')||'<li>No scores yet.</li>'}</ul>
     <div class="row"><button type="button" class="btn pri" data-x="new">New score</button><label class="btn">Open a file<input type="file" data-x="file" accept=".musicxml,.xml,.mxl,.mid,.midi,.json" hidden></label><button type="button" class="btn" data-x="paste">🔗 Paste a link</button></div>
+    <div class="row"><button type="button" class="btn" data-x="backup">⬇ Back up all scores</button><label class="btn">Restore a backup<input type="file" data-x="restore" accept=".json,application/json" hidden></label><button type="button" class="btn" data-x="trash">🗑 Recently deleted</button></div><p class="note" style="margin-top:2px">A backup is one file with all your scores: save it in Files or iCloud Drive. Restoring only adds scores, it never replaces any.</p>
     <div class="row"><button type="button" class="btn" data-x="offline">✈︎ Use offline…</button></div><p class="note" style="margin-top:2px">Check what's saved on this device and download the sounds so DrawMusic works without internet.</p><div class="row end"><button class="btn">Close</button></div>`};
   draw();
-  f.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  f.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
     if(d.open){md.hidden=true;if(d.open!==curId)libLoad(d.open)}
-    else if(d.hist){let H=[];try{H=JSON.parse(localStorage.getItem('drawmusic.h.'+d.hist)||'[]')}catch(err){}const nm=(libGet()[d.hist]||{}).t||'Untitled';
-      f.innerHTML=`<h2>Earlier versions</h2><p class="note">${esc(nm)}: a version is kept every few minutes while you work (the last 12).</p><ul class="ilist lib">${H.slice().reverse().map((h,k)=>{let n=0,b=0;try{const x=JSON.parse(h.s);n=x.parts.length;b=x.measures.length}catch(err){}return `<li><span class="open"><b>${new Date(h.at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}</b><small>${n} instrument${n>1?'s':''}, ${b} bars</small></span><span><button type="button" class="btn" data-rest="${H.length-1-k}" data-of="${d.hist}">Restore</button></span></li>`}).join('')||'<li>No earlier versions yet.</li>'}</ul><div class="row end"><button type="button" class="btn" data-back="1">Back</button><button class="btn pri">Close</button></div>`}
+    else if(d.hist){const H=await allVersions(d.hist);hView=H;const nm=(libAll()[d.hist]||{}).t||'Untitled';
+      f.innerHTML=`<h2>Earlier versions</h2><p class="note">${esc(nm)}: a version is kept every few minutes while you work (the last 40).</p><ul class="ilist lib">${H.slice().reverse().map((h,k)=>{let n=0,b=0;try{const x=JSON.parse(h.s);n=x.parts.length;b=x.measures.length}catch(err){}return `<li><span class="open"><b>${new Date(h.at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}</b><small>${n} instrument${n>1?'s':''}, ${b} bars</small></span><span><button type="button" class="btn" data-rest="${H.length-1-k}" data-of="${d.hist}">Restore</button></span></li>`}).join('')||'<li>No earlier versions yet.</li>'}</ul><div class="row end"><button type="button" class="btn" data-back="1">Back</button><button class="btn pri">Close</button></div>`}
     else if(d.back)draw();
-    else if(d.rest!=null){const H=JSON.parse(localStorage.getItem('drawmusic.h.'+d.of)||'[]'),h=H[+d.rest];if(!h)return;md.hidden=true;if(d.of!==curId)libLoad(d.of);stop();undo.push(JSON.stringify(sc));redo=[];sc=migrate(JSON.parse(h.s));prune();save();render();toast('Restored the version from '+new Date(h.at).toLocaleTimeString([], {timeStyle:'short'})+'. Undo brings back the newer one.')}
-    else if(d.dup){try{const raw=localStorage.getItem('drawmusic.s.'+d.dup),nid_='s'+Date.now().toString(36),L=libGet();const x=JSON.parse(raw);x.title=(x.title||'Untitled')+' (copy)';localStorage.setItem('drawmusic.s.'+nid_,JSON.stringify(x));L[nid_]={...L[d.dup],t:x.title,at:Date.now()};libSet(L);draw()}catch(err){toast('Could not duplicate.')}}
-    else if(d.del){if(armed!==d.del){armed=d.del;draw();return}const L=libGet();delete L[d.del];libSet(L);try{localStorage.removeItem('drawmusic.s.'+d.del);localStorage.removeItem('drawmusic.h.'+d.del)}catch(err){}if(d.del===curId){curId=null;try{localStorage.removeItem('drawmusic.cur')}catch(err){}}armed=null;draw()}
+    else if(d.rest!=null){const h=hView[+d.rest];if(!h)return;md.hidden=true;if(d.of!==curId)await libLoad(d.of);stop();undo.push(JSON.stringify(sc));redo=[];sc=migrate(JSON.parse(h.s));prune();save();render();toast('Restored the version from '+new Date(h.at).toLocaleTimeString([], {timeStyle:'short'})+'. Undo brings back the newer one.')}
+    else if(d.dup){try{const c=await bestCopy(d.dup),nid_='s'+Date.now().toString(36),L=libGet();const x=JSON.parse(c.s);x.title=(x.title||'Untitled')+' (copy)';const js=JSON.stringify(x),meta={...libAll()[d.dup],t:x.title,at:Date.now()};try{localStorage.setItem('drawmusic.s.'+nid_,js);L[nid_]=meta;libSet(L)}catch(e2){}await vaultSave(nid_,meta,js);draw()}catch(err){toast('Could not duplicate.')}}
+    else if(d.del){if(armed!==d.del){armed=d.del;draw();return}const c=await bestCopy(d.del),meta=libAll()[d.del]||{};if(c){try{await VAULT.put('trash',d.del,{id:d.del,...meta,s:c.s,del:Date.now()})}catch(err){toast('Could not keep a copy in Recently deleted, so the score was not deleted.');armed=null;draw();return}}
+      const L=libGet();delete L[d.del];libSet(L);try{localStorage.removeItem('drawmusic.s.'+d.del);localStorage.removeItem('drawmusic.h.'+d.del)}catch(err){}try{await VAULT.del('scores',d.del)}catch(err){}delete VMETA[d.del];if(d.del===curId){curId=null;try{localStorage.removeItem('drawmusic.cur')}catch(err){}}armed=null;draw()}
     else if(d.x==='new'){md.hidden=true;newDlg()}
     else if(d.x==='offline'){offlineDlg()}
-    else if(d.x==='paste'){pasteLinkDlg()}};
-  f.onchange=e=>{if(e.target.dataset.x==='file'&&e.target.files[0]){md.hidden=true;curId=null;openFile(e.target.files[0])}};
+    else if(d.x==='paste'){pasteLinkDlg()}
+    else if(d.x==='backup'){backupAll()}
+    else if(d.x==='trash'){let T=[];try{T=(await VAULT.all('trash')).filter(x=>Date.now()-x.del<30*86400e3).sort((a,b)=>b.del-a.del)}catch(err){}tView=T;
+      f.innerHTML=`<h2>Recently deleted</h2><p class="note">Deleted scores are kept here for 30 days.</p><ul class="ilist lib">${T.map((x,k)=>`<li><span class="open"><b>${esc(x.t||'Untitled')}</b><small>deleted ${new Date(x.del).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}</small></span><span><button type="button" class="btn" data-untrash="${k}">Restore</button></span></li>`).join('')||'<li>Nothing deleted recently.</li>'}</ul><div class="row end"><button type="button" class="btn" data-back="1">Back</button><button class="btn pri">Close</button></div>`}
+    else if(d.untrash!=null){const x=tView[+d.untrash];if(!x)return;const L=libGet(),meta={t:x.t,at:Date.now(),n:x.n,b:x.b};try{localStorage.setItem('drawmusic.s.'+x.id,x.s);L[x.id]=meta;libSet(L)}catch(err){}await vaultSave(x.id,meta,x.s);try{await VAULT.del('trash',x.id)}catch(err){}toast(`Restored “${x.t||'Untitled'}”.`);draw()}};
+  f.onchange=async e=>{if(e.target.dataset.x==='file'&&e.target.files[0]){md.hidden=true;curId=null;openFile(e.target.files[0])}
+    if(e.target.dataset.x==='restore'&&e.target.files[0]){try{const B=JSON.parse(await e.target.files[0].text());if(B.kind!=='drawmusic-backup')throw 0;await restoreBackup(B)}catch(err){toast('That file isn’t a DrawMusic backup. (A single score opens with Open a file.)')}}};
   f.onsubmit=e=>{e.preventDefault();md.hidden=true;f.onclick=f.onchange=null}}
 
 /* ---------- command search ---------- */
@@ -2989,6 +3036,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Your scores are safer</b>: every save now also goes to a second, much larger safety copy on the device (and opening always takes the newest copy, so a full storage can’t lose work). DrawMusic asks the browser not to clear its data. In Scores: <b>⬇ Back up all scores</b> (one file for Files or iCloud Drive), <b>Restore a backup</b> (only adds, never replaces) and <b>🗑 Recently deleted</b> (30 days). Earlier versions now keep the last 40.</li>
   <li><b>Sharing</b>: links are now about four times shorter. Share offers a link or the project file (AirDrop, Messages, Mail, Files…). In Scores, <b>🔗 Paste a link</b> opens a link inside the Home Screen app, and a link opened in Safari offers to copy it for the app.</li>
   <li><b>⇲ Fit bars here</b>: when zoomed in, this button next to ⤢ Fit lays the music out again at about the size you zoomed to (bigger notes, fewer bars on a line), keeping the bar you were looking at in view.</li>
   <li><b>Fix</b>: while zoomed in, the green playback line moves together with the score when you move around, without lagging or wobbling; it stays on the note that is playing.</li>
@@ -3085,7 +3133,7 @@ function fromMIDI(buf,fname,opts){const d=new DataView(buf);let p=0;const u32=()
   if(trunc)warn.add('overlapping notes were shortened (one voice per staff)');
   return{score:migrate(sc),warnings:[...warn]}}
 async function openFile(f){try{const nm=f.name.toLowerCase();let r;
-    if(nm.endsWith('.json')){const s=JSON.parse(await f.text());if(!s.measures||!s.parts)throw new Error('That is not a DrawMusic project.');r={score:migrate(s),warnings:[]}}
+    if(nm.endsWith('.json')){const s=JSON.parse(await f.text());if(s&&s.kind==='drawmusic-backup')return restoreBackup(s);if(!s.measures||!s.parts)throw new Error('That is not a DrawMusic project.');r={score:migrate(s),warnings:[]}}
     else if(/\.midi?$/.test(nm))r=fromMIDI(await f.arrayBuffer(),f.name);
     else if(nm.endsWith('.mxl'))r=fromMusicXML(await unzip(await f.arrayBuffer()));
     else r=fromMusicXML(await f.text());
@@ -3701,7 +3749,7 @@ async function boot(){render();
   const t0=Date.now();await new Promise(ok=>{const prev=verovio.module.onRuntimeInitialized;verovio.module.onRuntimeInitialized=()=>{if(prev)prev();ok()};
     const iv=setInterval(()=>{if(verovio.module.calledRun||Date.now()-t0>30000){clearInterval(iv);ok()}},100)});
   try{tk=new verovio.toolkit()}catch(e){paper.innerHTML='<p class="wait">The engraver failed to start in this browser.</p>';return}
-  if(!sel)sel={g:0,m:0,i:0,ni:null};render();setTimeout(()=>OFF.keepBasics().catch(()=>{}),4000);const shared=/^#[sz]=/.test(location.hash);if(shared)openShared();else if(firstVisit)setTimeout(()=>{if($('#modal').hidden)newDlg(true)},350);if(prefs.seen!==WHATSNEW){if(returning&&!/[?&]test\b/.test(location.search))setTimeout(whatsNew,900);else{prefs.seen=WHATSNEW;savePrefs()}}}
+  if(!sel)sel={g:0,m:0,i:0,ni:null};render();setTimeout(()=>OFF.keepBasics().catch(()=>{}),4000);vaultStart();const shared=/^#[sz]=/.test(location.hash);if(shared)openShared();else if(firstVisit)setTimeout(()=>{if($('#modal').hidden)newDlg(true)},350);if(prefs.seen!==WHATSNEW){if(returning&&!/[?&]test\b/.test(location.search))setTimeout(whatsNew,900);else{prefs.seen=WHATSNEW;savePrefs()}}}
 window.DM={get score(){return sc},set score(v){sc=v;render()},render};
 if(/[?&]test\b/.test(location.search))window.DM.ev=c=>eval(c);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;let reloading=false;
