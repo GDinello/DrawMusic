@@ -20,7 +20,7 @@ Undo, Redo, Loop and Play sit next to the tabs (on a phone, on the row under the
 
 ## Help
 
-- **? Help** (or the `?` key) explains every function in sections you can open and close: Getting around, Writing notes, Selecting and editing, Rhythm and bars, Pitch, Marks and text, Contemporary notation, Drawing, The score, Composing tools, Playback, Your scores, Sharing and export, and a table of keyboard shortcuts. A search box shows only the matching lines; Open all / Close all; the sections you keep open are remembered; What's new is one tap away.
+- **? Help** (or the `?` key) explains every function in sections you can open and close: Getting around, Writing notes, Selecting and editing, Rhythm and bars, Pitch, Marks and text, Contemporary notation, Drawing, The score, Composing tools, Playback, Your scores, Sharing and export, and a table of keyboard shortcuts. A search box shows only the matching lines; Open all / Close all; the sections you keep open are remembered; What's new is one tap away. Section titles name the tab or menu they are about (Write tab, Marks tab, Scores button…), and each function carries a 📍 tag that says where to find it. The **?** button is highlighted in orange.
 
 ## Layout
 
