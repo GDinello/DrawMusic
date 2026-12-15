@@ -2149,7 +2149,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.13k';
+const APPV='2026.12.15a';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2386,7 +2386,7 @@ function libLoad(id){try{const s_=JSON.parse(localStorage.getItem('drawmusic.s.'
 function libraryDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;let armed=null;
   const draw=()=>{const L=Object.entries(libGet()).sort((a,b)=>b[1].at-a[1].at);f.innerHTML=`<h2>Your scores</h2><p class="note">Kept on this device and saved as you work.</p>
     <ul class="ilist lib">${L.map(([id,x])=>`<li${id===curId?' class="cur"':''}><button type="button" class="open" data-open="${id}"><b>${esc(x.t)}</b><small>${new Date(x.at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})} · ${x.n} instrument${x.n>1?'s':''}, ${x.b} bars${id===curId?' · open now':''}</small></button><span><button type="button" class="btn" data-hist="${id}" aria-label="Earlier versions of ${esc(x.t)}" title="Earlier versions">🕘</button><button type="button" class="btn" data-dup="${id}" aria-label="Duplicate ${esc(x.t)}">⧉</button><button type="button" class="btn${armed===id?' danger':''}" data-del="${id}" aria-label="Delete ${esc(x.t)}">${armed===id?'Delete?':'✕'}</button></span></li>`).join('')||'<li>No scores yet.</li>'}</ul>
-    <div class="row"><button type="button" class="btn pri" data-x="new">New score</button><label class="btn">Open a file<input type="file" data-x="file" accept=".musicxml,.xml,.mxl,.mid,.midi,.json" hidden></label></div>
+    <div class="row"><button type="button" class="btn pri" data-x="new">New score</button><label class="btn">Open a file<input type="file" data-x="file" accept=".musicxml,.xml,.mxl,.mid,.midi,.json" hidden></label><button type="button" class="btn" data-x="paste">🔗 Paste a link</button></div>
     <div class="row"><button type="button" class="btn" data-x="offline">✈︎ Use offline…</button></div><p class="note" style="margin-top:2px">Check what's saved on this device and download the sounds so DrawMusic works without internet.</p><div class="row end"><button class="btn">Close</button></div>`};
   draw();
   f.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -2398,7 +2398,8 @@ function libraryDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;let armed
     else if(d.dup){try{const raw=localStorage.getItem('drawmusic.s.'+d.dup),nid_='s'+Date.now().toString(36),L=libGet();const x=JSON.parse(raw);x.title=(x.title||'Untitled')+' (copy)';localStorage.setItem('drawmusic.s.'+nid_,JSON.stringify(x));L[nid_]={...L[d.dup],t:x.title,at:Date.now()};libSet(L);draw()}catch(err){toast('Could not duplicate.')}}
     else if(d.del){if(armed!==d.del){armed=d.del;draw();return}const L=libGet();delete L[d.del];libSet(L);try{localStorage.removeItem('drawmusic.s.'+d.del);localStorage.removeItem('drawmusic.h.'+d.del)}catch(err){}if(d.del===curId){curId=null;try{localStorage.removeItem('drawmusic.cur')}catch(err){}}armed=null;draw()}
     else if(d.x==='new'){md.hidden=true;newDlg()}
-    else if(d.x==='offline'){offlineDlg()}};
+    else if(d.x==='offline'){offlineDlg()}
+    else if(d.x==='paste'){pasteLinkDlg()}};
   f.onchange=e=>{if(e.target.dataset.x==='file'&&e.target.files[0]){md.hidden=true;curId=null;openFile(e.target.files[0])}};
   f.onsubmit=e=>{e.preventDefault();md.hidden=true;f.onclick=f.onchange=null}}
 
@@ -2924,18 +2925,45 @@ async function exportStems(pis,click,mix){if(!pis.length&&!click)return toast('C
 const b64u={enc:u8=>{let s_='';for(let i=0;i<u8.length;i+=8192)s_+=String.fromCharCode(...u8.subarray(i,i+8192));return btoa(s_).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
   dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t+'==='.slice((t.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))}};
 async function zipText(t,unzip){const S=unzip?DecompressionStream:CompressionStream,st=new Blob([t]).stream().pipeThrough(new S('deflate-raw'));return new Uint8Array(await new Response(st).arrayBuffer())}
-async function shareLink(){if(!window.CompressionStream)return toast('This browser can’t make share links; send the project file instead (Save).');
-  const x=JSON.parse(JSON.stringify(sc));let dropped=0;(x.media||[]).forEach(m=>{if(m.img&&m.img.length>4000){delete m.img;dropped++}});
-  const data=b64u.enc(await zipText(JSON.stringify(x))),url=location.origin+location.pathname+'#s='+data,kb=Math.round(url.length/1024);
-  const note=(dropped?' Waveform pictures are left out of links.':'')+(url.length>60000?' This link is long: some messaging apps may cut it, so for this score the project file (Save) is safer.':'');
-  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:sc.title||'DrawMusic score',url});toast('Shared.'+note);return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(url);toast(`Link copied (${kb} KB). Whoever opens it gets their own copy of the score.`+note)}
-  catch(e){dialog(`<h2>Share as a link</h2><p class="note">Copy this link. Whoever opens it gets their own copy of the score.${note}</p><textarea readonly rows="4" style="width:100%">${esc(url)}</textarea>`,()=>{})}}
-async function openShared(){const h=location.hash;if(!h.startsWith('#s='))return false;history.replaceState(null,'',location.pathname+location.search);
-  let x;try{x=JSON.parse(new TextDecoder().decode(await zipText(b64u.dec(h.slice(3)),true)));if(!x.measures||!x.parts)throw 0}catch(e){toast('That link doesn’t contain a readable score (it may have been cut off).');return true}
-  dialog(`<h2>Open a shared score</h2><p><b>${esc(x.title||'Untitled')}</b>${x.composer?' · '+esc(x.composer):''}</p><p class="note">It opens as a new score in your library; the score you were working on stays saved there.</p>`,
-    ()=>{try{libStore()}catch(e){}stop();undo=[];redo=[];sc=migrate(x);curId=null;try{localStorage.removeItem('drawmusic.cur')}catch(e){}focus=null;sel={g:0,m:0,i:0,ni:null};save();render();toast(`Opened “${sc.title||'Untitled'}”.`)});return true}
-addEventListener('hashchange',()=>{if(location.hash.startsWith('#s='))openShared()});
+/* links: the score is packed into the link itself (nothing is uploaded). Notes and events lose the ids nothing points to (they are made
+   again when the link is opened) and the rest are renumbered (x0, x1…): links are about a quarter of the old length; old #s= links still open. */
+function packIds(x){const map=new Map();let k=0;const walk=o=>{if(Array.isArray(o))o.forEach(walk);else if(o&&typeof o==='object'){if(typeof o.id==='string'&&!map.has(o.id))map.set(o.id,'x'+(k++).toString(36));for(const v of Object.values(o))walk(v)}};walk(x);
+  const rp=o=>Array.isArray(o)?o.map(rp):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([kk,v])=>[kk,typeof v==='string'&&map.has(v)?map.get(v):rp(v)])):o;return rp(x)}
+function slimIds(x){const ref=new Set(),walk=(o,k)=>{if(Array.isArray(o))o.forEach(v=>walk(v,k));else if(o&&typeof o==='object'){for(const[kk,v]of Object.entries(o))if(kk!=='id')walk(v,kk)}else if(typeof o==='string')ref.add(o)};
+  walk({...x,measures:x.measures.map(M=>{const c={...M};VK.forEach(k=>delete c[k]);return c})});x.measures.forEach(M=>VK.forEach(k=>(M[k]||[]).forEach(evs=>(evs||[]).forEach(e=>{for(const[kk,v]of Object.entries(e))if(kk!=='id'&&kk!=='n')walk(v,kk);(e.n||[]).forEach(n=>{for(const[kk,v]of Object.entries(n))if(kk!=='id')walk(v,kk)})}))));
+  x.measures.forEach(M=>VK.forEach(k=>(M[k]||[]).forEach(evs=>(evs||[]).forEach(e=>{if(!ref.has(e.id))delete e.id;(e.n||[]).forEach(n=>{if(!ref.has(n.id))delete n.id})}))));return x}
+function fillIds(x){(x.measures||[]).forEach(M=>VK.forEach(k=>(M[k]||[]).forEach(evs=>(evs||[]).forEach(e=>{if(!e.id)e.id=nid('e');(e.n||[]).forEach(n=>{if(!n.id)n.id=nid('n')})}))));return x}
+async function makeLink(){const x=JSON.parse(JSON.stringify(sc));let dropped=0;(x.media||[]).forEach(m=>{if(m.img&&m.img.length>4000){delete m.img;dropped++}});
+  const data=b64u.enc(await zipText(JSON.stringify(packIds(slimIds(x)))));return{url:location.origin+location.pathname+'#z='+data,dropped}}
+async function readLink(text){const m=/#([sz])=([A-Za-z0-9_-]+)/.exec(String(text||'').trim())||(/^([A-Za-z0-9_-]{40,})$/.test(String(text||'').trim())?[0,'z',String(text).trim()]:null);if(!m)return null;
+  try{const x=JSON.parse(new TextDecoder().decode(await zipText(b64u.dec(m[2]),true)));return x&&x.measures&&x.parts?fillIds(x):null}catch(e){return null}}
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function projFile(){return new File([JSON.stringify(sc)],fname()+'.drawmusic.json',{type:'application/json'})}
+/* Share: as a link (opens in any browser) or as the project file (AirDrop, Messages, Mail, Files…) */
+async function shareLink(){const md=$('#modal'),f=$('#dlg');if(!window.CompressionStream)return toast('This browser can’t make share links; send the project file instead (Save).');
+  const L=await makeLink(),kb=Math.max(1,Math.round(L.url.length/1024)),long=L.url.length>30000,file=projFile(),canFile=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+  md.hidden=false;f.onsubmit=e=>{e.preventDefault();closeDlg()};
+  f.innerHTML=`<h2>Share “${esc(sc.title||'Untitled')}”</h2>
+    <div class="row"><button type="button" class="btn pri" data-sh="link">🔗 Send a link <small>(${kb} KB)</small></button><button type="button" class="btn" data-sh="file">📄 Send the file</button></div>
+    <p class="note">A <b>link</b> holds the whole score, so nothing is uploaded and it never expires; whoever opens it gets their own copy.${long?' This one is long: Messages, Mail and AirDrop handle it, but some chat apps cut long links — for those, send the file.':''}${L.dropped?' Waveform pictures are left out of links.':''}</p>
+    <p class="note">The <b>file</b> (${esc(file.name)}) works everywhere: AirDrop, Messages, Mail, WhatsApp or Files. To open it: <b>Scores → Open a file</b>.</p>
+    <p class="note">From Safari to the DrawMusic app on your Home Screen (they keep separate scores): copy the link here, then in the app tap <b>Scores → Paste a link</b>.</p>
+    <div class="row"><button type="button" class="btn" data-sh="copy">Copy the link</button></div><div class="row end"><button class="btn">Close</button></div>`;
+  f.onclick=async e=>{const b=e.target.closest('[data-sh]');if(!b)return;const k=b.dataset.sh;
+    if(k==='copy'){try{await navigator.clipboard.writeText(L.url);toast(`Link copied (${kb} KB).`)}catch(x){prompt('Copy this link:',L.url)}return}
+    if(k==='link'){if(navigator.share){try{await navigator.share({title:sc.title||'DrawMusic score',url:L.url});closeDlg();toast('Shared.');return}catch(x){if(x&&x.name==='AbortError')return}}try{await navigator.clipboard.writeText(L.url);closeDlg();toast(`Link copied (${kb} KB).`)}catch(x){prompt('Copy this link:',L.url)}return}
+    if(k==='file'){if(canFile){try{await navigator.share({files:[file],title:sc.title||'DrawMusic score'});closeDlg();toast('Shared.');return}catch(x){if(x&&x.name==='AbortError')return}}download(file.name,JSON.stringify(sc,null,1),'application/json');closeDlg();toast('Saved the file — send it from your downloads.')}}}
+/* open a score that came in a link (in the address, or pasted) */
+function openSharedScore(x,fromUrl){const inSafari=fromUrl&&!standalone()&&/iP(hone|ad|od)|Macintosh.*Mobile|Android/.test(navigator.userAgent);
+  dialog(`<h2>Open a shared score</h2><p><b>${esc(x.title||'Untitled')}</b>${x.composer?' · '+esc(x.composer):''}</p><p class="note">It opens as a new score in your library; the score you were working on stays saved there.</p>${inSafari?`<p class="note">Want it in the DrawMusic app on your Home Screen instead? <button type="button" class="btn" data-cp style="min-height:0;padding:3px 10px">Copy the link</button> then open the app and tap <b>Scores → Paste a link</b>.</p>`:''}`,
+    ()=>{try{libStore()}catch(e){}stop();undo=[];redo=[];sc=migrate(x);curId=null;try{localStorage.removeItem('drawmusic.cur')}catch(e){}focus=null;sel={g:0,m:0,i:0,ni:null};save();render();toast(`Opened “${sc.title||'Untitled'}”.`)});
+  const cp=$('#dlg [data-cp]');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(fromUrl);toast('Link copied. Now open the DrawMusic app → Scores → Paste a link.')}catch(e){prompt('Copy this link:',fromUrl)}}}
+async function openShared(){const h=location.hash;if(!/^#[sz]=/.test(h))return false;const full=location.href;history.replaceState(null,'',location.pathname+location.search);
+  const x=await readLink(h);if(!x){toast('That link doesn’t contain a readable score (it may have been cut off). Ask for the file instead.');return true}openSharedScore(x,full);return true}
+function pasteLinkDlg(){dialog(`<h2>Paste a link</h2><p class="note">Paste a DrawMusic share link (for example one copied in Safari or received in a message).</p><textarea name="u" rows="4" style="width:100%" placeholder="https://…#z=…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>`,
+    async v=>{const x=await readLink(v.u);if(!x)return toast('That isn’t a complete DrawMusic link. If it was cut off, ask for the file instead.');openSharedScore(x,null)});
+  const t=$('#dlg [name=u]');if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(c=>{if(/#[sz]=/.test(c)&&!t.value)t.value=c}).catch(()=>{})}
+addEventListener('hashchange',()=>{if(/^#[sz]=/.test(location.hash))openShared()});
 /* ---------- playback line, single-part printing, what's new ---------- */
 /* the green playback line lives inside the score itself, so when the magnified page is moved it moves with the notes, with no lag */
 const PLINE=document.getElementById('pline');
@@ -2961,6 +2989,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Sharing</b>: links are now about four times shorter. Share offers a link or the project file (AirDrop, Messages, Mail, Files…). In Scores, <b>🔗 Paste a link</b> opens a link inside the Home Screen app, and a link opened in Safari offers to copy it for the app.</li>
   <li><b>⇲ Fit bars here</b>: when zoomed in, this button next to ⤢ Fit lays the music out again at about the size you zoomed to (bigger notes, fewer bars on a line), keeping the bar you were looking at in view.</li>
   <li><b>Fix</b>: while zoomed in, the green playback line moves together with the score when you move around, without lagging or wobbling; it stays on the note that is playing.</li>
   <li><b>Zoom into a bar</b>: pinching (or ⌘/Ctrl + scroll, + and −) now magnifies the page like a map, up to 6×, keeping every bar where it is: move around with one finger or the scroll wheel, and tap ⤢ Fit (or the % button) to see the whole width again. Pinching out past the full width still makes the music smaller so more bars fit on a line.</li>
@@ -3672,7 +3701,7 @@ async function boot(){render();
   const t0=Date.now();await new Promise(ok=>{const prev=verovio.module.onRuntimeInitialized;verovio.module.onRuntimeInitialized=()=>{if(prev)prev();ok()};
     const iv=setInterval(()=>{if(verovio.module.calledRun||Date.now()-t0>30000){clearInterval(iv);ok()}},100)});
   try{tk=new verovio.toolkit()}catch(e){paper.innerHTML='<p class="wait">The engraver failed to start in this browser.</p>';return}
-  if(!sel)sel={g:0,m:0,i:0,ni:null};render();setTimeout(()=>OFF.keepBasics().catch(()=>{}),4000);const shared=location.hash.startsWith('#s=');if(shared)openShared();else if(firstVisit)setTimeout(()=>{if($('#modal').hidden)newDlg(true)},350);if(prefs.seen!==WHATSNEW){if(returning&&!/[?&]test\b/.test(location.search))setTimeout(whatsNew,900);else{prefs.seen=WHATSNEW;savePrefs()}}}
+  if(!sel)sel={g:0,m:0,i:0,ni:null};render();setTimeout(()=>OFF.keepBasics().catch(()=>{}),4000);const shared=/^#[sz]=/.test(location.hash);if(shared)openShared();else if(firstVisit)setTimeout(()=>{if($('#modal').hidden)newDlg(true)},350);if(prefs.seen!==WHATSNEW){if(returning&&!/[?&]test\b/.test(location.search))setTimeout(whatsNew,900);else{prefs.seen=WHATSNEW;savePrefs()}}}
 window.DM={get score(){return sc},set score(v){sc=v;render()},render};
 if(/[?&]test\b/.test(location.search))window.DM.ev=c=>eval(c);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;let reloading=false;
