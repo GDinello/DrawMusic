@@ -258,6 +258,10 @@ The app checks for a new version whenever it comes back to the screen and reload
 
 The first time DrawMusic opens it asks for a new score (title, composer, instruments, time, key, bars, tempo), with buttons to open the example (the notebook sketch), open a file, or start from a blank piano score. The example is always available from **⌕ Find → Open the example score**.
 
+## Add to Home Screen
+
+On the first visit in a browser, the welcome screen shows **⊕ Add DrawMusic to your Home Screen** where the browser can install web apps itself (Chrome and Edge on Android and computers): one tap installs it. On iPhone and iPad a web page can't install itself, so a section that opens with a tap shows the steps for that device (Safari → Share → Add to Home Screen), with the other devices underneath. It's also in ⋯ → **Add to Home Screen** and in the search. Inside the installed app it doesn't appear. Scores in the browser and in the Home Screen app are kept separately on iPhone and iPad: move them with Scores → Back up all / Restore backup.
+
 ## Files
 
 - **MIDI files** (.mid) open too: each track becomes an instrument (named from the track or its General MIDI sound; piano parts get two staves split at middle C), with the file's tempo, time and key signature. Notes are quantized to sixteenths, chords are kept, notes crossing a bar line are tied, and drum tracks are left out. Overlapping notes are shortened to one voice per staff.
