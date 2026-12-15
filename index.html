@@ -2150,7 +2150,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.15c';
+const APPV='2026.12.15d';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2985,19 +2985,36 @@ async function makeLink(){const x=JSON.parse(JSON.stringify(sc));let dropped=0;(
   const data=b64u.enc(await zipText(JSON.stringify(packIds(slimIds(x)))));return{url:location.origin+location.pathname+'#z='+data,dropped}}
 async function readLink(text){const m=/#([sz])=([A-Za-z0-9_-]+)/.exec(String(text||'').trim())||(/^([A-Za-z0-9_-]{40,})$/.test(String(text||'').trim())?[0,'z',String(text).trim()]:null);if(!m)return null;
   try{const x=JSON.parse(new TextDecoder().decode(await zipText(b64u.dec(m[2]),true)));return x&&x.measures&&x.parts?fillIds(x):null}catch(e){return null}}
+/* short links: the score is kept for a while (1 hour, 1 day or 1 week) by the DrawMusic link service and then deleted by itself;
+   the link only carries its code (#k=…). Without the service, or if it fails, the long link is used. */
+const SHORT_API='';
+const shortApi=()=>(prefs.shortApi||SHORT_API||'').replace(/\/+$/,'');
+async function makeShort(ttl){const x=JSON.parse(JSON.stringify(sc));(x.media||[]).forEach(m=>{if(m.img&&m.img.length>4000)delete m.img});const bytes=await zipText(JSON.stringify(packIds(slimIds(x))));
+  const r=await fetch(shortApi()+'/s?ttl='+ttl,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:bytes});if(!r.ok)throw new Error(r.status===413?'too big':'service '+r.status);const j=await r.json();if(!j.id)throw new Error('no id');
+  return{url:location.origin+location.pathname+'#k='+j.id,expires:j.expires}}
+async function readShort(id){let r;try{r=await fetch(shortApi()+'/s/'+encodeURIComponent(id))}catch(e){return{err:'offline'}}if(r.status===404)return{err:'expired'};if(!r.ok)return{err:'service'};
+  try{const x=JSON.parse(new TextDecoder().decode(await zipText(new Uint8Array(await r.arrayBuffer()),true)));return x&&x.measures&&x.parts?{x:fillIds(x)}:{err:'bad'}}catch(e){return{err:'bad'}}}
+const shortMsg=e=>e==='expired'?'This link has expired (short links last only a limited time). Ask for a new link or for the file.':e==='offline'?'Opening a short link needs an internet connection.':'That short link couldn’t be opened. Ask for a new link or for the file.';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function projFile(){return new File([JSON.stringify(sc)],fname()+'.drawmusic.json',{type:'application/json'})}
 /* Share: as a link (opens in any browser) or as the project file (AirDrop, Messages, Mail, Files…) */
 async function shareLink(){const md=$('#modal'),f=$('#dlg');if(!window.CompressionStream)return toast('This browser can’t make share links; send the project file instead (Save).');
   const L=await makeLink(),kb=Math.max(1,Math.round(L.url.length/1024)),long=L.url.length>30000,file=projFile(),canFile=!!(navigator.canShare&&navigator.canShare({files:[file]}));
   md.hidden=false;f.onsubmit=e=>{e.preventDefault();closeDlg()};
+  const SH=!!shortApi();
   f.innerHTML=`<h2>Share “${esc(sc.title||'Untitled')}”</h2>
-    <div class="row"><button type="button" class="btn pri" data-sh="link">🔗 Send a link <small>(${kb} KB)</small></button><button type="button" class="btn" data-sh="file">📄 Send the file</button></div>
-    <p class="note">A <b>link</b> holds the whole score, so nothing is uploaded and it never expires; whoever opens it gets their own copy.${long?' This one is long: Messages, Mail and AirDrop handle it, but some chat apps cut long links — for those, send the file.':''}${L.dropped?' Waveform pictures are left out of links.':''}</p>
+    ${SH?`<div class="row"><button type="button" class="btn pri" data-sh="short">🔗 Send a short link</button><label>Lasts<select name="ttl"><option value="3600">1 hour</option><option value="86400" selected>1 day</option><option value="604800">1 week</option></select></label></div>
+    <p class="note">A <b>short link</b> keeps a copy of the score online only for that time, then it is deleted by itself. Whoever opens it in time gets their own copy to keep.</p>`:''}
+    <div class="row"><button type="button" class="btn${SH?'':' pri'}" data-sh="link">🔗 Send a ${SH?'long ':''}link <small>(${kb} KB)</small></button><button type="button" class="btn" data-sh="file">📄 Send the file</button></div>
+    <p class="note">A ${SH?'<b>long link</b>':'<b>link</b>'} holds the whole score, so nothing is uploaded and it never expires; whoever opens it gets their own copy.${long?' This one is long: Messages, Mail and AirDrop handle it, but some chat apps cut long links — for those, send the file.':''}${L.dropped?' Waveform pictures are left out of links.':''}</p>
     <p class="note">The <b>file</b> (${esc(file.name)}) works everywhere: AirDrop, Messages, Mail, WhatsApp or Files. To open it: <b>Scores → Open a file</b>.</p>
     <p class="note">From Safari to the DrawMusic app on your Home Screen (they keep separate scores): copy the link here, then in the app tap <b>Scores → Paste a link</b>.</p>
     <div class="row"><button type="button" class="btn" data-sh="copy">Copy the link</button></div><div class="row end"><button class="btn">Close</button></div>`;
   f.onclick=async e=>{const b=e.target.closest('[data-sh]');if(!b)return;const k=b.dataset.sh;
+    if(k==='short'){const ttl=+(f.querySelector('[name=ttl]')||{}).value||86400;b.disabled=true;b.textContent='Making the link…';let S;try{S=await makeShort(ttl)}catch(x){b.disabled=false;b.textContent='🔗 Send a short link';toast(x.message==='too big'?'This score is too big for a short link: send the long link or the file.':'Couldn’t make a short link right now (no connection?). Sending the long link instead.');if(x.message==='too big')return;S=null}
+      const url=S?S.url:L.url,until=S?' It works until '+new Date(S.expires).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})+'.':' (The short link couldn’t be made, so this is the long link.)';
+      if(navigator.share){try{await navigator.share({title:sc.title||'DrawMusic score',url});closeDlg();toast('Shared.'+until);return}catch(x){if(x&&x.name==='AbortError'){b.disabled=false;b.textContent='🔗 Send a short link';return}}}
+      try{await navigator.clipboard.writeText(url);closeDlg();toast('Link copied.'+until)}catch(x){prompt('Copy this link:',url)}return}
     if(k==='copy'){try{await navigator.clipboard.writeText(L.url);toast(`Link copied (${kb} KB).`)}catch(x){prompt('Copy this link:',L.url)}return}
     if(k==='link'){if(navigator.share){try{await navigator.share({title:sc.title||'DrawMusic score',url:L.url});closeDlg();toast('Shared.');return}catch(x){if(x&&x.name==='AbortError')return}}try{await navigator.clipboard.writeText(L.url);closeDlg();toast(`Link copied (${kb} KB).`)}catch(x){prompt('Copy this link:',L.url)}return}
     if(k==='file'){if(canFile){try{await navigator.share({files:[file],title:sc.title||'DrawMusic score'});closeDlg();toast('Shared.');return}catch(x){if(x&&x.name==='AbortError')return}}download(file.name,JSON.stringify(sc,null,1),'application/json');closeDlg();toast('Saved the file — send it from your downloads.')}}}
@@ -3006,12 +3023,14 @@ function openSharedScore(x,fromUrl){const inSafari=fromUrl&&!standalone()&&/iP(h
   dialog(`<h2>Open a shared score</h2><p><b>${esc(x.title||'Untitled')}</b>${x.composer?' · '+esc(x.composer):''}</p><p class="note">It opens as a new score in your library; the score you were working on stays saved there.</p>${inSafari?`<p class="note">Want it in the DrawMusic app on your Home Screen instead? <button type="button" class="btn" data-cp style="min-height:0;padding:3px 10px">Copy the link</button> then open the app and tap <b>Scores → Paste a link</b>.</p>`:''}`,
     ()=>{try{libStore()}catch(e){}stop();undo=[];redo=[];sc=migrate(x);curId=null;try{localStorage.removeItem('drawmusic.cur')}catch(e){}focus=null;sel={g:0,m:0,i:0,ni:null};save();render();toast(`Opened “${sc.title||'Untitled'}”.`)});
   const cp=$('#dlg [data-cp]');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(fromUrl);toast('Link copied. Now open the DrawMusic app → Scores → Paste a link.')}catch(e){prompt('Copy this link:',fromUrl)}}}
-async function openShared(){const h=location.hash;if(!/^#[sz]=/.test(h))return false;const full=location.href;history.replaceState(null,'',location.pathname+location.search);
+async function openShared(){const h=location.hash;if(!/^#[szk]=/.test(h))return false;const full=location.href;history.replaceState(null,'',location.pathname+location.search);
+  if(h.startsWith('#k=')){const R=await readShort(h.slice(3));if(R.err){dialog(`<h2>Shared score</h2><p class="note">${shortMsg(R.err)}</p>`,()=>{});return true}openSharedScore(R.x,full);return true}
   const x=await readLink(h);if(!x){toast('That link doesn’t contain a readable score (it may have been cut off). Ask for the file instead.');return true}openSharedScore(x,full);return true}
 function pasteLinkDlg(){dialog(`<h2>Paste a link</h2><p class="note">Paste a DrawMusic share link (for example one copied in Safari or received in a message).</p><textarea name="u" rows="4" style="width:100%" placeholder="https://…#z=…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>`,
-    async v=>{const x=await readLink(v.u);if(!x)return toast('That isn’t a complete DrawMusic link. If it was cut off, ask for the file instead.');openSharedScore(x,null)});
-  const t=$('#dlg [name=u]');if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(c=>{if(/#[sz]=/.test(c)&&!t.value)t.value=c}).catch(()=>{})}
-addEventListener('hashchange',()=>{if(/^#[sz]=/.test(location.hash))openShared()});
+    async v=>{const k=/#k=([A-Za-z0-9]{6,16})/.exec(v.u||'');if(k){const R=await readShort(k[1]);if(R.err)return toast(shortMsg(R.err));return openSharedScore(R.x,null)}
+      const x=await readLink(v.u);if(!x)return toast('That isn’t a complete DrawMusic link. If it was cut off, ask for the file instead.');openSharedScore(x,null)});
+  const t=$('#dlg [name=u]');if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(c=>{if(/#[szk]=/.test(c)&&!t.value)t.value=c}).catch(()=>{})}
+addEventListener('hashchange',()=>{if(/^#[szk]=/.test(location.hash))openShared()});
 /* ---------- playback line, single-part printing, what's new ---------- */
 /* the green playback line lives inside the score itself, so when the magnified page is moved it moves with the notes, with no lag */
 const PLINE=document.getElementById('pline');
@@ -3037,6 +3056,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Short links</b> (once the link service is switched on): Share → Send a short link makes a link of a few characters that lasts 1 hour, 1 day or 1 week and is then deleted by itself. Long links and files still work as before.</li>
   <li><b>Your scores are safer</b>: every save now also goes to a second, much larger safety copy on the device (and opening always takes the newest copy, so a full storage can’t lose work). DrawMusic asks the browser not to clear its data. In Scores: <b>⬇ Back up all scores</b> (one file for Files or iCloud Drive), <b>Restore a backup</b> (only adds, never replaces) and <b>🗑 Recently deleted</b> (30 days). Earlier versions now keep the last 40.</li>
   <li><b>Sharing</b>: links are now about four times shorter. Share offers a link or the project file (AirDrop, Messages, Mail, Files…). In Scores, <b>🔗 Paste a link</b> opens a link inside the Home Screen app, and a link opened in Safari offers to copy it for the app.</li>
   <li><b>⇲ Fit bars here</b>: when zoomed in, this button next to ⤢ Fit lays the music out again at about the size you zoomed to (bigger notes, fewer bars on a line), keeping the bar you were looking at in view.</li>
@@ -3750,7 +3770,7 @@ async function boot(){render();
   const t0=Date.now();await new Promise(ok=>{const prev=verovio.module.onRuntimeInitialized;verovio.module.onRuntimeInitialized=()=>{if(prev)prev();ok()};
     const iv=setInterval(()=>{if(verovio.module.calledRun||Date.now()-t0>30000){clearInterval(iv);ok()}},100)});
   try{tk=new verovio.toolkit()}catch(e){paper.innerHTML='<p class="wait">The engraver failed to start in this browser.</p>';return}
-  if(!sel)sel={g:0,m:0,i:0,ni:null};render();setTimeout(()=>OFF.keepBasics().catch(()=>{}),4000);vaultStart();const shared=/^#[sz]=/.test(location.hash);if(shared)openShared();else if(firstVisit)setTimeout(()=>{if($('#modal').hidden)newDlg(true)},350);if(prefs.seen!==WHATSNEW){if(returning&&!/[?&]test\b/.test(location.search))setTimeout(whatsNew,900);else{prefs.seen=WHATSNEW;savePrefs()}}}
+  if(!sel)sel={g:0,m:0,i:0,ni:null};render();setTimeout(()=>OFF.keepBasics().catch(()=>{}),4000);vaultStart();const shared=/^#[szk]=/.test(location.hash);if(shared)openShared();else if(firstVisit)setTimeout(()=>{if($('#modal').hidden)newDlg(true)},350);if(prefs.seen!==WHATSNEW){if(returning&&!/[?&]test\b/.test(location.search))setTimeout(whatsNew,900);else{prefs.seen=WHATSNEW;savePrefs()}}}
 window.DM={get score(){return sc},set score(v){sc=v;render()},render};
 if(/[?&]test\b/.test(location.search))window.DM.ev=c=>eval(c);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;let reloading=false;
