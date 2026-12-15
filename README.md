@@ -18,6 +18,10 @@ Engraving is done by [Verovio](https://www.verovio.org), loaded from a CDN.
 
 Undo, Redo, Loop and Play sit next to the tabs (on a phone, on the row under them); **‹ ›** next to **⬚ Range** step through the notes.
 
+## Help
+
+- **? Help** (or the `?` key) explains every function in sections you can open and close: Getting around, Writing notes, Selecting and editing, Rhythm and bars, Pitch, Marks and text, Contemporary notation, Drawing, The score, Composing tools, Playback, Your scores, Sharing and export, and a table of keyboard shortcuts. A search box shows only the matching lines; Open all / Close all; the sections you keep open are remembered; What's new is one tap away.
+
 ## Layout
 
 - **On a computer**, a Sibelius-style ribbon at the top has five tabs: **Write · Pitch · Marks · Draw · Tools**. Undo, Redo and Play are always visible.
