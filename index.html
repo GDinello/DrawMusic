@@ -730,12 +730,13 @@ const OMR_PROMPT=`You are an expert music engraver. Transcribe the music notatio
 Method: mentally straighten the page; find the five lines of every staff; place each notehead by its line or space against the clef (treble lines from the bottom: E4 G4 B4 D5 F5; bass: G2 B2 D3 F3 A3; alto: F3 A3 C4 E4 G4; tenor: D3 F3 A3 C4 E4). Read the key and time signatures, accidentals (they last to the barline), note values (filled or open heads, stems, flags, beams, dots), rests, ties, slurs and glissandi. A single stem joining notes on two staves is a cross-staff chord: put the upper notes on the upper staff and the lower notes on the lower staff with the same rhythm. Transcribe exactly what is written and never correct the rhythm; if a bar does not add up, keep it and say so in "notes".
 Answer with ONE JSON object and nothing else:
 {"key":0,"time":{"n":4,"u":4},"staves":[{"clef":"G2"}],"measures":[{"time":{"n":6,"u":4},"staves":[[{"dur":2,"dots":0,"pitches":["C#5"]},{"dur":4,"rest":true}]]}],"slurs":[{"from":[0,0,0],"to":[0,0,2]}],"glissandi":[],"notes":["bar 1, lower staff: B2 or C3"]}
-Rules: "key" is the number of sharps (positive) or flats (negative). "clef" is G2 (treble), F4 (bass), C3 (alto), C4 (tenor) or G8 (treble 8vb). "measures" are in order, each with one array of events per staff, top staff first, one voice per staff (keep the main voice and mention others in "notes"). Give a measure "time" only where it changes. "dur": 1 whole, 2 half, 4 quarter, 8 eighth, 16, 32, 64; "dots": 0 or 1. "pitches": letter, then # b ## or bb, then octave (C4 is middle C), as they sound after the key signature and earlier accidentals in the bar. "tie": true ties every pitch of the event to the next event. "slurs" and "glissandi" use [bar, staff, event] indexes counted from 0 within this JSON. "notes" lists every ambiguity or assumption, with bar and staff.`;
+Rules: "key" is the number of sharps (positive) or flats (negative). "clef" is G2 (treble), F4 (bass), C3 (alto), C4 (tenor) or G8 (treble 8vb). "measures" are in order, each with one array of events per staff, top staff first, one voice per staff (keep the main voice and mention others in "notes"). Give a measure "time" only where it changes. "dur": 1 whole, 2 half, 4 quarter, 8 eighth, 16, 32, 64; "dots": 0 or 1. "pitches": letter, then # b ## or bb, then octave (C4 is middle C), as they sound after the key signature and earlier accidentals in the bar. "tie": true ties every pitch of the event to the next event. Optional on an event: "art" (any of "stacc","stacciss","acc","ten","marc"), "ferm": true, "dyn" (ppp pp p mp mf f ff fff sfz fp), "text" (an expression or technique word like "dolce" or "pizz."), "grace": true (a grace note before the next note, "dur" 8 or 16). "tuplets": [{"at":[bar,staff,event],"count":3,"in":2}] marks count events from that one as a tuplet (each with its written "dur"). "hairpins": [{"from":[b,s,e],"to":[b,s,e],"type":"cres" or "dim"}]. "slurs", "glissandi", "tuplets" and "hairpins" use [bar, staff, event] indexes counted from 0 within this JSON. "notes" lists every ambiguity or assumption, with bar and staff.`;
 function parsePitch(p){const m=/^([A-Ga-g])(##|bb|x|#|b|♯|♭|n|♮)?(-?\d)$/.exec(String(p).trim());if(!m)return null;
   return{id:nid('n'),s:m[1].toUpperCase(),o:+m[3],a:{'##':2,x:2,'#':1,'♯':1,b:-1,'♭':-1,bb:-2}[m[2]]||0}}
 function photoEvent(e){if(!e||typeof e!=='object')return null;const d=TYPE[+e.dur]?+e.dur:4,dots=e.dots?1:0;
   const n=e.rest?[]:(Array.isArray(e.pitches)?e.pitches:[]).map(parsePitch).filter(Boolean);if(!n.length)return rest(d,dots);
-  if(e.tie)n.forEach(x=>x.tie=true);const ev={id:nid('e'),d,dots,n};sortN(ev);return ev}
+  if(e.tie)n.forEach(x=>x.tie=true);const ev={id:nid('e'),d,dots,n};sortN(ev);
+  const art=(Array.isArray(e.art)?e.art:[]).filter(a=>['stacc','stacciss','acc','ten','marc'].includes(a));if(art.length)ev.art=[...new Set(art)];if(e.ferm)ev.ferm=1;if(e.grace)ev.gr='app';return ev}
 function photoToBars(j){if(!j||!Array.isArray(j.measures)||!j.measures.length)throw new Error('No bars were found in the photo.');
   const staves=(Array.isArray(j.staves)&&j.staves.length?j.staves:[{}]).map(s=>({clef:CLEF[s&&s.clef]?s.clef:'G2'}));
   const okT=t=>t&&+t.n>0&&[1,2,4,8,16,32].includes(+t.u)?{n:+t.n,u:+t.u}:null;
@@ -744,8 +745,18 @@ function photoToBars(j){if(!j||!Array.isArray(j.measures)||!j.measures.length)th
     return{time:T,st:staves.map((_,k)=>(((M&&M.staves)||[])[k]||[]).map(photoEvent).filter(Boolean))}});
   const at=x=>Array.isArray(x)&&bars[x[0]]&&bars[x[0]].st[x[1]]&&bars[x[0]].st[x[1]][x[2]];
   const spans=[];for(const [list,t] of [[j.slurs,'slur'],[j.glissandi,'gliss']])for(const sp of (Array.isArray(list)?list:[])){const A=at(sp&&sp.from),B=at(sp&&sp.to);if(A&&B&&!A.r&&!B.r&&A!==B)spans.push({t,a:A.id,b:B.id})}
+  for(const hp of Array.isArray(j.hairpins)?j.hairpins:[]){const A=at(hp&&hp.from),B=at(hp&&hp.to);if(A&&B&&A!==B)spans.push({t:hp.type==='dim'?'dim':'cres',a:A.id,b:B.id})}
+  for(const tp of Array.isArray(j.tuplets)?j.tuplets:[]){const a=tp&&tp.at,c=+(tp&&tp.count),q=+(tp&&tp['in']);if(!Array.isArray(a)||!(c>=2&&c<=31)||!(q>=1&&q<=31))continue;const L_=bars[a[0]]&&bars[a[0]].st[a[1]];if(!L_)continue;
+    const evs=L_.filter(x=>!x.gr),k0=evs.indexOf(L_[a[2]]);if(k0<0||k0+c>evs.length||evs.slice(k0,k0+c).some(x=>x.tup))continue;const id=nid('t');evs.slice(k0,k0+c).forEach(x=>x.tup={id,n:c,m:q})}
+  const marks=[],raw=(b,k)=>((((j.measures[b]||{}).staves)||[])[k]||[]).filter(e=>e&&typeof e==='object');
+  bars.forEach((B,b)=>B.st.forEach((evs,k)=>{const R_=raw(b,k);evs.forEach((ev,i)=>{const e=R_[i];if(!e)return;
+    if(['ppp','pp','p','mp','mf','f','ff','fff','sfz','fp'].includes(e.dyn))marks.push({id:nid('k'),t:'dyn',ev:ev.id,v:e.dyn});
+    if(e.text&&String(e.text).trim())marks.push({id:nid('k'),t:'text',ev:ev.id,v:String(e.text).trim().slice(0,60),...(/^(pizz|arco|sul |col |con sord|senza sord|flz|trem|ord)/i.test(e.text)?{plain:1}:{})})})}));
   const key=Number.isInteger(j.key)&&Math.abs(j.key)<=7?j.key:0;
-  return{key,staves,bars,spans,notes:(Array.isArray(j.notes)?j.notes:[]).map(String).filter(Boolean)}}
+  return{key,staves,bars,spans,marks,notes:(Array.isArray(j.notes)?j.notes:[]).map(String).filter(Boolean)}}
+/* a transcription made in a Claude chat (the drawmusic-transcribe skill): the same JSON as Photo, pasted or as a file */
+function readTranscription(txt){const t=String(txt||''),a=t.indexOf('{'),z=t.lastIndexOf('}');if(a<0||z<a)throw new Error('No transcription found. Copy the whole block Claude gave you (it starts with { and ends with }).');
+  let o;try{o=JSON.parse(t.slice(a,z+1))}catch(e){throw new Error('The transcription is cut off or changed. Copy the whole block again.')}return photoToBars(o)}
 function fitStaff(evs,C,keepOver){const o=[];let t=0;for(const x of evs){const l=evT(x);if(t+l<=C||keepOver){o.push(x);t+=l}else if(t<C){o.push(...fillRests(C-t));t=C}}if(t<C)o.push(...fillRests(C-t));return o}
 /* mode: replace (write over bars from start), insert (new bars before start), append. g0: score staff for the photo's top staff */
 function insertPhoto(sc,R,start,g0,mode,useSig){
@@ -766,7 +777,7 @@ function insertPhoto(sc,R,start,g0,mode,useSig){
   R.bars.forEach((b,k)=>{const m=s+k,C=cap(sc,m),M=sc.measures[m],cov=new Set();
     b.st.forEach((evs,j)=>{const g=g0+j;if(g<G){M.st[g]=fitStaff(evs,C,true);cov.add(g)}});
     for(let g=0;g<G;g++)if(!cov.has(g))M.st[g]=fitStaff(M.st[g]||[],C,false);for(const q of VK.slice(1))if(M[q])M[q]=M[q].map((x,g)=>x&&!cov.has(g)?fitStaff(x,C,false):null)});
-  sc.spans.push(...R.spans);
+  sc.spans.push(...R.spans);if(R.marks&&R.marks.length){sc.marks=sc.marks||[];const ok=new Set(sc.measures.flatMap(M=>M.st.flat().map(e=>e.id)));sc.marks.push(...R.marks.filter(k=>ok.has(k.ev)))}
   return{start:s,count:n,dropped}}
 /* ---------- graphics: stroke recognition and drawing (pure geometry, no DOM) ---------- */
 const plen=P=>{let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return L};
@@ -2269,7 +2280,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.15h';
+const APPV='2026.12.15i';
 const HELP=[
 ['start','Getting around: the screen, tabs and menus',`<p><b>The six tabs</b> <span class="hw">bottom of the screen on a phone</span> <span class="hw">top on a computer</span>: <b>Write</b> (notes, rests, chords, ties, voices, tuplets, copy and paste), <b>Pitch</b> (accidentals, octaves, microtones, intervals), <b>Marks</b> (articulations, dynamics, text, lyrics, chords, tempo, ornaments, More…), <b>Draw</b> (graphic notation), <b>Score</b> (instruments, bars, time, key, layout, Perform) and <b>Tools</b> (transpose, harmonize, generate, transform, develop, photo). With the phone sideways they move to the right.</p>
 <p><b>The buttons at the top:</b> <b>⋯</b> view and sound, <b>🔍</b> find, <b>Scores</b> your scores, <b>Save</b> download the file, <b>Export</b> share, print and export, <b>?</b> this help.</p>
@@ -2350,7 +2361,7 @@ const HELP=[
 <p><b>Transform</b> <span class="hw">Tools tab</span>: retrograde, inversion, augmentation, diminution, sequence, canon, permutations, rhythm changes (shuffle, stretch, accelerando), dynamics shapes.</p>
 <p><b>✦ Develop</b> <span class="hw">Tools tab</span>: for a section over several instruments. Transform it (reharmonize, change mode, voicing, swap parts, chords into figures and back, texture, double a line, thin out) or continue from it (continue, sequence, motif through the instruments, variation, answer, modulate, morph to a chord).</p>
 <p><b>↻ Again</b> <span class="hw">Tools tab</span>: repeat the last transformation on a new selection, or make another version.</p>
-<p><b>📷 Photo</b> <span class="hw">Tools tab</span>: add bars from a photo of handwritten or printed music (needs your own Claude API key, kept on this device).</p>
+<p><b>📷 Photo</b> <span class="hw">Tools tab</span>: add bars from a photo of handwritten or printed music, then choose the bar, the staff and whether to write over, insert or add at the end. Two ways: with your own Claude API key (inside the app, a few cents a photo), or free with your Claude subscription: send the photo to Claude in a chat with the DrawMusic transcription skill, copy the block it gives you and tap <b>📋 Paste from Claude</b> in this dialog (or open its file).</p>
 <p><b>Import MIDI into a staff</b> <span class="hw">⋯</span> <span class="hw">🔍</span>: one track of a MIDI file written into the selected staff.</p>`],
 ['play','Playback and sound (▶, Start, Follow, ⋯ → Mixer)',`<p><b>▶ Play</b> <span class="hw">bottom row</span> <kbd>Space</kbd>: from the selected bar; <kbd>Shift</kbd>+<kbd>Space</kbd> from the start.</p>
 <p><b>⇤ Start</b> and <b>⇥ Follow</b> <span class="hw">bottom row, next to ▶</span>: Start takes the cursor and view back to bar 1; Follow (blue when on) scrolls sideways with the music. The view never jumps up and down.</p>
@@ -2710,7 +2721,7 @@ const CMDS=()=>[
   ['Staccato','stacc',''],['Accent','acc',''],['Tenuto','ten',''],['Marcato','marc',''],['Fermata','ferm',''],['Crescendo hairpin','cres',''],['Diminuendo hairpin','dim',''],['Type a mark under the note (mf, <, pizz., rit.…)','marktype','X'],['Expression text with style options…','textstyled',''],['Remove marks','clearmarks',''],['Split notes into shorter ones…','split',''],['Join notes','join',''],['Tremolo (cycle 1, 2, 3 slashes, z)','trem',''],['Notehead…','head',''],['Trill','o_tr',''],['Mordent','o_mord',''],['Turn','o_turn',''],['Arpeggio','o_arp',''],['Breath mark','o_breath',''],['8va line','l_8va',''],['More marks (bowings, harmonics, pedal, 8vb, 15ma…)','more',''],['Put moved text back (selection)','resetoffs',''],['Put all moved text back','resetoffsall',''],['Chord symbols: type above the notes','chords','K'],['Tempo change…','tempo',''],['Rehearsal mark','reh',''],['rit.','rit',''],['accel.','accel',''],['a tempo','atempo',''],
   ...DYNS.slice(0,8).concat(['sfz','fp']).map(d=>['Dynamic '+d,'dyn:'+d,'']),
   ['Pen (draw)','pen','P'],['Exact or free drawing','free',''],['Drawing size…','gsize',''],['Notes from drawing…','gnotes',''],['Snap on/off','snap',''],
-  ['Instruments…','instr',''],['Transpose…','transpose',''],['Harmonize…','harm',''],['Generate…','gen',''],['Develop the section…','develop',''],['Senza misura (unmeasured bars)…','senza',''],['Hide bars / cutaway score…','hidebars',''],['Extra staff for a passage (ossia, actual sound, hum)…','passage',''],['Performance notes page…','perfnotes',''],['Footnote at this note…','footnote',''],['Move notes to the staff below (cross-staff)','xsdown','Ctrl+Shift+↓'],['Move notes to the staff above (cross-staff)','xsup','Ctrl+Shift+↑'],['Cue number','cuenum',''],['Link two entries (arrow)','linkcue',''],['Downbeat sign','downbeat',''],['Fermata in seconds…','fermsec',''],['Transform…','xform',''],['Generate again','again',''],['Concert / transposed pitch','concert',''],['Add bars from a photo…','photo',''],
+  ['Instruments…','instr',''],['Transpose…','transpose',''],['Harmonize…','harm',''],['Generate…','gen',''],['Develop the section…','develop',''],['Senza misura (unmeasured bars)…','senza',''],['Hide bars / cutaway score…','hidebars',''],['Extra staff for a passage (ossia, actual sound, hum)…','passage',''],['Performance notes page…','perfnotes',''],['Footnote at this note…','footnote',''],['Paste notation transcribed by Claude…','pastetx',''],['Move notes to the staff below (cross-staff)','xsdown','Ctrl+Shift+↓'],['Move notes to the staff above (cross-staff)','xsup','Ctrl+Shift+↑'],['Cue number','cuenum',''],['Link two entries (arrow)','linkcue',''],['Downbeat sign','downbeat',''],['Fermata in seconds…','fermsec',''],['Transform…','xform',''],['Generate again','again',''],['Concert / transposed pitch','concert',''],['Add bars from a photo…','photo',''],
   ['Add a bar','addbar',''],['Delete the bar','delbar',''],['Time signature…','time',''],['Key signature…','key',''],['Clef…','clef',''],['Repeats and endings…','repeats',''],['Jumps (D.C., D.S., coda)…','jumps',''],
   ['View options…','view',''],['Focus on this instrument (zoomed)','focus','Z'],['Focus on instruments…','focuspick',''],['Go to bar…','goto','Ctrl+G'],['Fit to width','zfit',''],['Panorama / page view','pano',''],['On-screen piano on/off','piano',''],['MIDI keyboard on/off','midi',''],['Zoom in','zin',''],['Zoom out','zout',''],
   ['Rehearsal notes…','notes',''],['Import MIDI into a staff…','midistaff',''],['Duplicate (notes or drawing)','dup','Ctrl+D'],['Graphic notation shapes (wedge, cloud, wave, arrow…)','stamps',''],['MIDI out to a DAW or synth…','midiout',''],['Performance view (full screen, page turns)','perform',''],['Extended techniques (col legno, sul pont., air, flz., cluster…)','tech',''],['Feathered beam (accel./rit.)…','fbeam',''],['Aleatoric box (repeat freely, ×N, ≈ seconds)…','box',''],['Time-space bars (seconds, senza misura)…','tspace',''],['Microphone input (sing or play notes)','mic',''],['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export stems and click track','x:stems',''],['Share as a link','x:share',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
@@ -2719,7 +2730,7 @@ const CMDKW={play:'start listen playback abspielen suonare',loop:'repeat cycle w
   rest:'pause silence pausa',dot:'dotted punctuated',tie:'bind hold legatura',slur:'legato phrase bogen',gliss:'portamento slide glissando',del:'remove erase',grace:'appoggiatura acciaccatura ornament vorschlag',trip:'tuplet three triplet terzina',tuplet:'quintuplet sextuplet irregular',lyrics:'words text song syllables',
   stacc:'short detached staccato punto',acc:'accent stress',ten:'tenuto held',marc:'marcato strong',ferm:'fermata pause hold corona',cres:'crescendo hairpin louder < cresc',dim:'diminuendo decrescendo hairpin softer > dim',marktype:'expression text dynamic',trem:'tremolo tremolando measured unmeasured',head:'notehead x diamond cross triangle slash',
   o_tr:'trill trillo',o_mord:'mordent',o_turn:'turn gruppetto doppelschlag',o_arp:'arpeggio rolled chord',o_breath:'breath comma respiro',l_8va:'ottava octave',chords:'harmony chord symbols jazz',tempo:'bpm metronome speed tempo change',reh:'rehearsal letter section marker',rit:'ritardando slower ritenuto',accel:'accelerando faster',
-  pen:'draw drawing pencil freehand ink',stamps:'graphic shapes symbols contemporary',instr:'instruments add remove orchestra',transpose:'transposition key change',harm:'harmony voices chords',gen:'generate random algorithmic compose',hidebars:'hide invisible cutaway fragment staff lines disappear nascondi ausblenden',passage:'ossia extra staff passage actual sound hum voice 8va fragment cue staff',perfnotes:'performance notes legend preface instructions explanation page signs note esecuzione',footnote:'footnote asterisk note number explanation',xsdown:'cross staff beam piano other hand',xsup:'cross staff beam piano other hand',senza:'unmeasured free time proportional aleatoric no time signature space notation',cuenum:'cue point number circled',linkcue:'arrow entry coordination after',downbeat:'conductor cue downbeat',fermsec:'fermata seconds pause duration',develop:'continue sequence motif variation reharmonize modulate morph voicing arpeggio texture double thin answer swap parts',xform:'transform retrograde inversion stretch augment diminish',
+  pen:'draw drawing pencil freehand ink',stamps:'graphic shapes symbols contemporary',instr:'instruments add remove orchestra',transpose:'transposition key change',harm:'harmony voices chords',gen:'generate random algorithmic compose',hidebars:'hide invisible cutaway fragment staff lines disappear nascondi ausblenden',passage:'ossia extra staff passage actual sound hum voice 8va fragment cue staff',perfnotes:'performance notes legend preface instructions explanation page signs note esecuzione',footnote:'footnote asterisk note number explanation',pastetx:'claude chat transcription photo handwritten paste ocr omr skill',xsdown:'cross staff beam piano other hand',xsup:'cross staff beam piano other hand',senza:'unmeasured free time proportional aleatoric no time signature space notation',cuenum:'cue point number circled',linkcue:'arrow entry coordination after',downbeat:'conductor cue downbeat',fermsec:'fermata seconds pause duration',develop:'continue sequence motif variation reharmonize modulate morph voicing arpeggio texture double thin answer swap parts',xform:'transform retrograde inversion stretch augment diminish',
   addbar:'measure insert',delbar:'measure remove',time:'meter time signature',key:'key signature sharps flats tonality',clef:'treble bass alto tenor clef',repeats:'repeat sign volta ending',jumps:'da capo dal segno coda fine',focus:'zoom one instrument',midistaff:'import midi file track',midiout:'daw external synth',perform:'concert page turn stand fullscreen',
   tech:'extended techniques contemporary',fbeam:'feathered beam accelerando ritardando',box:'aleatoric repeat freely improvisation',tspace:'time space proportional seconds senza misura',mic:'microphone sing audio input pitch',save:'download file',help:'manual shortcuts keyboard'};
 const TECHKW={'pizz.':'pizzicato plucked','arco':'bow','col legno battuto':'wood clb','col legno tratto':'wood clt','sul pont.':'ponticello bridge','molto sul pont.':'ponticello bridge msp','sul tasto':'fingerboard tasto','flautando':'flautato','ord.':'ordinario normal','con sord.':'mute sordino','senza sord.':'mute off sordino','molto vib.':'vibrato','senza vib.':'no vibrato non vib','ric.':'ricochet','gettato':'ricochet thrown','Bartók pizz.':'snap bartok',
@@ -3307,6 +3318,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Transcriptions from a Claude chat</b>: send a photo of notation to Claude with the DrawMusic transcription skill, copy the block it gives you, and in Tools → 📷 Photo tap <b>📋 Paste from Claude</b> (or open its file). No API key needed. You see a preview, then choose the bar, the staff and whether to write over, insert or add at the end. Photo transcriptions now also bring dynamics, articulations, fermatas, text, grace notes, tuplets and hairpins.</li>
   <li><b>Help shows where everything is</b>: section titles name the tab or menu they are about, and every function has a 📍 tag saying where to find it. The ? button is highlighted in orange.</li>
   <li><b>A new Help (?)</b>: every function of the app explained in sections you can open and close, with a search box, Open all / Close all, and a full table of keyboard shortcuts. It remembers which sections you keep open.</li>
   <li><b>Scores like contemporary cadenzas</b>: Score → <b>+ Passage…</b> adds an extra staff (ossia, actual sound, hum…) that shows only where it has music, small or normal size, with its name at each fragment. <b>Boxed text</b> (Text… → Frame: box, dashed box or circle). <b>Footnotes</b> [1], [2]… and a <b>performance notes page</b> printed before the score and the parts (Score → Perf. notes…, with “Add the signs used”). <b>Inside piano</b> and <b>pedal</b> techniques (Marks → More… → Techniques: mute strings, touch node, string pizz., silently pressed keys, sempre Ped.… which playback follows). <b>Tuplets</b> of any ratio (5:3, 7:6, 11:8), shown as number, ratio or nothing, and a tuplet inside a tuplet. <b>Cross-staff notes</b>: Ctrl+Shift+↑/↓ or More… → To staff below/above, beams included.</li>
@@ -3409,7 +3421,7 @@ function fromMIDI(buf,fname,opts){const d=new DataView(buf);let p=0;const u32=()
   if(trunc)warn.add('overlapping notes were shortened (one voice per staff)');
   return{score:migrate(sc),warnings:[...warn]}}
 async function openFile(f){try{const nm=f.name.toLowerCase();let r;
-    if(nm.endsWith('.json')){const s=JSON.parse(await f.text());if(s&&s.kind==='drawmusic-backup')return restoreBackup(s);if(!s.measures||!s.parts)throw new Error('That is not a DrawMusic project.');r={score:migrate(s),warnings:[]}}
+    if(nm.endsWith('.json')){const tx_=await f.text(),s=JSON.parse(tx_);if(s&&s.kind==='drawmusic-backup')return restoreBackup(s);if(s&&(s.drawmusic==='bars'||(Array.isArray(s.measures)&&!s.parts&&Array.isArray((s.measures[0]||{}).staves))))return photoDlg(tx_);if(!s.measures||!s.parts)throw new Error('That is not a DrawMusic project.');r={score:migrate(s),warnings:[]}}
     else if(/\.midi?$/.test(nm))r=fromMIDI(await f.arrayBuffer(),f.name);
     else if(nm.endsWith('.mxl'))r=fromMusicXML(await unzip(await f.arrayBuffer()));
     else r=fromMusicXML(await f.text());
@@ -3442,7 +3454,7 @@ let wz=null;paper.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;
   clearTimeout(wz.t);wz.t=setTimeout(()=>{const W_=wz;wz=null;paper.style.transform='';if(Math.abs(W_.r-1)<.02)return;zoomTo(W_.r,W_.cx,W_.cy,W_.base)},220)},{passive:false});
 const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,chord:()=>{chordMode=!chordMode;paint()},sharp:()=>setAcc(1),flat:()=>setAcc(-1),natural:()=>setAcc(0),up:()=>semi(1),down:()=>semi(-1),
   octup:()=>octave(1),octdown:()=>octave(-1),tie,slur:()=>addSpan('slur'),gliss:()=>addSpan('gliss'),cres:()=>addSpan('cres'),dim:()=>addSpan('dim'),del,prev:()=>move(-1),next:()=>move(1),respell,
-  addbar:()=>commit(()=>{const m=sel?sel.m:sc.measures.length-1;addBarAfter(m);sel={g:sel?sel.g:0,m:m+1,i:0,ni:null}}),delbar:delBar,hidebars:hideDlg,passage:passageDlg,perfnotes:perfDlg,footnote:fnDlg,xsdown:()=>crossStaff(1),xsup:()=>crossStaff(-1),time:timeDlg,key:keyDlg,qup:()=>quarter(.5),qdown:()=>quarter(-.5),cents:centsDlg,
+  addbar:()=>commit(()=>{const m=sel?sel.m:sc.measures.length-1;addBarAfter(m);sel={g:sel?sel.g:0,m:m+1,i:0,ni:null}}),delbar:delBar,hidebars:hideDlg,passage:passageDlg,perfnotes:perfDlg,footnote:fnDlg,pastetx:()=>{photoDlg();setTimeout(()=>{const d=$('#dlg .pclaude');if(d)d.open=true},20)},xsdown:()=>crossStaff(1),xsup:()=>crossStaff(-1),time:timeDlg,key:keyDlg,qup:()=>quarter(.5),qdown:()=>quarter(-.5),cents:centsDlg,
   stacc:()=>artToggle('stacc'),acc:()=>artToggle('acc'),ten:()=>artToggle('ten'),marc:()=>artToggle('marc'),ferm:()=>artToggle('ferm'),text:textDlg,clearmarks:clearMarks,
   pen:()=>setPen(!pen),gdel,gsize:sizeDlg,gnotes:gnotesDlg,snap:()=>{gsnap=!gsnap;paintDraw();toast(gsnap?'Snapping to quarter staff spaces.':'Snapping off.')},
   free:()=>styleShape(sh=>{sh.free=!sh.free},()=>{gfree=!gfree}),dash:()=>styleShape(sh=>{sh.dash=!sh.dash},()=>{gdash=!gdash}),fill:()=>styleShape(sh=>{if(!sh.closed)return false;sh.fill=((sh.fill||0)+1)%3},()=>{gfill=(gfill+1)%3}),
@@ -3985,16 +3997,22 @@ function previewBars(R){if(!tk)return '';const t=R.bars[0].time,ms=R.bars.map((b
   const tmp={v:1,title:'',tempo:sc.tempo,parts:[{name:'',staves:R.staves}],measures:ms,spans:R.spans,graphics:[]};
   try{tk.setOptions({pageWidth:Math.round(400*100/28),pageHeight:60000,adjustPageHeight:true,scale:28,breaks:'auto',header:'none',footer:'none',pageMarginLeft:30,pageMarginRight:30,pageMarginTop:30,pageMarginBottom:30});
     if(!tk.loadData(toMEI(tmp)))return '';return tk.renderToSVG(1)}catch(e){return ''}}
-function photoDlg(){const L=staffList(sc),m0=sel?sel.m:0;let key='',model='claude-opus-5-5';try{key=localStorage.getItem(LK)||'';model=localStorage.getItem(LMOD)||model}catch(e){}
+function photoDlg(pre){const L=staffList(sc),m0=sel?sel.m:0;let key='',model='claude-opus-5-5';try{key=localStorage.getItem(LK)||'';model=localStorage.getItem(LMOD)||model}catch(e){}
   const md=$('#modal'),f=$('#dlg');let file=null,R=null,busy=false;
   f.innerHTML=`<h2>Add bars from a photo</h2>
+  <details class="pclaude"${pre||!key?' open':''}><summary><b>Transcribed in a Claude chat?</b> Paste it here, no key needed</summary>
+    <p class="note">Send the photo to Claude with the DrawMusic transcription skill, copy the block it gives you, then:</p>
+    <div class="row"><button type="button" class="btn pri" data-pc>📋 Paste</button><label class="btn">Open its file<input type="file" accept=".json,application/json,text/plain" hidden data-tf></label></div>
+    <textarea name="tx" rows="3" placeholder="…or paste the block here by hand" hidden></textarea></details>
+  <p class="note" style="margin:8px 0 4px"><b>Or read the photo here</b> with your own Claude API key:</p>
   <div class="row"><label class="btn pri pick">📷 Take photo<input type="file" accept="image/*" capture="environment" hidden data-img></label><label class="btn pick">Choose image<input type="file" accept="image/*" hidden data-img></label></div>
+
   <img id="pImg" alt="The photo to read" hidden>
   <div class="row"><label>Start at bar<input name="bar" type="number" inputmode="numeric" min="1" max="${sc.measures.length+1}" value="${m0+1}"></label>
     <label>Top staff goes to<select name="staff">${L.map((x,i)=>`<option value="${i}"${sel&&sel.g===i?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>
   <label>How<select name="mode"><option value="replace">Write over the bars from there</option><option value="insert">Insert as new bars before it</option><option value="append">Add at the end of the score</option></select></label>
   <label class="chk"><input type="checkbox" name="sig" checked> Use the photo's time and key signatures</label>
-  <details${key?'':' open'}><summary>Claude API key and model</summary>
+  <details><summary>Claude API key and model</summary>
     <label>API key, kept only in this browser<input name="key" type="password" autocomplete="off" value="${esc(key)}" placeholder="sk-ant-…"></label>
     <label>Model<select name="model"><option value="claude-opus-5-5"${model==='claude-opus-5-5'?' selected':''}>Claude Opus 5.5 · most accurate</option><option value="claude-sonnet-5-5"${model==='claude-sonnet-5-5'?' selected':''}>Claude Sonnet 5.5 · faster</option></select></label>
     <p class="note">Get a key at console.anthropic.com. Each photo is sent only to Anthropic's API and costs a few cents.</p></details>
@@ -4005,18 +4023,24 @@ function photoDlg(){const L=staffList(sc),m0=sel?sel.m:0;let key='',model='claud
   f.querySelectorAll('[data-img]').forEach(inp=>inp.onchange=()=>{const x=inp.files[0];if(!x)return;file=x;R=null;$('#pOut').innerHTML='';$('#pGo').textContent='Read notation';
     const im=$('#pImg');if(im.src)URL.revokeObjectURL(im.src);im.src=URL.createObjectURL(x);im.hidden=false;msg('');inp.value=''});
   f.querySelector('[data-x=cancel]').onclick=()=>{md.hidden=true;render()};
+  const showR=(src)=>{const t=R.bars[0].time,svg=previewBars(R);
+      msg(`${src}: ${R.bars.length} bar${R.bars.length>1?'s':''} on ${R.staves.length>1?R.staves.length+' staves':'1 staff'} · ${t.n}/${t.u} · ${KEYS[R.key+7]} major. Check them below, choose where they go, then insert.`);
+      $('#pOut').innerHTML=(svg?`<div class="pv">${svg}</div>`:'')+(R.notes.length?`<p class="note"><b>To check:</b></p><ul class="chk-list">${R.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');
+      $('#pGo').textContent=`Insert ${R.bars.length} bar${R.bars.length>1?'s':''}`};
+  const useText=(t,src)=>{try{R=readTranscription(t);file=null;const im=$('#pImg');im.hidden=true;showR(src)}catch(err){R=null;$('#pOut').innerHTML='';msg(err.message);const ta=f.querySelector('[name=tx]');ta.hidden=false}};
+  f.querySelector('[data-pc]').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+    if(!t||t.indexOf('{')<0){const ta=f.querySelector('[name=tx]');ta.hidden=false;ta.focus();return msg('Paste the block into the box (hold, then Paste).')}useText(t,'From Claude')};
+  f.querySelector('[name=tx]').oninput=e=>{if(e.target.value.trim().endsWith('}'))useText(e.target.value,'From Claude')};
+  f.querySelector('[data-tf]').onchange=async e=>{const x=e.target.files[0];if(!x)return;useText(await x.text(),x.name);e.target.value=''};
+  if(pre)useText(pre,'From Claude');
   f.onsubmit=async e=>{e.preventDefault();if(busy)return;const v=Object.fromEntries(new FormData(f));
     if(R){md.hidden=true;let res;commit(()=>{res=insertPhoto(sc,R,(+v.bar||1)-1,+v.staff||0,v.mode,!!v.sig);sel={g:+v.staff||0,m:res.start,i:0,ni:null}});
-      toast(`Added ${res.count} bar${res.count>1?'s':''} from the photo${res.dropped?`; ${res.dropped>1?res.dropped+' staves':'1 staff'} did not fit below the chosen one`:''}.`);return}
-    if(!file)return msg('Take or choose a photo first.');
+      toast(`Added ${res.count} bar${res.count>1?'s':''}${res.dropped?`; ${res.dropped>1?res.dropped+' staves':'1 staff'} did not fit below the chosen one`:''}.`);return}
+    if(!file)return msg('Take or choose a photo first, or paste a transcription from Claude.');
     const k=(v.key||'').trim();if(!k){f.querySelector('details').open=true;return msg('Enter your Claude API key first.')}
     try{localStorage.setItem(LK,k);localStorage.setItem(LMOD,v.model)}catch(err){}
     busy=true;$('#pGo').textContent='Reading…';msg('Claude is reading the notation. This takes up to a minute.');
-    try{R=await readPhoto(file,k,v.model);
-      const t=R.bars[0].time,svg=previewBars(R);
-      msg(`Found ${R.bars.length} bar${R.bars.length>1?'s':''} on ${R.staves.length>1?R.staves.length+' staves':'1 staff'} · ${t.n}/${t.u} · ${KEYS[R.key+7]} major. Check them below, then insert.`);
-      $('#pOut').innerHTML=(svg?`<div class="pv">${svg}</div>`:'')+(R.notes.length?`<p class="note"><b>To check:</b></p><ul class="chk-list">${R.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');
-      $('#pGo').textContent=`Insert ${R.bars.length} bar${R.bars.length>1?'s':''}`}
+    try{R=await readPhoto(file,k,v.model);showR('Found')}
     catch(err){R=null;msg(err.message||'Reading failed.');$('#pGo').textContent='Try again'}
     busy=false}}
 
