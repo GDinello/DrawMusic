@@ -303,7 +303,7 @@ html{overscroll-behavior-y:none}
   <div class="grp g4" data-tab="score"><button class="btn" data-a="instr" title="Add, remove and order instruments"><span class="lw">Instruments</span><span class="ls">Instr.</span></button><button class="btn" data-a="concert" title="Concert pitch or transposed score">Concert</button><button class="btn" data-a="time" title="Time signature from this bar">Time…</button><button class="btn" data-a="key" title="Key signature from this bar">Key…</button></div>
   <div class="grp g4" data-tab="score"><button class="btn" data-a="addbar" title="Insert a bar after this one">+Bar</button><button class="btn" data-a="delbar" title="Delete this bar">−Bar</button><button class="btn" data-a="clef" title="Clef change from a bar">Clef…</button><button class="btn" data-a="repeats" title="Repeat signs, 1st and 2nd endings, double and final bar lines">Repeats…</button></div>
   <div class="grp g4" data-tab="score"><button class="btn" data-a="jumps" title="Segno, coda, To Coda, Fine, D.C. and D.S.">Jumps…</button><button class="btn" id="tempo" data-a="tempo0" title="Starting tempo and tempo changes">♩ = 90</button><button class="btn span2" data-a="goto" title="Go to a bar (Ctrl G)">Go to…</button></div>
-  <div class="grp g4" data-tab="score"><button class="btn span2" data-a="hidebars" title="Hide bars of some staves (cutaway score)">▭ Hide bars…</button><button class="btn span2" data-a="senza" title="Unmeasured bars, spaced by time">Senza misura…</button></div>
+  <div class="grp g4" data-tab="score"><button class="btn" data-a="hidebars" title="Hide bars of some staves (cutaway score)">Hide bars…</button><button class="btn" data-a="senza" title="Unmeasured bars, spaced by time">Senza…</button><button class="btn" data-a="passage" title="An extra staff that appears only where it plays: ossia, actual sound, hum…">+ Passage…</button><button class="btn" data-a="perfnotes" title="Performance notes page and footnotes">Perf. notes…</button></div>
   <div class="grp g4" data-tab="score"><button class="btn" data-a="focuspick" title="Show only some instruments, larger (playback still plays all)">◎ Focus…</button><button class="btn" data-a="view" title="Pages or panorama, spacing, bar numbers, hide empty staves">👁 View…</button><button class="btn" data-a="notes" title="Rehearsal notes pinned to bars">📝 Notes…</button><button class="btn" data-a="perform" title="Performance view: full screen, page by page, for playing from"><span class="lw">🎼 Perform</span><span class="ls">Perform</span></button></div>
   <div class="grp g4" data-tab="tools"><button class="btn" data-a="transpose" title="Transpose a selection, bars or the whole score">Transpose</button><button class="btn" data-a="harm" title="Harmonize the selected melody">Harmonize</button><button class="btn" data-a="gen" title="Generate tones, phrases and forms">Generate</button><button class="btn" data-a="xform" title="Retrograde, inversion, augmentation, sequence, canon">Transform</button></div>
   <div class="grp g4" data-tab="tools"><button class="btn wide span2" data-a="develop" title="Transform a section across the instruments, or continue from it">✦ Develop</button><button class="btn" data-a="again" title="Generate again with a new seed">↻ Again</button><button class="btn" data-a="photo" title="Read notation from a photo">📷 Photo</button></div>
@@ -340,7 +340,9 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .pp-run{position:absolute;left:15mm;top:11mm;font:italic 10pt Georgia,serif}.pp-foot{position:absolute;right:15mm;bottom:9mm;font:10pt Georgia,serif}
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px;max-height:38vh;overflow:auto}
 @media print{body.pparts>*:not(#partsprint){display:none!important}body.pparts #partsprint{display:block!important}body.pparts{background:#fff}
-header.top,.bar,#status,.keys,#toast,.modal{display:none!important}body,main{background:#fff;padding:0;margin:0}.page{box-shadow:none;break-after:page}.gfx .box,.gfx .gh,.gfx .gv{display:none}}
+header.top,.bar,#status,.keys,#toast,.modal{display:none!important}body,main{background:#fff;padding:0;margin:0}.page{box-shadow:none;break-after:page}.gfx .box,.gfx .gh,.gfx .gv{display:none}#pnotes:not(:empty){display:block!important}}
+#pnotes{display:none}.pnpage{font:12pt/1.5 Georgia,'Times New Roman',serif;color:#000;background:#fff;padding:20mm 22mm;break-after:page;box-sizing:border-box}.pnpage .pn-t{font-size:22pt;font-weight:bold;text-align:center}.pnpage .pn-c{text-align:right;margin-top:2mm}.pnpage h2{font-size:15pt;margin:10mm 0 4mm}.pnpage h3{font-size:12.5pt;margin:6mm 0 2mm}.pnpage p{margin:0 0 3mm}.pnpage ul,.pnpage ol{margin:0 0 3mm;padding-left:7mm}.pnpage li{margin:0 0 1.5mm}.pn-fn{list-style:none;padding-left:0!important}
+#paper g.dmbx-dash rect{stroke-dasharray:60 45}
 </style>
 <main>
   <div id="focusbar" hidden><button type="button" class="btn" data-f="-1" aria-label="Previous instrument">‹</button><span>Focus · <b></b></span><button type="button" class="btn" data-f="1" aria-label="Next instrument">›</button><button type="button" class="btn" data-f="pick">Choose…</button><button type="button" class="btn pri" data-f="off">Show all</button></div>
@@ -391,7 +393,9 @@ CANDS.sort((a,b)=>b.t-a.t);
 function split(t){const o=[];while(t>0){const c=CANDS.find(c=>c.t<=t);if(!c)break;o.push({d:c.d,dots:c.dots});t-=c.t}return o}
 const rest=(d,dots=0)=>({id:nid('e'),r:1,d,dots,n:[]});
 const fillRests=t=>split(t).map(x=>rest(x.d,x.dots));
-const evT=e=>e.gr?0:ticks(e.d,e.dots)*(e.tup?e.tup.m/e.tup.n:1);
+/* a tuplet can sit inside another: e.tup={id,n,m,o:{outer}}; f: number 'n', ratio 'r', hidden 'x'; b: bracket auto, 'y', 'n' */
+const tTop=t=>t.o?tTop(t.o):t,tupR=t=>t?t.m/t.n*tupR(t.o):1,tChain=t=>t?[...tChain(t.o),t]:[],inT=(e,id)=>!!(e&&e.tup)&&tChain(e.tup).some(t=>t.id===id);
+const evT=e=>e.gr?0:ticks(e.d,e.dots)*tupR(e.tup);
 const sameTime=(a,b)=>a&&b&&a.n===b.n&&a.u===b.u;
 function timeAt(sc,m){for(let i=Math.min(m,sc.measures.length-1);i>=0;i--)if(sc.measures[i].time)return sc.measures[i].time;return{n:4,u:4}}
 function keyAt(sc,m){for(let i=Math.min(m,sc.measures.length-1);i>=0;i--)if(sc.measures[i].key!=null)return sc.measures[i].key;return 0}
@@ -415,7 +419,8 @@ function evIndex(sc){const X=new Map();sc.measures.forEach((M,m)=>{M.st.forEach(
 
 /* put ev at the start of event i in bar m, staff g; overwrite what it covers, fill gaps with rests */
 /* tuplets: events sharing tup.id form a group; a group that is only partly covered by an edit turns into rests */
-function groupSpan(evs,k){const id=evs[k].tup.id;let a=k,b=k;while(a>0&&evs[a-1].tup&&evs[a-1].tup.id===id)a--;while(b<evs.length-1&&evs[b+1].tup&&evs[b+1].tup.id===id)b++;return[a,b]}
+function groupSpan(evs,k){return spanOf(evs,k,tTop(evs[k].tup).id)}
+function spanOf(evs,k,id){let a=k,b=k;while(a>0&&inT(evs[a-1],id))a--;while(b<evs.length-1&&inT(evs[b+1],id))b++;return[a,b]}
 function dissolve(evs,k){const[a,b]=groupSpan(evs,k),len=evs.slice(a,b+1).reduce((s,x)=>s+evT(x),0);evs.splice(a,b-a+1,...fillRests(len));return a}
 function clearTupletsAcross(evs,t,e){let again=true;while(again){again=false;const st=starts(evs);for(let k=0;k<evs.length;k++){if(!evs[k].tup)continue;const[a,b]=groupSpan(evs,k),ga=st[a],gb=st[b]+evT(evs[b]);
   if(ga<e&&gb>t&&!(ga>=t&&gb<=e)){dissolve(evs,k);again=true;break}k=b}}}
@@ -472,10 +477,16 @@ const NAVTXT={dc:'D.C.',dcfine:'D.C. al Fine',dccoda:'D.C. al Coda',ds:'D.S.',ds
 function voltaRuns(sc){const R=[];sc.measures.forEach((M,m)=>{if(!M.volta)return;const l=R[R.length-1];if(l&&l.n===M.volta&&l.b===m-1)l.b=m;else R.push({n:M.volta,a:m,b:m})});return R}
 /* MEI for the engraver. Pass displayScore(sc) so transposing parts, staff keys and range colours are drawn */
 /* hidden bars: a staff's bar can be hidden (M.hid[staff]) or, in a cutaway score, every bar where a staff only rests */
-function isHid(S,m,g){const M=S.measures[m];if(!M)return false;const g0=S._gmap?S._gmap[g]:g;if(M.hid&&M.hid[g0])return true;if(!S.cutaway)return false;
+function partAt(S,g){let k=g;for(const p of S.parts){if(k<p.staves.length)return p;k-=p.staves.length}return null}
+function isHid(S,m,g){const M=S.measures[m];if(!M)return false;const g0=S._gmap?S._gmap[g]:g;if(M.hid&&M.hid[g0])return true;const P_=partAt(S,g);if(!S.cutaway&&!(P_&&P_.pass))return false;
   return VS.every(v=>{const x=lay(S,m,g,v);return !x||!x.length||x.every(e=>e.r&&!e.ferm&&!e.fsp)})}
 const HIDRE=/<(trill|mordent|turn|arpeg|breath|caesura|tie|dir|fermata|harm|dynam|slur|gliss|hairpin|octave|pedal) /g,hidTag=x=>x.replace(HIDRE,'<$1 type="dmhid" ');
-function toMEI(sc){
+/* footnotes are numbered through the whole score in the order they appear */
+function fnNumbers(S){const X=evIndex(S),L=(S.marks||[]).filter(k=>k.t==='text'&&k.fn&&X.has(k.ev)).map(k=>{const x=X.get(k.ev);return{k,m:x.m,t:posOf(S,x.m,x.g,x.i,x.v||0),g:x.g}});
+  L.sort((a,b)=>a.m-b.m||a.t-b.t||a.g-b.g);return new Map(L.map((x,i)=>[x.k.id,i+1]))}
+let scoreHook=null;/* set by the app, so footnote numbers follow the whole score even in a part */
+function toMEI(sc){const FN=fnNumbers(scoreHook?scoreHook():sc);
+  const mkXML=(x,sid)=>x.t==='dyn'?`<dynam xml:id="${x.id}" startid="#${sid}" place="below">${esc(x.v)}</dynam>`:`<dir xml:id="${x.id}"${x.fr?` type="dmbx-${x.fr}"`:''} startid="#${sid}"${x.to?` endid="#${x.to}" extender="true" lform="dashed"`:''} place="${x.below?'below':'above'}"><rend${x.fr?` rend="${x.fr==='circle'?'circle':'box'}"`:''} fontstyle="${x.plain||!x.v?'normal':'italic'}"${x.bold?' fontweight="bold"':''}>${esc(x.v||'')}${FN.has(x.id)?`${x.v?' ':''}<rend fontsize="small" fontstyle="normal" fontweight="normal">[${FN.get(x.id)}]</rend>`:''}</rend></dir>`;
   const L=staffList(sc),ties=tieMap(sc),idx=evIndex(sc),multi=sc.parts.length>1,t0=timeAt(sc,0),per=!!sc._kg,lp=lyricPos(sc);
   const ks=(m,g)=>keySig(keyG(sc,m,g));
   const msig=(t,m)=>{const M=sc.measures[m]||{},FR=M.free,sy=M.timeSym==='common'&&t.n===4&&t.u===4?' sym="common"':M.timeSym==='cut'&&t.n===2&&t.u===2?' sym="cut"':'';return `<meterSig xml:id="ms_${(M._n||m+1)-1}" count="${t.n}" unit="${t.u}"${sy}${M.timeHide||FR?' form="invis"':''}/>`};
@@ -483,11 +494,11 @@ function toMEI(sc){
   let o=`<?xml version="1.0" encoding="UTF-8"?>\n<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.0"><meiHead><fileDesc><titleStmt><title>${esc(sc.title)}</title></titleStmt><pubStmt/></fileDesc></meiHead><music><body><mdiv><score>`;
   o+=`<scoreDef midi.bpm="${sc.tempo}">${per?'':`<keySig sig="${keySig(keyAt(sc,0))}"/>`}${msig(t0,0)}<staffGrp bar.thru="false">`;
   let g=0,fam=null,open=false;
-  sc.parts.forEach((p,pi)=>{const i=partInst(p),f=multi&&i?i.fam:null;
-    if(f!==fam){if(open)o+='</staffGrp>';open=!!f&&sc.parts.filter(q=>(partInst(q)||{}).fam===f).length>1;if(open)o+='<staffGrp symbol="bracket" bar.thru="true">';fam=f}
-    const one=p.staves.length===1,lab=multi?`<label>${esc(p.name)}</label><labelAbbr>${esc(p.short||(i?i.short:p.name))}</labelAbbr>`:'';
+  sc.parts.forEach((p,pi)=>{const i=partInst(p),f=multi&&i&&!p.pass?i.fam:null;
+    if(f!==fam){if(open)o+='</staffGrp>';open=!!f&&sc.parts.filter(q=>!q.pass&&(partInst(q)||{}).fam===f).length>1;if(open)o+='<staffGrp symbol="bracket" bar.thru="true">';fam=f}
+    const one=p.staves.length===1,lab=multi&&!p.pass?`<label>${esc(p.name)}</label><labelAbbr>${esc(p.short||(i?i.short:p.name))}</labelAbbr>`:'';
     const sd=p.staves.map(st=>{g++;const c=CLEF[st.clef]||CLEF.G2;
-      return `<staffDef n="${g}" lines="${c[4]||5}">${one?lab:''}<clef shape="${c[0]}" line="${c[1]}"${c[2]?' dis="8" dis.place="below"':''}${c[3]?' visible="false"':''}/>${per?`<keySig sig="${ks(0,g-1)}"/>`:''}</staffDef>`}).join('');
+      return `<staffDef n="${g}" lines="${c[4]||5}"${p.pass&&p.pass.small?' scale="70%"':''}>${one?lab:''}<clef shape="${c[0]}" line="${c[1]}"${c[2]?' dis="8" dis.place="below"':''}${c[3]?' visible="false"':''}/>${per?`<keySig sig="${ks(0,g-1)}"/>`:''}</staffDef>`}).join('');
     o+=one?sd:`<staffGrp symbol="brace" bar.thru="true">${lab}${sd}</staffGrp>`});
   if(open)o+='</staffGrp>';
   o+='</staffGrp></scoreDef><section>';
@@ -501,29 +512,37 @@ function toMEI(sc){
     const bl=M.bar||{},right=bl.r==='rptend'&&(sc.measures[m+1]&&(sc.measures[m+1].bar||{}).l==='rptstart')?'rptboth':bl.r||(m===last?'end':'');
     o+=`<measure n="${M._n||m+1}" xml:id="M${m}"${bl.l==='rptstart'&&!(m>0&&(sc.measures[m-1].bar||{}).r==='rptend')?' left="rptstart"':''}${right?` right="${right}"`:''}${M.free?' metcon="false"':''}>`;let ctl='';const slot=M.free?freeSlot(sc,m):0;
     const beat=beatOf(timeAt(sc,m));
-    L.forEach((_,g)=>{const acc=accMap(sc,m,g),bare=BARE.has((partInst(sc.parts[L[g].pi])||{}).id),ph=bare?' type="dmph"':'',one=bare&&(CLEF[L[g].clef]||[])[4]===1;const hd=isHid(sc,m,g),c0=ctl.length;o+=`<staff n="${g+1}" xml:id="S${m}_${sc._gmap?sc._gmap[g]:g}"${hd?' type="dmhid"':''}>`;
+    L.forEach((_,g)=>{const acc=accMap(sc,m,g),bare=BARE.has((partInst(sc.parts[L[g].pi])||{}).id),ph=bare?' type="dmph"':'',one=bare&&(CLEF[L[g].clef]||[])[4]===1;const hd=isHid(sc,m,g),c0=ctl.length;{const P_=partAt(sc,g);if(P_&&P_.pass&&!hd&&(m===0||isHid(sc,m-1,g)))ctl+=`<dir xml:id="pl_${m}_${g}" tstamp="0" staff="${g+1}" place="above"><rend fontstyle="italic" fontsize="small">${esc(P_.name||'')}</rend></dir>`}o+=`<staff n="${g+1}" xml:id="S${m}_${sc._gmap?sc._gmap[g]:g}"${hd?' type="dmhid"':''}>`;
       const used=VS.filter(v=>{const x=lay(sc,m,g,v);return x&&(!v||!x.every(e=>e.r))}),sd=v=>used.length>1?` stem.dir="${v%2?'down':'up'}"`:'';
       const cc=m>0&&M.clefs&&M.clefs[g]?CLEF[M.clefs[g]]:null;
       used.forEach((v,ui)=>{const evs=M.free?freeExpand(sc,m,g,lay(sc,m,g,v)||[],slot,v):lay(sc,m,g,v)||[];o+=`<layer n="${v+1}">`;if(cc&&ui===0)o+=`<clef shape="${cc[0]}" line="${cc[1]}"${cc[2]?' dis="8" dis.place="below"':''}/>`;
-        if(!v&&!M.free&&evs.every(e=>e.r))o+=M._mr>1?`<multiRest num="${M._mr}"${ph}/>`:`<mRest xml:id="${evs[0]?.id||'r'+m+'_'+g}"${ph}/>`;
+        if(!v&&!M.free&&evs.every(e=>e.r)){o+=M._mr>1?`<multiRest num="${M._mr}"${ph}/>`:`<mRest xml:id="${evs[0]?.id||'r'+m+'_'+g}"${ph}/>`;if(!(M._mr>1)&&evs[0])for(const e of evs)for(const x of mk.get(e.id)||[])ctl+=mkXML(x,evs[0].id)}
         else{const FB=featherBeams(evs,M.free?[]:beamGroups(evs,beat),sc.spans),bg=FB.bg,bs=new Set(bg.map(x=>x[0])),be=new Set(bg.map(x=>x[1]));
           const st_=starts(evs),ut=W/timeAt(sc,m).u;evs.forEach((e,k)=>{const fe=FB.fi.has(k)&&!e.r,du=` dur="${fe?8:e.d}"${fe&&e.d!==8?` dur.ges="${e.d}"`:''}${e.dots&&!fe?` dots="${e.dots}"`:''}${e.fh?' stem.visible="false"':''}${e.gr==='acc'?' grace="unacc" stem.mod="1slash"':e.gr?' grace="acc"':''}`,ar=e.art&&e.art.length?` artic="${e.art.join(' ')}"`:'',tr=e.trem&&!e.gr&&!e.r?` stem.mod="${e.trem==='z'?'z':e.trem+'slash'}"`:'';
-            if(e.tup&&(k===0||!evs[k-1].tup||evs[k-1].tup.id!==e.tup.id)){const[a,b]=groupSpan(evs,k),beamed=bg.some(r=>r[0]===a&&r[1]===b);o+=`<tuplet num="${e.tup.n}" numbase="${e.tup.m}" num.visible="true" bracket.visible="${beamed?'false':'true'}">`}
+            const bmS=bg.find(r=>r[0]===k),tOpen=[],tAfter=[];
+            if(e.tup){const C=tChain(e.tup),P=k>0&&evs[k-1].tup?tChain(evs[k-1].tup):[];let d=0;while(d<C.length&&P[d]&&P[d].id===C[d].id)d++;
+              for(let q=d;q<C.length;q++){const t=C[q],[a,b]=spanOf(evs,k,t.id),beamed=bg.some(r=>r[0]<=a&&r[1]>=b),tag=`<tuplet num="${t.n}" numbase="${t.m}" num.visible="${t.f==='x'?'false':'true'}"${t.f==='r'?' num.format="ratio"':''} bracket.visible="${t.b==='y'?'true':t.b==='n'?'false':beamed?'false':'true'}">`;
+                (bmS&&!(a<=bmS[0]&&b>=bmS[1])?tAfter:tOpen).push(tag)}}
+            o+=tOpen.join('');
             if(bs.has(k))o+=FB.fm[k]?`<beam form="${FB.fm[k]}">`:'<beam>';
+            o+=tAfter.join('');
             if(e.fsp)o+=`<space xml:id="${e.id}" dur="${e.d}"/>`;else if(e.r)o+=`<rest xml:id="${e.id}"${du}${ph}/>`;
             else{const verse=(e.ly||[]).map((y,vi)=>{if(!y||!y.t)return'';const wp=lp.get(e.id+'_'+vi)||'s';return `<verse n="${vi+1}"><syl xml:id="ly_${e.id}_${vi}" wordpos="${wp}"${y.h?' con="d"':''}>${esc(y.t)}</syl></verse>`}).join('');
-              const nt=(n,id,d,inner)=>{const a=acc.get(n.id),ac=a!=null?` accid="${ACC[a]}"`:(ACCG[n.a]?` accid.ges="${ACCG[n.a]}"`:'');const sh=octOf.get(e.id)||0,at=`<note xml:id="${id}"${d?du+ar+sd(v)+tr:''} pname="${one?'e':n.s.toLowerCase()}" oct="${one?4:n.o-sh}"${sh&&!one?` oct.ges="${n.o}"`:''}${e.hd&&HEADS[e.hd]?` head.shape="${HEADS[e.hd][0]}"`:''}${one?'':ac}${n._oor?' color="#e8890c"':''}`;return inner?`${at}>${inner}</note>`:at+'/>'};
-              if(tr)o+='<bTrem>';o+=e.n.length===1?nt(e.n[0],e.id,true,verse):`<chord xml:id="${e.id}"${du}${ar}${sd(v)}${tr}>${e.n.map((n,j)=>nt(n,n.id,false,j===0?verse:'')).join('')}</chord>`;if(tr)o+='</bTrem>';
+              const xsS=e.xs&&L[g+e.xs]&&L[g+e.xs].pi===L[g].pi?` staff="${g+1+e.xs}"`:'';
+              const nt=(n,id,d,inner)=>{const a=acc.get(n.id),ac=a!=null?` accid="${ACC[a]}"`:(ACCG[n.a]?` accid.ges="${ACCG[n.a]}"`:'');const sh=octOf.get(e.id)||0,at=`<note xml:id="${id}"${d?du+ar+sd(v)+tr+xsS:''} pname="${one?'e':n.s.toLowerCase()}" oct="${one?4:n.o-sh}"${sh&&!one?` oct.ges="${n.o}"`:''}${e.hd&&HEADS[e.hd]?` head.shape="${HEADS[e.hd][0]}"`:''}${one?'':ac}${n._oor?' color="#e8890c"':''}`;return inner?`${at}>${inner}</note>`:at+'/>'};
+              if(tr)o+='<bTrem>';o+=e.n.length===1?nt(e.n[0],e.id,true,verse):`<chord xml:id="${e.id}"${du}${ar}${sd(v)}${tr}${xsS}>${e.n.map((n,j)=>nt(n,n.id,false,j===0?verse:'')).join('')}</chord>`;if(tr)o+='</bTrem>';
               for(const on of e.orn||[]){const pl=v%2?'below':'above',tst=`tstamp="${(1+(st_[k]+evT(e))/ut).toFixed(4)}" staff="${g+1}"`;
                 if(on==='tr')ctl+=`<trill startid="#${e.id}" place="${pl}"/>`;else if(on==='mord')ctl+=`<mordent startid="#${e.id}" form="lower" place="${pl}"/>`;else if(on==='mordinv')ctl+=`<mordent startid="#${e.id}" form="upper" place="${pl}"/>`;
                 else if(on==='turn')ctl+=`<turn startid="#${e.id}" form="upper" place="${pl}"/>`;else if(on==='arp')ctl+=`<arpeg plist="${e.n.map(n=>'#'+rid(e,n)).join(' ')}"/>`;
                 else if(on==='breath')ctl+=`<breath ${tst}/>`;else if(on==='caes')ctl+=`<caesura ${tst}/>`}
               for(const n of e.n){const t=e.fh?null:ties.get(n.id);if(t)ctl+=`<tie startid="#${rid(e,n)}" endid="#${rid(t.toEv,t.to)}"/>`;if(n.c)ctl+=`<dir startid="#${rid(e,n)}" place="above"><rend fontsize="x-small">${n.c>0?'+':''}${n.c}¢</rend></dir>`}}
-            if(be.has(k))o+='</beam>';
-            if(e.tup&&(k===evs.length-1||!evs[k+1].tup||evs[k+1].tup.id!==e.tup.id))o+='</tuplet>';
+            {const bmE=bg.find(r=>r[1]===k);let tIn=0,tOut=0;
+              if(e.tup){const C=tChain(e.tup),N=k<evs.length-1&&evs[k+1].tup?tChain(evs[k+1].tup):[];let d=0;while(d<C.length&&N[d]&&N[d].id===C[d].id)d++;
+                for(let q=C.length-1;q>=d;q--){const[a,b]=spanOf(evs,k,C[q].id);if(bmE&&!(a<=bmE[0]&&b>=bmE[1]))tIn++;else tOut++}}
+              o+='</tuplet>'.repeat(tIn);if(be.has(k))o+='</beam>';o+='</tuplet>'.repeat(tOut)}
             if(e.ferm)ctl+=`<fermata startid="#${e.id}" place="${v?'below':'above'}"/>`;
             if(e.cs)ctl+=`<harm startid="#${e.id}" xml:id="h_${e.id}" place="above">${esc(csShow(e.cs))}</harm>`;
-            for(const x of mk.get(e.id)||[])ctl+=x.t==='dyn'?`<dynam xml:id="${x.id}" startid="#${e.id}" place="below">${esc(x.v)}</dynam>`:`<dir xml:id="${x.id}" startid="#${e.id}"${x.to?` endid="#${x.to}" extender="true" lform="dashed"`:''} place="${x.below?'below':'above'}"><rend fontstyle="${x.plain?'normal':'italic'}"${x.bold?' fontweight="bold"':''}>${esc(x.v)}</rend></dir>`})}
+            for(const x of mk.get(e.id)||[])ctl+=mkXML(x,e.id)})}
         o+='</layer>'});
       if(hd)ctl=ctl.slice(0,c0)+hidTag(ctl.slice(c0));
       o+='</staff>'});
@@ -580,9 +599,8 @@ function toMusicXML(sc0){
         if(!vv&&evs.every(e=>e.r)&&!evs.some(e=>dirs.has(e.id))){o+=`<note><rest measure="yes"/><duration>${C}</duration><voice>${v}</voice>${stf}</note>`;prev=C;return}
         const FB=featherBeams(evs,beamGroups(evs,beat),sc.spans),bg=FB.bg,bm=new Map();bg.forEach(([x,y])=>{for(let q=x;q<=y;q++)bm.set(q,q===x?'begin':q===y?'end':'continue')});
         evs.forEach((e,ix)=>{const t=evT(e),ty=`<type>${TYPE[e.d]}</type>`+'<dot/>'.repeat(e.dots);prev+=t;
-          const tm=e.tup?`<time-modification><actual-notes>${e.tup.n}</actual-notes><normal-notes>${e.tup.m}</normal-notes></time-modification>`:'';
-          const tst=e.tup&&(ix===0||!evs[ix-1].tup||evs[ix-1].tup.id!==e.tup.id),tsp=e.tup&&(ix===evs.length-1||!evs[ix+1].tup||evs[ix+1].tup.id!==e.tup.id);
-          const tupN=[...(tst?['<tuplet type="start" bracket="yes"/>']:[]),...(tsp?['<tuplet type="stop"/>']:[])];
+          const TC=e.tup?tChain(e.tup):[],tm=e.tup?`<time-modification><actual-notes>${TC.reduce((a,t)=>a*t.n,1)}</actual-notes><normal-notes>${TC.reduce((a,t)=>a*t.m,1)}</normal-notes></time-modification>`:'';
+          const tupN=[];TC.forEach((t,q)=>{const pv=ix>0&&inT(evs[ix-1],t.id),nx=ix<evs.length-1&&inT(evs[ix+1],t.id);if(!pv)tupN.push(`<tuplet type="start" number="${q+1}" bracket="${t.b==='n'?'no':'yes'}"${t.f==='x'?' show-number="none"':t.f==='r'?' show-number="both"':''}/>`);if(!nx)tupN.push(`<tuplet type="stop" number="${q+1}"/>`)});
           const beam=bm.has(ix)?`<beam number="1"${bm.get(ix)==='begin'&&FB.fm[ix]?` fan="${FB.fm[ix]==='rit'?'rit':'accel'}"`:''}>${bm.get(ix)}</beam>`:'';
           if(e.cs&&!e.gr)o+=csXML(e.cs,stf);
           for(const d of dirs.get(e.id)||[])o+=`<direction placement="${/dynamics|wedge/.test(d)?'below':'above'}">${d}${stf}</direction>`;
@@ -592,7 +610,7 @@ function toMusicXML(sc0){
           const lyr=(e.ly||[]).map((y,vi)=>{if(!y||!y.t)return'';const wp=lp.get(e.id+'_'+vi)||'s';return `<lyric number="${vi+1}"><syllabic>${{i:'begin',m:'middle',t:'end',s:'single'}[wp]}</syllabic><text>${esc(y.t)}</text></lyric>`}).join('');
           e.n.forEach((n,j)=>{const a=acc.get(n.id),ts=ties.has(n.id),tt=into.has(n.id);
             const nots=[...(tt?['<tied type="stop"/>']:[]),...(ts?['<tied type="start"/>']:[]),...(j===0?marks.get(e.id)||[]:[]),...(j===0?tupN:[]),...(j===0&&art?[`<articulations>${art}</articulations>`]:[]),...(j===0&&tech?[`<technical>${tech}</technical>`]:[]),...(j===0&&ornx?[`<ornaments>${ornx}</ornaments>`]:[]),...((e.orn||[]).includes('arp')?['<arpeggiate/>']:[]),...(j===0&&e.ferm?['<fermata type="upright"/>']:[])];
-            o+=`<note>${e.gr?`<grace${e.gr==='acc'?' slash="yes"':''}/>`:''}${j?'<chord/>':''}<pitch><step>${n.s}</step>${n.a||n.c?`<alter>${+(n.a+(n.c||0)/100).toFixed(2)}</alter>`:''}<octave>${n.o}</octave></pitch>${e.gr?'':`<duration>${t}</duration>`}${tt?'<tie type="stop"/>':''}${ts?'<tie type="start"/>':''}<voice>${v}</voice>${ty}${a!=null?`<accidental>${ACCX[a]}</accidental>`:''}${tm}${e.hd&&HEADS[e.hd]?`<notehead>${HEADS[e.hd][1]}</notehead>`:''}${stf}${j===0?beam:''}${nots.length?`<notations>${nots.join('')}</notations>`:''}${j===0?lyr:''}</note>`})})})});
+            o+=`<note>${e.gr?`<grace${e.gr==='acc'?' slash="yes"':''}/>`:''}${j?'<chord/>':''}<pitch><step>${n.s}</step>${n.a||n.c?`<alter>${+(n.a+(n.c||0)/100).toFixed(2)}</alter>`:''}<octave>${n.o}</octave></pitch>${e.gr?'':`<duration>${t}</duration>`}${tt?'<tie type="stop"/>':''}${ts?'<tie type="start"/>':''}<voice>${v}</voice>${ty}${a!=null?`<accidental>${ACCX[a]}</accidental>`:''}${tm}${e.hd&&HEADS[e.hd]?`<notehead>${HEADS[e.hd][1]}</notehead>`:''}${e.xs&&ns>1&&k+e.xs>=0&&k+e.xs<ns?`<staff>${k+1+e.xs}</staff>`:stf}${j===0?beam:''}${nots.length?`<notations>${nots.join('')}</notations>`:''}${j===0?lyr:''}</note>`})})})});
       if(pi===0&&M.nav){const nv=M.nav,tx=NAVTXT[nv.jump]||(nv.tocoda?'To Coda':nv.fine?'Fine':'');if(tx){const snd=nv.jump?(nv.jump.startsWith('dc')?'dacapo="yes"':'dalsegno="s1"'):nv.tocoda?'tocoda="c1"':'fine="yes"';o+=`<direction placement="above"><direction-type><words font-style="italic" font-weight="bold">${tx}</words></direction-type><sound ${snd}/></direction>`}}
       {const bl=M.bar||{},vr=voltaRuns(sc),st=vr.find(r=>r.a===m),en=vr.find(r=>r.b===m),last=m===sc.measures.length-1;
         if(bl.r==='rptend'||bl.r==='dbl'||bl.r==='dashed'||bl.r==='dotted'||bl.r==='invis'||bl.r==='end'||en||last){const nextV=en&&vr.find(r=>r.a===m+1);
@@ -914,10 +932,10 @@ function writeLine(sc,g,m,tick,items,v=0){const ids=[];
   return{m,tick,ids}}
 function posOf(sc,m,g,i,v=0){return starts(lay(sc,m,g,v)||[])[i]||0}
 /* read a range of events back as items, merging tied notes */
-function extractLine(sc,list){const out=[],cnt={};for(const x of list)if(x.e.tup&&!x.e.gr)cnt[x.e.tup.id]=(cnt[x.e.tup.id]||0)+1;
+function extractLine(sc,list){const out=[],cnt={};for(const x of list)if(x.e.tup&&!x.e.gr)cnt[x.e.tup.id]=(cnt[x.e.tup.id]||0)+1;const tR=t=>{const C=tChain(t);return{n:C.reduce((a,q)=>a*q.n,1),m:C.reduce((a,q)=>a*q.m,1)}};
   for(const x of list){const e=x.e,len=evT(e),prev=out[out.length-1];if(e.gr)continue;
     if(prev&&prev.tied&&!prev.tup&&!e.tup&&!e.r&&prev.notes&&prev.notes.length===e.n.length&&prev.notes.every((n,k)=>midiOf(n)===midiOf(e.n[k]))){prev.len+=len;prev.tied=e.n.some(n=>n.tie);continue}
-    out.push({len,notes:e.r?null:e.n.map(n=>({s:n.s,o:n.o,a:n.a,...(n.c?{c:n.c}:{})})),tied:!e.r&&e.n.some(n=>n.tie),art:e.art,ferm:e.ferm,...(e.tup?{tup:{n:e.tup.n,m:e.tup.m,k:e.tup.id,c:cnt[e.tup.id]}}:{})})}
+    out.push({len,notes:e.r?null:e.n.map(n=>({s:n.s,o:n.o,a:n.a,...(n.c?{c:n.c}:{})})),tied:!e.r&&e.n.some(n=>n.tie),art:e.art,ferm:e.ferm,...(e.tup?{tup:{...tR(e.tup),k:e.tup.id,c:cnt[e.tup.id]}}:{})})}
   return out}
 
 /* ---------- transposition ---------- */
@@ -1112,6 +1130,7 @@ function sample(){const N=(s,o,a=0)=>({id:nid('n'),s,o,a}),E=(d,...n)=>({id:nid(
 <script>
 /* ---------- app ---------- */
 {
+scoreHook=()=>sc;
 const $=s=>document.querySelector(s),paper=$('#paper'),LS='drawmusic.score.v1',LZ='drawmusic.zoom';
 const GSIZES=[.07,.15,.3,.55],GCOLS=['#000000','#d0342c','#1f5fd6'];
 /* preferences kept on this device: playback, view, input */
@@ -1186,7 +1205,7 @@ function status(){paintStaffSel();try{paintChips();paintHas()}catch(e){console.e
   if(!e){st.innerHTML='Tap a note or rest to select it, then type or tap letters to write notes.';return}
   const L=staffList(sc),tot=lay(sc,sel.m,sel.g,sel.v||0).reduce((s,x)=>s+evT(x),0),C=cap(sc,sel.m),t=timeAt(sc,sel.m);
   const what=e.r?'rest':(sel.ni!=null?pname(e.n[sel.ni]):e.n.map(pname).join(' '));
-  st.innerHTML=`Bar <b>${sel.m+1}</b> · ${esc(L[sel.g].name)}${sel.v?` · <b>voice ${sel.v+1}</b>`:''} · ${t.n}/${t.u} · ${e.tup?`${e.tup.n}:${e.tup.m} tuplet · `:''}<b>${DN[e.d].toLowerCase()}${e.dots?' dotted':''} ${esc(what)}</b>${sel.am!=null?` · range of ${rangeEvs().length}`:''}${tot>C?' · <span class="warn">this bar is too full</span>':''}${(()=>{if(e.r)return'';const i=partInst(sc.parts[L[sel.g].pi]);if(!i||!e.n.some(n=>hz(n)<i.lo-.01||hz(n)>i.hi+.01))return'';return ` · <span class="oor">outside the usual range of ${esc(L[sel.g].name)} (${nameOf(Math.round(i.lo))}–${nameOf(Math.round(i.hi))}, sounding)</span>`})()}`}
+  st.innerHTML=`Bar <b>${sel.m+1}</b> · ${esc(L[sel.g].name)}${sel.v?` · <b>voice ${sel.v+1}</b>`:''} · ${t.n}/${t.u} · ${e.tup?tChain(e.tup).map(t=>t.n+':'+t.m).reverse().join(' in ')+' tuplet · ':''}<b>${DN[e.d].toLowerCase()}${e.dots?' dotted':''} ${esc(what)}</b>${sel.am!=null?` · range of ${rangeEvs().length}`:''}${tot>C?' · <span class="warn">this bar is too full</span>':''}${(()=>{if(e.r)return'';const i=partInst(sc.parts[L[sel.g].pi]);if(!i||!e.n.some(n=>hz(n)<i.lo-.01||hz(n)>i.hi+.01))return'';return ` · <span class="oor">outside the usual range of ${esc(L[sel.g].name)} (${nameOf(Math.round(i.lo))}–${nameOf(Math.round(i.hi))}, sounding)</span>`})()}`}
 
 /* audio. The score is rendered into an audio file (OfflineAudioContext → WAV) and played by an <audio> element:
    iPhones treat that as media, so it plays with the silent switch on. Instruments use recorded samples
@@ -1320,7 +1339,7 @@ function collectNotes(range){
   for(const sp of sc.spans){const A=XX.get(sp.a),B=XX.get(sp.b);if(!A||!B||A.e.r||B.e.r)continue;
     if(sp.t==='gliss')glide.set(sp.a,hz(B.e.n[0])-hz(A.e.n[0]));
     if(sp.t==='slur'&&A.g===B.g&&A.v===B.v){const S_=seq(sc,A.g,A.v),i0=S_.findIndex(x=>x.e.id===sp.a),i1=S_.findIndex(x=>x.e.id===sp.b);for(let k=i0;k>=0&&k<i1;k++)slurred.add(S_[k].e.id)}}
-  for(const x of sc.marks||[])if(x.t==='text'){const t=x.v.toLowerCase(),k=/pizz/.test(t)&&!/snap|bart/.test(t)?'pizz':/col legno tratto|c\.\s?l\.\s?t/.test(t)?'clt':/col legno|c\.\s?l\.\s?b/.test(t)?'clb':/\bair\b|aria|breath tone|souffl|whistle/.test(t)?'air':/slap|key click|tongue ram/.test(t)?'slap':/arco|ord\.|\bnat\.|normale/.test(t)?'arco':/trem/.test(t)?'trem':/senza sord/.test(t)?'open':/con sord|mute/.test(t)?'mute':null;if(k)tech.set(x.ev,k);const tk2=/\b(rit|rall)/.test(t)?'rit':/accel/.test(t)?'accel':/a tempo|tempo (i\b|primo)/.test(t)?'atempo':null;if(tk2)tmk.set(x.ev,tk2)}
+  for(const x of sc.marks||[])if(x.t==='text'){const t=x.v.toLowerCase(),k=/silently|depress/.test(t)?'silent':/touch node/.test(t)?'pharm':/pizz\.? ?\(string\)|string pizz|pizz\.? inside|plucked str/.test(t)?'ppizz':/mute str|muted str|palm on/.test(t)?'slap':/gliss\.? over|over (the )?str|scrape/.test(t)?'air':/pizz/.test(t)&&!/snap|bart/.test(t)?'pizz':/col legno tratto|c\.\s?l\.\s?t/.test(t)?'clt':/col legno|c\.\s?l\.\s?b/.test(t)?'clb':/\bair\b|aria|breath tone|souffl|whistle/.test(t)?'air':/slap|key click|tongue ram/.test(t)?'slap':/arco|ord\.|\bnat\.|normale|on keys/.test(t)?'arco':/trem/.test(t)?'trem':/senza sord/.test(t)?'open':/con sord|mute/.test(t)?'mute':null;if(k)tech.set(x.ev,k);const tk2=/\b(rit|rall)/.test(t)?'rit':/accel/.test(t)?'accel':/a tempo|tempo (i\b|primo)/.test(t)?'atempo':null;if(tk2)tmk.set(x.ev,tk2)}
   staffList(sc).forEach((_,g)=>VS.forEach(v=>{const hold={},sn=sndOf(g);let lev=.58,pin=null,tq=null;
     let gq=[];order.forEach((m,k)=>{const evs=lay(sc,m,g,v);if(!evs)return;let t=ms[k];for(const e of evs){if(e.gr){gq.push(e);continue}const len=evT(e),dv=dynAt.get(e.id);let vv=lev,acc2=1;{const q_=tmk.get(e.id);if(q_)tchg.set(t+':'+q_,{t,k:q_})}if(e.cs&&prefs.chordPlay)csq.push({t,g,v,cs:e.cs});
       if(gq.length){const gl=Q/6;gq.forEach((ge,j)=>{if(t>=t0)ge.n.forEach(n=>notes.push({md:hz(n),s:t-(gq.length-j)*gl,end:t-(gq.length-j-1)*gl,sn,g,vel:Math.min(1,lev*1.1),dl:.95}))});gq=[]}
@@ -1362,6 +1381,9 @@ function collectNotes(range){
   /* sustain pedal: notes keep sounding until the pedal is released */
   {const ped=[];for(const sp of sc.spans||[])if(sp.t==='ped'){const A=evIndex(sc).get(sp.a),B=evIndex(sc).get(sp.b);if(!A||!B)continue;const pi=staffList(sc)[A.g].pi,ka=order.indexOf(A.m),kb=order.indexOf(B.m,Math.max(0,ka));if(ka<0||kb<0)continue;
       ped.push({pi,a:ms[ka]+posOf(sc,A.m,A.g,A.i,A.v||0),b:ms[kb]+posOf(sc,B.m,B.g,B.i,B.v||0)+evT(B.e)})}
+    {const SL=staffList(sc),X=evIndex(sc),tm=k=>{const x=X.get(k.ev);if(!x)return null;const ko=order.indexOf(x.m);return ko<0?null:{t:ms[ko]+posOf(sc,x.m,x.g,x.i,x.v||0),pi:SL[x.g].pi}};
+      const on=(sc.marks||[]).filter(k=>k.t==='text'&&/sempre ped|ped\.? ?\(until|ped\.? sempre|con ped/i.test(k.v||'')).map(tm).filter(Boolean),off=(sc.marks||[]).filter(k=>k.t==='text'&&/senza ped/i.test(k.v||'')).map(tm).filter(Boolean);
+      for(const a of on){const b=off.filter(o=>o.pi===a.pi&&o.t>a.t).sort((p,q)=>p.t-q.t)[0];ped.push({pi:a.pi,a:a.t,b:b?b.t:1e15})}}
     if(ped.length){const L=staffList(sc);for(const x of notes){const pi=L[x.g]&&L[x.g].pi;for(const P_ of ped)if(P_.pi===pi&&x.s>=P_.a&&x.s<P_.b&&x.end<P_.b){x.end=P_.b;x.dl=1}}}}
   /* the clock: tempo changes from bars, rit./accel./a tempo from text marks, swing */
   const kOf=t=>{let lo=0,hi=order.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(ms[mid]<=t)lo=mid;else hi=mid-1}return lo};
@@ -1388,8 +1410,8 @@ function buildPlayback(range,loop){const P=collectNotes(range),L=staffList(sc),s
   const MS_=mediaSpecs(P,audible);if(!P.notes.length&&!MS_.length)return null;const total=Math.min(Math.max(P.total,...(loop?[]:MS_.map(x=>x.end))),600);
   const m0=P.order[P.startK]??0,bt=beatOf(timeAt(sc,m0)),beatsIn=Math.round(cap(sc,m0)/bt),cin=prefs.countin&&!loop?beatsIn*bt*P.spt:0,OFF=(loop?0:LEAD)+cin;
   const tun=12*Math.log2((prefs.a4||440)/440),hu=(prefs.human||0)/100,rnd=x=>{const h=Math.sin(x.s*12.9898+x.md*78.233+x.g*37.719)*43758.5453;return h-Math.floor(h)};
-  const specs=P.notes.filter(x=>!x.mute&&x.sn!=='none'&&audible(L[x.g].pi)&&P.sec(x.s)-P.S0<total).slice(0,12000).map(x=>{const vo=x.pad?{}:voiceOf(x.g),inst=x.pad?'pno':instOfStaff(x.g),f=hu?rnd(x):.5,tg=x.tq&&TECH_GM[x.tq]&&TECH_GM[x.tq][inst];
-    return{md:x.md+tun,t:OFF+Math.max(0,P.sec(x.s)-P.S0+(f-.5)*.036*hu),dur:Math.max(.03,(P.sec(x.end)-P.sec(x.s))*x.dl*.97*(x.tq==='clb'||x.tq==='slap'?.25:1)),sn:x.tq==='clb'||x.tq==='slap'?'pluck':x.tq==='air'||x.tq==='clt'?'noise':tg&&x.tq==='pizz'?'pluck':x.sn,vel:Math.min(1,x.vel*(x.tq==='air'||x.tq==='clt'?.55:x.tq==='clb'||x.tq==='slap'?.7:1)*(1+((f*7)%1-.5)*.26*hu)),inst,gm:['clb','slap','air','clt'].includes(x.tq)?undefined:tg||vo.gm||undefined,nos:['clb','slap','air','clt'].includes(x.tq)||vo.nos||undefined,pi:L[x.g].pi,...(x.glide!=null?{glide:x.glide+tun}:{})}});
+  const specs=P.notes.filter(x=>!x.mute&&x.tq!=='silent'&&x.sn!=='none'&&audible(L[x.g].pi)&&P.sec(x.s)-P.S0<total).slice(0,12000).map(x=>{const vo=x.pad?{}:voiceOf(x.g),inst=x.pad?'pno':instOfStaff(x.g),f=hu?rnd(x):.5,tg=x.tq&&TECH_GM[x.tq]&&TECH_GM[x.tq][inst];
+    return{md:x.md+tun+(x.tq==='pharm'?12:0),t:OFF+Math.max(0,P.sec(x.s)-P.S0+(f-.5)*.036*hu),dur:Math.max(.03,(P.sec(x.end)-P.sec(x.s))*x.dl*.97*(x.tq==='clb'||x.tq==='slap'?.25:1)),sn:x.tq==='clb'||x.tq==='slap'||x.tq==='ppizz'?'pluck':x.tq==='air'||x.tq==='clt'?'noise':tg&&x.tq==='pizz'?'pluck':x.sn,vel:Math.min(1,x.vel*(x.tq==='pharm'?.5:x.tq==='air'||x.tq==='clt'?.55:x.tq==='clb'||x.tq==='slap'?.7:1)*(1+((f*7)%1-.5)*.26*hu)),inst,gm:['clb','slap','air','clt','ppizz'].includes(x.tq)?undefined:tg||vo.gm||undefined,nos:['clb','slap','air','clt','ppizz'].includes(x.tq)||vo.nos||undefined,pi:L[x.g].pi,...(x.glide!=null?{glide:x.glide+tun}:{})}});
   {const fr=[];P.order.forEach((m,k)=>{const M=sc.measures[m];if(M.free&&M.loose)fr.push([OFF+P.sec(P.ms[k])-P.S0,OFF+P.sec(P.ms[k]+cap(sc,m))-P.S0])});
     if(fr.length)for(const x of specs){const r=fr.find(([a,b])=>x.t>=a-1e-3&&x.t<b);if(!r)continue;x.t=Math.max(r[0],x.t+(Math.random()-.5)*.5);x.dur=Math.max(.05,x.dur*(.85+Math.random()*.3))}}
   for(const x of MS_)specs.push({...x,t:OFF+x.t});
@@ -1591,9 +1613,11 @@ function artToggle(a){const evs=selList().filter(x=>!x.e.r).map(x=>x.e);if(!evs.
 function addDyn(v){const L=selList();if(!L.length)return toast('Select a note first.');const ev=L[0].e.id;
   commit(()=>{const had=sc.marks.find(x=>x.t==='dyn'&&x.ev===ev&&x.v===v);sc.marks=sc.marks.filter(x=>!(x.t==='dyn'&&x.ev===ev));if(!had)sc.marks.push({id:nid('k'),t:'dyn',ev,v})})}
 function textDlg(){const L=selList();if(!L.length)return toast('Select a note first.');
-  dialog(`<h2>Expression text</h2><label>Text<input name="v" list="tx" required maxlength="60" placeholder="dolce"><datalist id="tx">${['dolce','espressivo','cantabile','legato','pizz.','arco','sul pont.','sul tasto','col legno','con sord.','senza sord.','flz.','trem.','molto vibrato','senza vibrato','overblow','air tone','rit.','accel.','a tempo','poco a poco','subito','morendo','lontano','come prima'].map(x=>`<option value="${x}">`).join('')}</datalist></label>
-    <div class="row"><label>Place<select name="pl"><option value="above">Above the staff</option><option value="below">Below the staff</option></select></label><label>Style<select name="st"><option value="i">Italic (expression)</option><option value="p">Plain (technique)</option><option value="b">Bold (tempo)</option></select></label></div>`,
-    v=>commit(()=>{sc.marks.push({id:nid('k'),t:'text',ev:L[0].e.id,v:v.v.trim(),...(v.pl==='below'?{below:1}:{}),...(v.st!=='i'?{plain:1}:{}),...(v.st==='b'?{bold:1}:{})})}))}
+  dialog(`<h2>Expression text</h2><label>Text<input name="v" list="tx" required maxlength="80" placeholder="dolce"><datalist id="tx">${['dolce','espressivo','cantabile','legato','pizz.','arco','sul pont.','sul tasto','col legno','con sord.','senza sord.','flz.','trem.','molto vibrato','senza vibrato','overblow','air tone','rit.','accel.','a tempo','poco a poco','subito','morendo','lontano','come prima'].map(x=>`<option value="${x}">`).join('')}</datalist></label>
+    <div class="row"><label>Place<select name="pl"><option value="above">Above the staff</option><option value="below">Below the staff</option></select></label><label>Style<select name="st"><option value="i">Italic (expression)</option><option value="p">Plain (technique)</option><option value="b">Bold (tempo)</option></select></label>
+      <label>Frame<select name="fr"><option value="">None</option><option value="box">Box</option><option value="dash">Dashed box</option><option value="circle">Circle</option></select></label></div>
+    <label>Footnote (optional)<textarea name="fn" rows="2" maxlength="600" placeholder="Explained on the performance notes page, numbered [1], [2]…"></textarea></label>`,
+    v=>commit(()=>{sc.marks.push({id:nid('k'),t:'text',ev:L[0].e.id,v:v.v.trim(),...(v.pl==='below'?{below:1}:{}),...(v.st!=='i'?{plain:1}:{}),...(v.st==='b'?{bold:1}:{}),...(v.fr?{fr:v.fr}:{}),...(v.fn&&v.fn.trim()?{fn:v.fn.trim()}:{})})}))}
 function clearMarks(){const L=selList();if(!L.length)return toast('Select notes first.');const ids=new Set(L.map(x=>x.e.id));
   commit(()=>{L.forEach(x=>{delete x.e.art;delete x.e.ferm});sc.marks=sc.marks.filter(x=>!ids.has(x.ev));sc.spans=sc.spans.filter(x=>!((x.t==='cres'||x.t==='dim')&&ids.has(x.a)))})}
 function respell(){editNotes(n=>{if(!n.a||Math.abs(n.a)%1)return;const p=spellQ(midiOf(n),n.a>0);if(p.a===n.a)return;n.s=p.s;n.o=p.o;n.a=p.a})}
@@ -1770,6 +1794,61 @@ function freeOff(m0,m1){const L=staffList(sc),lines=L.map((_,g)=>{const list=[];
   for(let m=m0;m<=m1;m++){const M=sc.measures[m];delete M.free;delete M.fcap;delete M.secs;delete M.secsShow;delete M.loose;VK.slice(1).forEach(k=>delete M[k]);if(M.bar&&['invis','dashed','dotted'].includes(M.bar.r))delete M.bar.r}
   const C=cap(sc,m0),T=Math.max(...lines.map(dvLen),C),need=Math.max(1,Math.ceil(T/C-1e-9)),have=m1-m0+1;for(let k=have;k<need;k++)addBarAfter(m0+k-1);
   for(let m=m0;m<m0+Math.max(need,have);m++)sc.measures[m].st=blankBar(sc,m);lines.forEach((its,g)=>{if(its.some(x=>x.notes))writeLine(sc,g,m0,0,its)})}
+document.addEventListener('change',e=>{const s_=e.target;if(s_.name==='do'&&s_.closest('#dlg')){const f=s_.closest('#dlg');f.querySelectorAll('[data-w]').forEach(x=>x.hidden=x.dataset.w!==s_.value&&!(s_.value==='rm'&&false))}});
+function crossStaff(d){const L=selList().filter(x=>!x.e.r&&!x.e.gr);if(!L.length)return toast('Select notes first.');const SL=staffList(sc);
+  const ok=L.filter(x=>SL[x.g+d]&&SL[x.g+d].pi===SL[x.g].pi);if(!ok.length)return toast(`There is no staff ${d>0?'below':'above'} in the same instrument (cross-staff works on piano, harp, organ and other grand staves).`);
+  const off=ok.every(x=>x.e.xs===d);commit(()=>ok.forEach(x=>{if(off)delete x.e.xs;else x.e.xs=d}));toast(off?'Back on their own staff.':`Shown on the staff ${d>0?'below':'above'}; they still belong to this staff and play the same. Beams can cross between the staves.`)}
+function cloneEvs(evs){const tm=new Map(),re_=t=>{if(!tm.has(t.id))tm.set(t.id,nid('t'));return{...t,id:tm.get(t.id),...(t.o?{o:re_(t.o)}:{})}};
+  return JSON.parse(JSON.stringify(evs||[])).map(e=>{e.id=nid('e');if(e.n)e.n.forEach(n=>{n.id=nid('n');delete n.tie});if(e.tup)e.tup=re_(e.tup);delete e.xs;return e})}
+function passageDlg(){const L=staffList(sc),g0=sel?sel.g:0,N=sc.measures.length,MS=multiSel(),a0=MS?MS.m0:sel&&sel.am!=null?Math.min(sel.am,sel.m):sel?sel.m:0,b0=MS?MS.m1:sel&&sel.am!=null?Math.max(sel.am,sel.m):a0;
+  const inst0=sc.parts[L[g0].pi].inst||'staff';
+  dialog(`<h2>Extra staff for a passage</h2><p class="note">A staff that only appears where it has music: an ossia, the actual sound of a passage (8va), a hummed line, a part for an extra action. Everywhere else it is hidden, together with its staff lines. Its name is written at the start of each fragment.</p>
+    <div class="row"><label>Name<input name="nm" maxlength="30" value="ossia" list="pnm"><datalist id="pnm">${['ossia','actual sound','hum','voice','inside','8va','sounds','action'].map(x=>`<option value="${x}">`).join('')}</datalist></label>
+      <label>Where<select name="wh"><option value="a">Above</option><option value="b">Below</option></select></label><label>Staff<select name="g">${L.map((x,g)=>`<option value="${g}"${g===g0?' selected':''}>${esc(x.name||'Staff '+(g+1))}</option>`).join('')}</select></label></div>
+    <div class="row"><label>Sound<select name="in"><option value="">Same</option>${INSTR.filter(i=>i.id!=='staff').map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select></label>
+      <label>Clef<select name="cl"><option value="">Same</option>${Object.keys(CLEF).map(c=>`<option value="${c}">${c}</option>`).join('')}</select></label>
+      <label>Size<select name="sz"><option value="s">Small</option><option value="n">Normal</option></select></label></div>
+    <div class="row"><label>From bar<input name="a" type="number" min="1" max="${N}" value="${a0+1}"></label><label>To bar<input name="b" type="number" min="1" max="${N}" value="${b0+1}"></label></div>
+    <label class="chk"><input type="checkbox" name="cp" style="flex:none"> <span>Copy the music of that staff in these bars into it (to start an ossia or show the actual sound, then change it)</span></label>`,
+    v=>{const g=+v.g,a=Math.max(0,(+v.a||1)-1),b=Math.min(N-1,Math.max(a,(+v.b||1)-1)),SL=staffList(sc),pi=SL[g].pi,src=sc.parts[pi],id=v.in||src.inst||'staff',used={};
+      const P=makePart(INST[id]?id:'staff',used);P.name=(v.nm||'ossia').trim();P.staves=[{clef:v.cl||SL[g].clef||'G2'}];P.pass={...(v.sz==='s'?{small:1}:{})};delete P._k;
+      let ng=0;commit(()=>{const entries=sc.parts.map((p,i)=>({p,old:i})),at=v.wh==='a'?pi:pi+1;entries.splice(at,0,{p:P,old:null});rebuildParts(entries);
+        ng=staffList(sc).findIndex(x=>sc.parts[x.pi]===P);if(v.cp)for(let m=a;m<=b;m++){const gs=g>=ng?g+1:g;sc.measures[m].st[ng]=cloneEvs(lay(sc,m,gs,0))}
+        sel={g:ng,m:a,i:0,ni:null}});
+      toast(`“${P.name}” staff added. Write in it: it shows only in the bars where it has notes.`)})}
+function fnDlg(){const L=selList();if(!L.length)return toast('Select a note first.');const e=L[0].e,tx=(sc.marks||[]).filter(k=>k.t==='text'&&k.ev===e.id&&k.v);
+  dialog(`<h2>Footnote</h2><p class="note">A number [1], [2]… at this note, explained on the performance notes page (Score → Perf. notes…). Numbers follow the order in the score.</p>
+    <label>Attach to<select name="to">${tx.map(k=>`<option value="${k.id}">After “${esc(k.v)}”</option>`).join('')}<option value="">Its own [n] above the note</option></select></label>
+    <label>Footnote<textarea name="fn" rows="4" maxlength="600" required placeholder="e.g. glissando over the strings with the fingernail, from the lowest string up"></textarea></label>`,
+    v=>{const t=(v.fn||'').trim();if(!t)return;commit(()=>{const k=v.to&&sc.marks.find(x=>x.id===v.to);if(k)k.fn=t;else sc.marks.push({id:nid('k'),t:'text',plain:1,ev:e.id,v:'',fn:t})});toast('Footnote added. It is listed in Perf. notes….')})}
+const TECHDESC={'on keys':'play normally on the keyboard','inside':'play inside the piano, directly on the strings','pizz. (string)':'pluck the string with the fingertip','mute strings':'press the string near the dampers with a fingertip while playing the key: a muted, dry sound','touch node':'touch the string lightly at the node while playing the key, so the harmonic sounds','silently depressed':'press the keys without sounding them, to free the strings for resonance','gliss. over strings':'sweep across the strings with the fingertips or nails','strum':'strum the strings like a harp','scrape':'scrape along the string with a fingernail','e-bow':'sustain the string with an e-bow','hum into the piano':'the pianist hums the pitch into the open piano, with the pedal down','sempre Ped.':'keep the sustain pedal down','Ped. (until the end!)':'keep the sustain pedal down until the end of the piece','½ Ped.':'half pedal','una corda':'soft pedal','tre corde':'release the soft pedal','sost. Ped.':'sostenuto pedal','l.v. sempre':'let every note ring',
+  'flz.':'flutter-tongue','air':'air sound, little or no pitch','air + tone':'air and tone together','key clicks':'key clicks only','tongue ram':'tongue ram','whistle tones':'whistle tones','multiph.':'multiphonic','bisb.':'bisbigliando (timbral trill)','half-valve':'half-valve','harmon mute':'harmon mute','col legno battuto':'strike with the wood of the bow','col legno tratto':'draw the wood of the bow across the string','sul pont.':'bow near the bridge','molto sul pont.':'bow very close to the bridge','sul tasto':'bow over the fingerboard','flautando':'light, fast bow over the fingerboard','overpressure':'too much bow pressure: a crushed, noisy sound','ric.':'ricochet','gettato':'thrown bow','Bartók pizz.':'snap pizzicato','bocca chiusa':'with closed mouth (humming)','sprechstimme':'half spoken, half sung','whispered':'whispered','breathy':'breathy tone','sec.':'dry, short','étouffé':'damped at once','damp':'damp the sound','a niente':'fade to nothing','dal niente':'from nothing'};
+const HEADDESC={x:'× notehead: no definite pitch (noise, spoken, key clicks)',diamond:'◇ notehead: harmonic, touched node or silently pressed key',tri:'△ notehead: tongue ram, or the highest possible note',slash:'／ notehead: rhythm only',square:'□ notehead: as explained in the score',cross:'+ notehead: muted / stopped'};
+function signsUsed(){const out=[],seen=new Set(),heads=new Set();
+  for(const M of sc.measures)for(const k of VK)for(const evs of M[k]||[])for(const e of evs||[])if(e&&e.hd)heads.add(e.hd);
+  heads.forEach(h=>HEADDESC[h]&&out.push(HEADDESC[h]));
+  for(const k of sc.marks||[])if(k.t==='text'&&k.v&&TECHDESC[k.v]&&!seen.has(k.v)){seen.add(k.v);out.push(`${k.v}: ${TECHDESC[k.v]}`)}
+  if(sc.measures.some(M=>M.free))out.push('Unmeasured bars (senza misura): the length in seconds is written above; the notes are spaced in proportion to time, and the line after a note shows how long it lasts.');
+  if(sc.cutaway||sc.measures.some(M=>M.hid)||sc.parts.some(p=>p.pass))out.push('Staves appear only where the instrument plays.');
+  if((sc.marks||[]).some(k=>k.cue))out.push('Circled numbers are cues; arrows show which entry follows which.');
+  return out}
+function perfHTML(forParts){const P=sc.perf||{};if(forParts?P.parts===false:P.print===false)return'';const X=evIndex(sc),FN=fnNumbers(sc),SL=staffList(sc),fns=[...FN.entries()].map(([id,n])=>{const k=sc.marks.find(x=>x.id===id),x=X.get(k.ev);return{n,k,x}});
+  if(!(P.text||'').trim()&&!fns.length)return'';
+  const paras=(P.text||'').trim().split(/\n{2,}/).map(b=>{const ls=b.split('\n');return ls.every(l=>/^\s*[-•]/.test(l))?`<ul>${ls.map(l=>`<li>${esc(l.replace(/^\s*[-•]\s*/,''))}</li>`).join('')}</ul>`:`<p>${ls.map(esc).join('<br>')}</p>`}).join('');
+  return `<section class="pnpage"><div class="pn-t">${esc(sc.title||'')}</div>${sc.composer?`<div class="pn-c">${esc(sc.composer)}</div>`:''}<h2>Performance notes</h2>${paras}${fns.length?`<h3>Notes in the score</h3><ol class="pn-fn">${fns.map(f=>`<li><b>[${f.n}]</b> bar ${(sc.measures[f.x.m]._n||f.x.m+1)}, ${esc(SL[f.x.g]?SL[f.x.g].name||'':'')}${f.k.v?` (“${esc(f.k.v)}”)`:''}: ${esc(f.k.fn)}</li>`).join('')}</ol>`:''}</section>`}
+function updatePN(){let el=$('#pnotes');if(!el){el=document.createElement('div');el.id='pnotes';$('#paper').before(el)}el.innerHTML=perfHTML(false)}
+function perfDlg(){const P=sc.perf||{},FN=fnNumbers(sc),X=evIndex(sc),SL=staffList(sc),fns=[...FN.entries()].map(([id,n])=>({n,k:sc.marks.find(x=>x.id===id)}));
+  dialog(`<h2>Performance notes</h2><p class="note">A page printed before the score (Export → Print or PDF), and before each part if you want. Lines starting with “-” become a list; an empty line starts a new paragraph.</p>
+    <label>General notes<textarea name="tx" rows="8" maxlength="8000" placeholder="Duration ca. 9′. The piano lid is removed. Accidentals apply only to the note they precede…">${esc(P.text||'')}</textarea></label>
+    <div class="row"><button type="button" class="btn" data-sg>+ Add the signs used in this score</button></div>
+    <p class="note" style="margin:10px 0 4px"><b>Footnotes</b> (${fns.length}) — add one with Marks → More… → Footnote, or in Text….</p>
+    ${fns.length?`<ol class="rnl">${fns.map(f=>{const x=X.get(f.k.ev);return `<li data-fk="${f.k.id}"><span class="rb">[${f.n}] b. ${x.m+1}</span><textarea name="fk_${f.k.id}" rows="2" maxlength="600">${esc(f.k.fn)}</textarea><button type="button" class="btn" data-fx="${f.k.id}" aria-label="Remove footnote">✕</button></li>`}).join('')}</ol>`:''}
+    <label class="chk"><input type="checkbox" name="pr"${P.print!==false?' checked':''}> Print it before the score</label>
+    <label class="chk"><input type="checkbox" name="pp"${P.parts!==false?' checked':''}> Print it before each part</label>`,
+    v=>{commit(()=>{sc.perf={text:(v.tx||'').trim(),...(v.pr?{}:{print:false}),...(v.pp?{}:{parts:false})};if(!sc.perf.text&&v.pr&&v.pp)delete sc.perf;
+      for(const k of sc.marks||[])if(k.fn!=null){const t=v['fk_'+k.id];if(t===undefined)continue;if(t.trim())k.fn=t.trim();else delete k.fn}sc.marks=(sc.marks||[]).filter(k=>!(k.t==='text'&&!k.v&&!k.fn))});toast('Performance notes saved.')});
+  const f=$('#dlg');f.querySelector('[data-sg]').onclick=()=>{const s_=signsUsed(),ta=f.querySelector('[name=tx]');if(!s_.length)return toast('No special signs found yet.');ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+s_.map(x=>'- '+x).join('\n');ta.scrollTop=ta.scrollHeight};
+  f.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{const li=b.closest('li');li.querySelector('textarea').value='';li.style.opacity=.4})}
 function hideDlg(){const N=sc.measures.length,L=staffList(sc),MS=multiSel(),m=sel?sel.m:0;
   const a0=MS?MS.m0:sel&&sel.am!=null?Math.min(sel.am,sel.m):m,n0=MS?MS.m1-MS.m0+1:sel&&sel.am!=null?Math.abs(sel.am-sel.m)+1:1,on=g=>MS?g>=MS.g0&&g<=MS.g1:sel?g===sel.g:false;
   const all=sc.measures.every((M,q)=>L.every((_,g)=>!on(g)||q<a0||q>=a0+n0||(M.hid&&M.hid[g])));
@@ -1802,6 +1881,8 @@ function senzaDlg(){const N=sc.measures.length,m=sel?sel.m:0,a0=sel&&sel.am!=nul
     commit(()=>{for(let q=a;q<Math.min(sc.measures.length,a+n);q++)if(sc.measures[q].free){freeSetLen(q,Math.ceil(freeEnd(q)/(Q/2))*(Q/2)+Q/2);k++}});$('#modal').hidden=true;toast(k?'Fitted.':'These bars are not senza misura.')}}
 /* the drawing over free bars: duration lines, the timeline, and arrows linking entries */
 const freeMaps=new Map();
+/* boxed texts: the engraver draws the box; dashed ones get their dashes here */
+function styleBoxes(root){root.querySelectorAll('g.dmbx-dash').forEach(g=>g.querySelectorAll('rect,path,polygon,polyline').forEach(r=>{let h=+r.getAttribute('height')||0;if(!h)try{h=r.getBBox().height}catch(e){}r.setAttribute('stroke-dasharray',h?`${(h*.14).toFixed(1)} ${(h*.1).toFixed(1)}`:'60 45')}))}
 function drawHidden(){const L=staffList(sc),gs=focus&&focus.length?focus.filter(g=>g<L.length):L.map((_,g)=>g),D={measures:sc.measures,cutaway:sc.cutaway,parts:sc.parts};
   document.body.classList.toggle('hidoff',prefs.hidShow===false);
   sc.measures.forEach((M,m)=>{const hid=gs.filter(g=>isHid(D,m,g));if(!hid.length)return;const meas=document.getElementById('M'+m);if(!meas)return;
@@ -2185,7 +2266,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.15e';
+const APPV='2026.12.15f';
 function helpDlg(){dialog(`<h2>DrawMusic <small style="font-weight:400;color:var(--muted);font-size:13px">version ${APPV}</small></h2><div class="help">
   <p><b>Write.</b> Tap a note or rest, then tap letters (or type <kbd>A</kbd>–<kbd>G</kbd>). Durations: <kbd>1</kbd>–<kbd>7</kbd> or the note buttons, <kbd>.</kbd> dot, <kbd>0</kbd> or Rest mode for rests. <kbd>Shift</kbd>+letter or +Chd adds to a chord.</p>
   <p><b>Voices, tuplets, lyrics.</b> Voice 1/2 (<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>) writes a second line on the same staff with stems down. ³ Triplet (<kbd>Alt</kbd>+<kbd>3</kbd>) or Tuplet… makes room for 3, 5, 7… notes; write into it, and Tuplet… on a tuplet note removes it. Lyrics (<kbd>L</kbd>): a box opens under the note; type a syllable, <kbd>Space</kbd> goes to the next note, <kbd>-</kbd> splits a word, <kbd>_</kbd> holds a vowel over a note, <kbd>Backspace</kbd> on an empty box goes back, <kbd>Enter</kbd> ends. V1/V2 switches verse. Tap a syllable in the score to fix it. To paste a whole text, use ⌕ Find → “Lyrics from a block of text”. Grace (<kbd>/</kbd>) adds a grace note before the selected note. Tools → Clef…, Repeats… (repeat signs, endings, bar lines) and Jumps… (segno, coda, To Coda, Fine, D.C., D.S.); playback follows repeats and jumps. Voice cycles through four voices.</p>
@@ -2212,15 +2293,32 @@ function setVoice(v){needSel();const t=posOf(sc,sel.m,sel.g,sel.i,sel.v||0),{m,g
   toast(`Voice ${v+1}${v?`: stems ${v%2?'down':'up'}. Notes you write now go into voice ${v+1}.`:'.'}`)}
 /* ---------- tuplets ---------- */
 const TUPNORM={2:3,3:2,4:3,5:4,6:4,7:4,9:8};
-function makeTuplet(n,m,d){needSel();const e=selEv(),v=sel.v||0;if(e&&e.tup)return toast('This note is already in a tuplet.');
+function nestTuplet(n,m,d,look){const e=selEv(),v=sel.v||0,evs=lay(sc,sel.m,sel.g,v),i=sel.i;if(!e||!e.tup)return;if(e.tup.o)return toast('Two levels of tuplets is the most DrawMusic writes.');
+  const need=m*ticks(d,0);let have=0,j=i;while(j<evs.length&&evs[j].tup&&evs[j].tup.id===e.tup.id&&!evs[j].tup.o&&have<need){have+=ticks(evs[j].d,evs[j].dots);j++}
+  if(have!==need)return toast(`A ${n}:${m} tuplet of ${DN[d].toLowerCase()}s needs exactly ${m} ${DN[d].toLowerCase()}${m>1?'s':''} of room inside the ${e.tup.n}:${e.tup.m} tuplet from here.`);
+  const id=nid('t'),outer={...e.tup},nev=Array.from({length:n},()=>({...rest(d,0),tup:{id,n,m,...look,o:outer}}));cur={d,dots:0};
+  commit(()=>{evs.splice(i,j-i,...nev);sel.ni=null});toast(`${n}:${m} inside the ${outer.n}:${outer.m} tuplet. Now write ${n} notes.`)}
+function makeTuplet(n,m,d,look){needSel();const e=selEv(),v=sel.v||0;if(e&&e.tup)return nestTuplet(n,m,d,look||{});look=look||{};
   const unit=ticks(d,0),total=m*unit,t=posOf(sc,sel.m,sel.g,sel.i,v);if(t+total>cap(sc,sel.m))return toast('There is not enough room left in this bar for that tuplet.');
-  const id=nid('t'),evs=Array.from({length:n},()=>({...rest(d,0),tup:{id,n,m}}));cur={d,dots:0};
+  const id=nid('t'),evs=Array.from({length:n},()=>({...rest(d,0),tup:{id,n,m,...look}}));cur={d,dots:0};
   commit(()=>{sel.i=spliceSpan(sc,sel.m,sel.g,v,t,total,evs);sel.ni=null});toast(`${n}:${m} tuplet ready. Now write ${n} notes.`)}
+const TLOOK=t=>`<label>Number<select name="f"><option value="n"${!t.f||t.f==='n'?' selected':''}>Number (5)</option><option value="r"${t.f==='r'?' selected':''}>Ratio (5:4)</option><option value="x"${t.f==='x'?' selected':''}>None</option></select></label><label>Bracket<select name="b"><option value="a"${!t.b||t.b==='a'?' selected':''}>Auto</option><option value="y"${t.b==='y'?' selected':''}>Always</option><option value="n"${t.b==='n'?' selected':''}>Never</option></select></label>`;
+const lookOf=v=>({...(v.f&&v.f!=='n'?{f:v.f}:{}),...(v.b&&v.b!=='a'?{b:v.b}:{})});
 function tupletDlg(){needSel();const e=selEv();
-  if(e&&e.tup)return dialog(`<h2>Remove tuplet</h2><p class="note">The ${e.tup.n}:${e.tup.m} tuplet and its notes become rests.</p>`,()=>commit(()=>{sel.i=dissolve(lay(sc,sel.m,sel.g,sel.v||0),sel.i);sel.ni=null}));
-  dialog(`<h2>Tuplet</h2><div class="row"><label>Notes<select name="n">${[2,3,4,5,6,7,9].map(x=>`<option${x===3?' selected':''}>${x}</option>`).join('')}</select></label><label>In the time of<select name="m">${[2,3,4,6,8].map(x=>`<option${x===2?' selected':''}>${x}</option>`).join('')}</select></label>
-    <label>Each note<select name="d">${[2,4,8,16,32].map(x=>`<option value="${x}"${x===cur.d?' selected':''}>${DN[x]}</option>`).join('')}</select></label></div><p class="note">Common: 3 in 2 (triplet), 5 in 4 (quintuplet), 6 in 4, 7 in 4 or 8, 2 in 3 (duplet in 6/8).</p>`,
-    v=>makeTuplet(+v.n,+v.m,+v.d));const f=$('#dlg'),n=f.querySelector('[name=n]'),m=f.querySelector('[name=m]');n.addEventListener('change',()=>{m.value=String(TUPNORM[+n.value]||2)})}
+  const pick=(x,nm)=>`<div class="row"><label>Notes<input name="n" type="number" min="2" max="31" value="${x.n}"></label><label>In the time of<input name="m" type="number" min="1" max="31" value="${x.m}"></label>
+    <label>Each note<select name="d">${[2,4,8,16,32,64].map(q=>`<option value="${q}"${q===x.d?' selected':''}>${DN[q]}</option>`).join('')}</select></label></div>`;
+  if(e&&e.tup){const C=tChain(e.tup),inner=C[C.length-1];
+    return dialog(`<h2>Tuplet</h2><p class="note">This note is in a ${C.map(t=>t.n+':'+t.m).reverse().join(' tuplet inside a ')} tuplet.</p>
+      <div class="row"><label>What<select name="do"><option value="look">Change how it looks</option>${C.length<2?'<option value="nest">Put a tuplet inside it, from this note</option>':''}<option value="rm">Remove it (notes become rests)</option></select></label></div>
+      <div data-w="look"><div class="row">${TLOOK(inner)}</div></div>
+      <div data-w="nest" hidden>${pick({n:3,m:2,d:Math.min(64,e.d*2)})}<div class="row">${TLOOK({})}</div><p class="note">The inner tuplet takes the room of as many notes of this tuplet as it needs, starting here: 3:2 eighths fill one quarter of a 5:4 quintuplet of quarters.</p></div>`,
+      v=>{if(v.do==='rm')return commit(()=>{sel.i=dissolve(lay(sc,sel.m,sel.g,sel.v||0),sel.i);sel.ni=null});
+        if(v.do==='nest'){const W=$('#dlg [data-w=nest]');return nestTuplet(+W.querySelector('[name=n]').value,+W.querySelector('[name=m]').value,+W.querySelector('[name=d]').value,lookOf({f:W.querySelector('[name=f]').value,b:W.querySelector('[name=b]').value}))}
+        const W=$('#dlg [data-w=look]'),lk=lookOf({f:W.querySelector('[name=f]').value,b:W.querySelector('[name=b]').value}),id=inner.id;
+        commit(()=>{for(const ev of lay(sc,sel.m,sel.g,sel.v||0)){for(const t of ev.tup?tChain(ev.tup):[])if(t.id===id){delete t.f;delete t.b;Object.assign(t,lk)}}});toast('Done.')});
+    }
+  dialog(`<h2>Tuplet</h2>${pick({n:3,m:2,d:cur.d||8})}<div class="row">${TLOOK({})}</div><p class="note">Any ratio: 3:2 triplet, 5:4, 6:4, 7:4 or 7:8, 2:3 duplet in 6/8, also irregular ones like 5:3, 7:6 or 11:8. To put a tuplet inside a tuplet, select a note of the outer one and open Tuplet again.</p>`,
+    v=>makeTuplet(Math.max(2,Math.min(31,+v.n||3)),Math.max(1,Math.min(31,+v.m||2)),+v.d,lookOf(v)));const f=$('#dlg'),n=f.querySelector('[name=n]'),m=f.querySelector('[name=m]');n.addEventListener('change',()=>{m.value=String(TUPNORM[+n.value]||Math.pow(2,Math.floor(Math.log2(+n.value||2))))})}
 /* ---------- lyrics ---------- */
 function lyricSlots(){const L=seq(sc,sel.g,sel.v||0),k0=L.findIndex(x=>x.m===sel.m&&x.i===sel.i),into=new Set([...tieMap(sc).values()].map(t=>t.toEv.id));return L.slice(Math.max(0,k0)).filter(x=>!x.e.r&&!x.e.gr&&!into.has(x.e.id))}
 function lyricText(slots,vi){const out=[];let pend=0;for(const x of slots){const y=(x.e.ly||[])[vi];if(y&&y.t){for(;pend>0;pend--)out.push('_ ');out.push(y.t+(y.h?'-':' '))}else pend++}return out.join('').replace(/\s+$/,'')}
@@ -2274,9 +2372,9 @@ function copySel(quiet){{const MS=multiSel();if(MS)return copyMulti(MS,quiet)}co
   try{localStorage.setItem('drawmusic.clip',JSON.stringify(clip))}catch(e){}if(!quiet)toast(`Copied ${L.length} note${L.length>1?'s and rests':' or rest'}.`);return L}
 /* paste clip at bar m, tick in staff g, voice v; returns the first and last pasted event ids */
 function pasteAt(m,g,v,tick,C_){const idm=new Map(),tm=new Map(),evs=C_.evs.map(e=>{const ne=JSON.parse(JSON.stringify(e));ne.id=nid('e');idm.set(e.id,ne.id);if(ne.n)ne.n=ne.n.map(n=>({...n,id:nid('n')}));
-    if(ne.tup){if(!tm.has(ne.tup.id))tm.set(ne.tup.id,nid('t'));ne.tup={...ne.tup,id:tm.get(ne.tup.id)}}return ne});
+    if(ne.tup){const re_=t=>{if(!tm.has(t.id))tm.set(t.id,nid('t'));return{...t,id:tm.get(t.id),...(t.o?{o:re_(t.o)}:{})}};ne.tup=re_(ne.tup)}return ne});
   let i=0,first=null,last=null;
-  while(i<evs.length){let unit=[evs[i]];if(evs[i].tup){let j=i;while(j+1<evs.length&&evs[j+1].tup&&evs[j+1].tup.id===evs[i].tup.id)j++;unit=evs.slice(i,j+1)}
+  while(i<evs.length){let unit=[evs[i]];if(evs[i].tup){const j=groupSpan(evs,i)[1];unit=evs.slice(i,j+1)}
     const len=unit.reduce((a,e)=>a+evT(e),0);while(m>=sc.measures.length)addBlankBar(sc);if(v)ensureV(sc,m,g,v);const C=cap(sc,m);
     if(tick>=C){m++;tick=0;continue}
     if(tick+len<=C){spliceSpan(sc,m,g,v,tick,len,unit);tick+=len}
@@ -2495,7 +2593,7 @@ const CMDS=()=>[
   ['Staccato','stacc',''],['Accent','acc',''],['Tenuto','ten',''],['Marcato','marc',''],['Fermata','ferm',''],['Crescendo hairpin','cres',''],['Diminuendo hairpin','dim',''],['Type a mark under the note (mf, <, pizz., rit.…)','marktype','X'],['Expression text with style options…','textstyled',''],['Remove marks','clearmarks',''],['Split notes into shorter ones…','split',''],['Join notes','join',''],['Tremolo (cycle 1, 2, 3 slashes, z)','trem',''],['Notehead…','head',''],['Trill','o_tr',''],['Mordent','o_mord',''],['Turn','o_turn',''],['Arpeggio','o_arp',''],['Breath mark','o_breath',''],['8va line','l_8va',''],['More marks (bowings, harmonics, pedal, 8vb, 15ma…)','more',''],['Put moved text back (selection)','resetoffs',''],['Put all moved text back','resetoffsall',''],['Chord symbols: type above the notes','chords','K'],['Tempo change…','tempo',''],['Rehearsal mark','reh',''],['rit.','rit',''],['accel.','accel',''],['a tempo','atempo',''],
   ...DYNS.slice(0,8).concat(['sfz','fp']).map(d=>['Dynamic '+d,'dyn:'+d,'']),
   ['Pen (draw)','pen','P'],['Exact or free drawing','free',''],['Drawing size…','gsize',''],['Notes from drawing…','gnotes',''],['Snap on/off','snap',''],
-  ['Instruments…','instr',''],['Transpose…','transpose',''],['Harmonize…','harm',''],['Generate…','gen',''],['Develop the section…','develop',''],['Senza misura (unmeasured bars)…','senza',''],['Hide bars / cutaway score…','hidebars',''],['Cue number','cuenum',''],['Link two entries (arrow)','linkcue',''],['Downbeat sign','downbeat',''],['Fermata in seconds…','fermsec',''],['Transform…','xform',''],['Generate again','again',''],['Concert / transposed pitch','concert',''],['Add bars from a photo…','photo',''],
+  ['Instruments…','instr',''],['Transpose…','transpose',''],['Harmonize…','harm',''],['Generate…','gen',''],['Develop the section…','develop',''],['Senza misura (unmeasured bars)…','senza',''],['Hide bars / cutaway score…','hidebars',''],['Extra staff for a passage (ossia, actual sound, hum)…','passage',''],['Performance notes page…','perfnotes',''],['Footnote at this note…','footnote',''],['Move notes to the staff below (cross-staff)','xsdown','Ctrl+Shift+↓'],['Move notes to the staff above (cross-staff)','xsup','Ctrl+Shift+↑'],['Cue number','cuenum',''],['Link two entries (arrow)','linkcue',''],['Downbeat sign','downbeat',''],['Fermata in seconds…','fermsec',''],['Transform…','xform',''],['Generate again','again',''],['Concert / transposed pitch','concert',''],['Add bars from a photo…','photo',''],
   ['Add a bar','addbar',''],['Delete the bar','delbar',''],['Time signature…','time',''],['Key signature…','key',''],['Clef…','clef',''],['Repeats and endings…','repeats',''],['Jumps (D.C., D.S., coda)…','jumps',''],
   ['View options…','view',''],['Focus on this instrument (zoomed)','focus','Z'],['Focus on instruments…','focuspick',''],['Go to bar…','goto','Ctrl+G'],['Fit to width','zfit',''],['Panorama / page view','pano',''],['On-screen piano on/off','piano',''],['MIDI keyboard on/off','midi',''],['Zoom in','zin',''],['Zoom out','zout',''],
   ['Rehearsal notes…','notes',''],['Import MIDI into a staff…','midistaff',''],['Duplicate (notes or drawing)','dup','Ctrl+D'],['Graphic notation shapes (wedge, cloud, wave, arrow…)','stamps',''],['MIDI out to a DAW or synth…','midiout',''],['Performance view (full screen, page turns)','perform',''],['Extended techniques (col legno, sul pont., air, flz., cluster…)','tech',''],['Feathered beam (accel./rit.)…','fbeam',''],['Aleatoric box (repeat freely, ×N, ≈ seconds)…','box',''],['Time-space bars (seconds, senza misura)…','tspace',''],['Microphone input (sing or play notes)','mic',''],['Your scores (library)…','library',''],['Open the example score','example',''],['New score…','new',''],['Save project file','save',''],['Export MusicXML','x:musicxml',''],['Export MIDI','x:midi',''],['Export audio (WAV)','x:wav',''],['Export stems and click track','x:stems',''],['Share as a link','x:share',''],['Export SVG','x:svg',''],['Print or PDF','x:print',''],['Parts for the players (PDF or MusicXML)…','x:part',''],["What’s new",'whatsnew',''],['Help and shortcuts','help','?']];
@@ -2504,7 +2602,7 @@ const CMDKW={play:'start listen playback abspielen suonare',loop:'repeat cycle w
   rest:'pause silence pausa',dot:'dotted punctuated',tie:'bind hold legatura',slur:'legato phrase bogen',gliss:'portamento slide glissando',del:'remove erase',grace:'appoggiatura acciaccatura ornament vorschlag',trip:'tuplet three triplet terzina',tuplet:'quintuplet sextuplet irregular',lyrics:'words text song syllables',
   stacc:'short detached staccato punto',acc:'accent stress',ten:'tenuto held',marc:'marcato strong',ferm:'fermata pause hold corona',cres:'crescendo hairpin louder < cresc',dim:'diminuendo decrescendo hairpin softer > dim',marktype:'expression text dynamic',trem:'tremolo tremolando measured unmeasured',head:'notehead x diamond cross triangle slash',
   o_tr:'trill trillo',o_mord:'mordent',o_turn:'turn gruppetto doppelschlag',o_arp:'arpeggio rolled chord',o_breath:'breath comma respiro',l_8va:'ottava octave',chords:'harmony chord symbols jazz',tempo:'bpm metronome speed tempo change',reh:'rehearsal letter section marker',rit:'ritardando slower ritenuto',accel:'accelerando faster',
-  pen:'draw drawing pencil freehand ink',stamps:'graphic shapes symbols contemporary',instr:'instruments add remove orchestra',transpose:'transposition key change',harm:'harmony voices chords',gen:'generate random algorithmic compose',hidebars:'hide invisible cutaway fragment staff lines disappear ossia nascondi ausblenden',senza:'unmeasured free time proportional aleatoric no time signature space notation',cuenum:'cue point number circled',linkcue:'arrow entry coordination after',downbeat:'conductor cue downbeat',fermsec:'fermata seconds pause duration',develop:'continue sequence motif variation reharmonize modulate morph voicing arpeggio texture double thin answer swap parts',xform:'transform retrograde inversion stretch augment diminish',
+  pen:'draw drawing pencil freehand ink',stamps:'graphic shapes symbols contemporary',instr:'instruments add remove orchestra',transpose:'transposition key change',harm:'harmony voices chords',gen:'generate random algorithmic compose',hidebars:'hide invisible cutaway fragment staff lines disappear nascondi ausblenden',passage:'ossia extra staff passage actual sound hum voice 8va fragment cue staff',perfnotes:'performance notes legend preface instructions explanation page signs note esecuzione',footnote:'footnote asterisk note number explanation',xsdown:'cross staff beam piano other hand',xsup:'cross staff beam piano other hand',senza:'unmeasured free time proportional aleatoric no time signature space notation',cuenum:'cue point number circled',linkcue:'arrow entry coordination after',downbeat:'conductor cue downbeat',fermsec:'fermata seconds pause duration',develop:'continue sequence motif variation reharmonize modulate morph voicing arpeggio texture double thin answer swap parts',xform:'transform retrograde inversion stretch augment diminish',
   addbar:'measure insert',delbar:'measure remove',time:'meter time signature',key:'key signature sharps flats tonality',clef:'treble bass alto tenor clef',repeats:'repeat sign volta ending',jumps:'da capo dal segno coda fine',focus:'zoom one instrument',midistaff:'import midi file track',midiout:'daw external synth',perform:'concert page turn stand fullscreen',
   tech:'extended techniques contemporary',fbeam:'feathered beam accelerando ritardando',box:'aleatoric repeat freely improvisation',tspace:'time space proportional seconds senza misura',mic:'microphone sing audio input pitch',save:'download file',help:'manual shortcuts keyboard'};
 const TECHKW={'pizz.':'pizzicato plucked','arco':'bow','col legno battuto':'wood clb','col legno tratto':'wood clt','sul pont.':'ponticello bridge','molto sul pont.':'ponticello bridge msp','sul tasto':'fingerboard tasto','flautando':'flautato','ord.':'ordinario normal','con sord.':'mute sordino','senza sord.':'mute off sordino','molto vib.':'vibrato','senza vib.':'no vibrato non vib','ric.':'ricochet','gettato':'ricochet thrown','Bartók pizz.':'snap bartok',
@@ -2794,6 +2892,7 @@ async function printParts(pis,o){if(!tk)return toast('The engraver is still load
   let box=$('#partsprint');if(!box){box=document.createElement('div');box.id='partsprint';document.body.appendChild(box)}
   box.innerHTML=pages.map(x=>`<section class="ppage">${x.k===1?`<div class="pp-part">${esc(x.name)}</div><div class="pp-title">${esc(sc.title||'')}</div><div class="pp-comp">${esc(sc.composer||'')}</div>`:`<div class="pp-run">${esc(x.name)} · ${esc(sc.title||'')}</div>`}${x.svg}<div class="pp-foot">${x.n>1?x.k+' / '+x.n:''}</div></section>`).join('');
   box.querySelectorAll('svg').forEach(v=>{v.removeAttribute('width');v.removeAttribute('height');v.setAttribute('preserveAspectRatio','xMidYMin meet')});box.k=unit*20;applyOffsets(box);
+  {const pn=perfHTML(true);if(pn)box.insertAdjacentHTML('afterbegin',pn);styleBoxes(box);box.querySelectorAll('g.dmhid').forEach(x=>x.remove())}
   const st=document.createElement('style');st.id='ppstyle';st.textContent='@page{size:A4 portrait;margin:0}';document.head.appendChild(st);document.body.classList.add('pparts');
   const done=()=>{removeEventListener('afterprint',done);document.body.classList.remove('pparts');st.remove();box.innerHTML=''};addEventListener('afterprint',done);
   toast(`${pis.length} part${pis.length>1?'s':''}, ${pages.length} page${pages.length>1?'s':''}. In the print window choose “Save as PDF” to get a file.`);
@@ -2855,7 +2954,7 @@ function lineSpan(t){const L=selList().filter(x=>!x.e.gr);if(!L.length)return to
 function moreMarksDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;
   const it=[['art:stacciss','▾','Staccatissimo'],['art:upbow','V','Up-bow'],['art:dnbow','⊓','Down-bow'],['art:harm','o','Harmonic'],['art:snap','ⓢ','Snap pizzicato'],['art:stop','+','Left-hand pizz.'],
     ['orn:tr','tr','Trill'],['orn:mord','<svg viewBox="0 0 26 14" width="24" height="13" aria-hidden="true"><path d="M2 10l4-6 4 6 4-6 4 6 4-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13 0v14" stroke="currentColor" stroke-width="1.6"/></svg>','Mordent'],['orn:mordinv','<svg viewBox="0 0 26 14" width="24" height="13" aria-hidden="true"><path d="M2 10l4-6 4 6 4-6 4 6 4-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>','Inverted mordent'],['orn:turn','∾','Turn'],['orn:arp','⌇','Arpeggio'],['orn:breath','’','Breath mark'],['orn:caes','//','Caesura'],
-    ['trem','≡','Tremolo'],['head','◇','Notehead…'],['line:8va','8va','8va line'],['line:8vb','8vb','8vb line'],['line:15ma','15ma','15ma line'],['line:15mb','15mb','15mb line'],['line:ped','Ped.','Pedal'],['gliss','⟋','Glissando'],['tech','⚙','Techniques…'],['fbeam','⫸','Feathered beam…'],['split','✂','Split…'],['join','⁀','Join'],['box','▭','Aleatoric box…'],['tspace','⏱','Time-space bars…'],['senza','∿','Senza misura…'],['cuenum','①','Cue number'],['linkcue','↘','Link two entries'],['downbeat','↓','Downbeat sign'],['fermsec','𝄐″','Fermata in seconds…']];
+    ['trem','≡','Tremolo'],['head','◇','Notehead…'],['line:8va','8va','8va line'],['line:8vb','8vb','8vb line'],['line:15ma','15ma','15ma line'],['line:15mb','15mb','15mb line'],['line:ped','Ped.','Pedal'],['gliss','⟋','Glissando'],['tech','⚙','Techniques…'],['fbeam','⫸','Feathered beam…'],['split','✂','Split…'],['join','⁀','Join'],['box','▭','Aleatoric box…'],['tspace','⏱','Time-space bars…'],['senza','∿','Senza misura…'],['cuenum','①','Cue number'],['linkcue','↘','Link two entries'],['downbeat','↓','Downbeat sign'],['fermsec','𝄐″','Fermata in seconds…'],['textstyled','▭a','Boxed text…'],['footnote','[1]','Footnote…'],['xsdown','⤓','To staff below'],['xsup','⤒','To staff above']];
   f.innerHTML=`<h2>More marks</h2><p class="note">For the selected notes. Tap again to remove.</p><div class="palette">${it.map(([k,g,t])=>`<button type="button" class="btn" data-mm="${k}"><b>${g}</b><small>${t}</small></button>`).join('')}</div><div class="row end"><button class="btn">Close</button></div>`;
   f.onclick=e=>{const b=e.target.closest('[data-mm]');if(!b)return;const[k,v]=b.dataset.mm.split(':');md.hidden=true;f.onclick=null;
     setTimeout(()=>{if(k==='art')artToggle(v);else if(k==='orn')ornToggle(v);else if(k==='line')lineSpan(v);else if(k==='trem')tremCycle();else if(k==='head')headDlg();else if(k==='split')splitDlg();else if(k==='join')joinNotes();else if(A[k])A[k]()},10)};
@@ -3091,6 +3190,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Scores like contemporary cadenzas</b>: Score → <b>+ Passage…</b> adds an extra staff (ossia, actual sound, hum…) that shows only where it has music, small or normal size, with its name at each fragment. <b>Boxed text</b> (Text… → Frame: box, dashed box or circle). <b>Footnotes</b> [1], [2]… and a <b>performance notes page</b> printed before the score and the parts (Score → Perf. notes…, with “Add the signs used”). <b>Inside piano</b> and <b>pedal</b> techniques (Marks → More… → Techniques: mute strings, touch node, string pizz., silently pressed keys, sempre Ped.… which playback follows). <b>Tuplets</b> of any ratio (5:3, 7:6, 11:8), shown as number, ratio or nothing, and a tuplet inside a tuplet. <b>Cross-staff notes</b>: Ctrl+Shift+↑/↓ or More… → To staff below/above, beams included.</li>
   <li><b>Hide bars, cutaway scores</b>: Score → ▭ Hide bars… makes chosen bars of chosen staves disappear, staff lines included, so instruments can appear only where they play. “Cutaway score” does it automatically for every bar where an instrument rests. Hidden bars show faintly while editing and vanish in Perform, PDF and print; bar lines are redrawn only on the staves that show. Senza misura now has its own button there too.</li>
   <li><b>Short links</b> (once the link service is switched on): Share → Send a short link makes a link of a few characters that lasts 1 hour, 1 day or 1 week and is then deleted by itself. Long links and files still work as before.</li>
   <li><b>Your scores are safer</b>: every save now also goes to a second, much larger safety copy on the device (and opening always takes the newest copy, so a full storage can’t lose work). DrawMusic asks the browser not to clear its data. In Scores: <b>⬇ Back up all scores</b> (one file for Files or iCloud Drive), <b>Restore a backup</b> (only adds, never replaces) and <b>🗑 Recently deleted</b> (30 days). Earlier versions now keep the last 40.</li>
@@ -3223,7 +3323,7 @@ let wz=null;paper.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;
   clearTimeout(wz.t);wz.t=setTimeout(()=>{const W_=wz;wz=null;paper.style.transform='';if(Math.abs(W_.r-1)<.02)return;zoomTo(W_.r,W_.cx,W_.cy,W_.base)},220)},{passive:false});
 const A={play:togglePlay,rest:()=>{restMode=!restMode;drawDurs();paint()},dot,chord:()=>{chordMode=!chordMode;paint()},sharp:()=>setAcc(1),flat:()=>setAcc(-1),natural:()=>setAcc(0),up:()=>semi(1),down:()=>semi(-1),
   octup:()=>octave(1),octdown:()=>octave(-1),tie,slur:()=>addSpan('slur'),gliss:()=>addSpan('gliss'),cres:()=>addSpan('cres'),dim:()=>addSpan('dim'),del,prev:()=>move(-1),next:()=>move(1),respell,
-  addbar:()=>commit(()=>{const m=sel?sel.m:sc.measures.length-1;addBarAfter(m);sel={g:sel?sel.g:0,m:m+1,i:0,ni:null}}),delbar:delBar,hidebars:hideDlg,time:timeDlg,key:keyDlg,qup:()=>quarter(.5),qdown:()=>quarter(-.5),cents:centsDlg,
+  addbar:()=>commit(()=>{const m=sel?sel.m:sc.measures.length-1;addBarAfter(m);sel={g:sel?sel.g:0,m:m+1,i:0,ni:null}}),delbar:delBar,hidebars:hideDlg,passage:passageDlg,perfnotes:perfDlg,footnote:fnDlg,xsdown:()=>crossStaff(1),xsup:()=>crossStaff(-1),time:timeDlg,key:keyDlg,qup:()=>quarter(.5),qdown:()=>quarter(-.5),cents:centsDlg,
   stacc:()=>artToggle('stacc'),acc:()=>artToggle('acc'),ten:()=>artToggle('ten'),marc:()=>artToggle('marc'),ferm:()=>artToggle('ferm'),text:textDlg,clearmarks:clearMarks,
   pen:()=>setPen(!pen),gdel,gsize:sizeDlg,gnotes:gnotesDlg,snap:()=>{gsnap=!gsnap;paintDraw();toast(gsnap?'Snapping to quarter staff spaces.':'Snapping off.')},
   free:()=>styleShape(sh=>{sh.free=!sh.free},()=>{gfree=!gfree}),dash:()=>styleShape(sh=>{sh.dash=!sh.dash},()=>{gdash=!gdash}),fill:()=>styleShape(sh=>{if(!sh.closed)return false;sh.fill=((sh.fill||0)+1)%3},()=>{gfill=(gfill+1)%3}),
@@ -3248,6 +3348,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textar
   if(mod&&!e.altKey){const q={c:()=>copyAny(),x:()=>cutAny(),v:()=>pasteAny(),d:()=>dupAny(),a:()=>selectAll(e.shiftKey),k:cmdDlg,g:gotoDlg,'=':()=>zoomBy(4),'+':()=>zoomBy(4),'-':()=>zoomBy(-4),'_':()=>zoomBy(-4),'0':()=>A.zfit()}[k.toLowerCase()];if(q&&!(k.toLowerCase()==='c'&&getSelection().toString())){e.preventDefault();return q()}}
   if(k===' '&&e.shiftKey&&!mod){e.preventDefault();return A.playstart()}
   if(e.altKey&&!mod&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();needSel();return jumpStaff(sel.g+(k==='ArrowUp'?-1:1))}
+  if(mod&&e.shiftKey&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();return crossStaff(k==='ArrowUp'?-1:1)}
   if(mod&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();return octave(k==='ArrowUp'?1:-1)}
   if(e.shiftKey&&!mod&&!e.altKey&&/^Digit[2-8]$/.test(e.code)){e.preventDefault();return addInterval(+e.code.slice(5))}
   if(mod||e.altKey)return;
@@ -3270,7 +3371,7 @@ function origin(a,X=evIndex(sc)){let m=Math.min(a.m,sc.measures.length-1),g=a.g,
   const st=staffEl(m,g);if(!st)return null;const r=staffLines(st),u=(r.bottom-r.top)/4||8;
   return{x:ex??(r.left+a.fx*(r.right-r.left)),y:r.top,u,m,g}}
 const HANDLES={nw:[0,0],n:[.5,0],ne:[1,0],e:[1,.5],se:[1,1],s:[.5,1],sw:[0,1],w:[0,.5]};
-function drawGfx(){paper.querySelectorAll('g.gfx').forEach(g=>g.remove());const pages=[...paper.querySelectorAll('.page')];if(!pages.length)return;drawNav();try{drawMedia()}catch(e){console.error(e)}try{drawNotes()}catch(e){console.error(e)}try{drawHidden()}catch(e){console.error(e)}try{drawTS();drawFree();drawBoxes();drawClusters();drawFeathers()}catch(e){console.error(e)}const X=(sc.graphics||[]).length?evIndex(sc):null;
+function drawGfx(){paper.querySelectorAll('g.gfx').forEach(g=>g.remove());const pages=[...paper.querySelectorAll('.page')];if(!pages.length)return;drawNav();try{drawMedia()}catch(e){console.error(e)}try{drawNotes()}catch(e){console.error(e)}try{drawHidden()}catch(e){console.error(e)}try{updatePN();styleBoxes(paper)}catch(e){console.error(e)}try{drawTS();drawFree();drawBoxes();drawClusters();drawFeathers()}catch(e){console.error(e)}const X=(sc.graphics||[]).length?evIndex(sc):null;
   for(const sh of sc.graphics||[]){const o=origin(sh.anchor,X);if(!o)continue;
     const pg=pages.find(p=>{const r=p.getBoundingClientRect();return o.y>=r.top-4&&o.y<=r.bottom+4})||pages[0];
     const svg=pg.querySelector('svg.definition-scale')||pg.querySelector('svg');const M=svg&&svg.getScreenCTM();if(!M)continue;const I=M.inverse(),px=Math.hypot(I.a,I.b),k=px*o.u;
@@ -3444,14 +3545,17 @@ function drawClusters(){for(const M of sc.measures)for(const st of M.st.concat(V
 const TECHLIST=[['Strings',['arco','pizz.','col legno battuto','col legno tratto','sul pont.','molto sul pont.','sul tasto','flautando','ord.','overpressure','con sord.','senza sord.','molto vib.','senza vib.','ric.','gettato','Bartók pizz.']],
   ['Winds and brass',['flz.','slap','air','air + tone','multiph.','key clicks','tongue ram','whistle tones','bisb.','half-valve','harmon mute','open','ord.']],
   ['Voice',['bocca chiusa','sprechstimme','whispered','breathy','ord.']],
+  ['Inside piano',['on keys','inside','pizz. (string)','mute strings','touch node','silently depressed','gliss. over strings','strum','scrape','e-bow','hum into the piano']],
+  ['Pedal',['Ped.','sempre Ped.','Ped. (until the end!)','½ Ped.','senza Ped.','una corda','tre corde','sost. Ped.','l.v. sempre']],
   ['Any instrument',['ord.','nat.','l.v.','sec.','étouffé','damp','senza misura','a niente','dal niente']]];
-const TECHHEAD={'air':'diamond','whistle tones':'diamond','key clicks':'x','tongue ram':'tri','sprechstimme':'x','whispered':'x','slap':'cross'};
+const TECHHEAD={'touch node':'diamond','silently depressed':'diamond','mute strings':'cross','air':'diamond','whistle tones':'diamond','key clicks':'x','tongue ram':'tri','sprechstimme':'x','whispered':'x','slap':'cross'};
 function techDlg(){const L=selList();if(!L.length)return toast('Select the note where the technique starts (⬚ Range for a gradual change).');
   const rng=sel.am!=null&&L.length>1,first=L[0].e,last=L[L.length-1].e,md=$('#modal'),f=$('#dlg');md.hidden=false;const all=[...new Set(TECHLIST.flatMap(x=>x[1]))];
   const isCl=!!(L.find(x=>!x.e.r&&x.e.n.length>1)||{}).e?.cl;
-  f.innerHTML=`<h2>Extended techniques</h2><p class="note">Tap one to write it at the ${rng?'first selected note':'selected note'}. Playback follows pizz., col legno, air, slap and ord.</p>
+  f.innerHTML=`<h2>Extended techniques</h2><p class="note">Tap one to write it at the ${rng?'first selected note':'selected note'}. Playback follows pizz., col legno, air, slap, ord., and inside the piano: mute strings, string pizz., touch node (the harmonic), silently pressed keys and sempre Ped.</p>
     ${TECHLIST.map(([h,xs])=>`<p class="note" style="margin:8px 0 4px"><b>${h}</b></p><div class="chips">${xs.map(t=>`<button type="button" class="btn chip" data-tq="${esc(t)}">${esc(t)}</button>`).join('')}</div>`).join('')}
-    <label class="chk"><input type="checkbox" name="hd" checked> Also change the noteheads where it’s usual (air and whistle tones ◇, key clicks and sprechstimme ×, tongue ram △, slap +)</label>
+    <label class="chk"><input type="checkbox" name="hd" checked> Also change the noteheads where it’s usual (air, whistle tones, touch node and silently pressed keys ◇, key clicks and sprechstimme ×, tongue ram △, slap and mute strings +)</label>
+    <label class="chk"><input type="checkbox" name="bx"${prefs.techBox?' checked':''}> Put it in a box</label>
     ${rng?`<p class="note" style="margin:10px 0 4px"><b>Gradual change over the selection</b> (a dashed line between them)</p><div class="row"><label>From<select name="from">${all.map(t=>`<option${t==='ord.'?' selected':''}>${esc(t)}</option>`).join('')}</select></label><label>To<select name="to">${all.map(t=>`<option${t==='sul pont.'?' selected':''}>${esc(t)}</option>`).join('')}</select></label></div><div class="row"><button type="button" class="btn pri" data-grad>Add the gradual change</button></div>`:''}
     <p class="note" style="margin:10px 0 4px"><b>Cluster</b></p><div class="row"><button type="button" class="btn" data-cl>${isCl?'Remove the cluster':'Make the chord a cluster'}</button></div><p class="note">A cluster fills the space between the lowest and highest note of a chord, and every semitone in between sounds. Write the outer notes with +Chd first.</p>
     <div class="row end"><button class="btn">Close</button></div>`;
@@ -3460,8 +3564,8 @@ function techDlg(){const L=selList();if(!L.length)return toast('Select the note 
     if(b.dataset.cl!=null){const C=L.filter(x=>!x.e.r&&x.e.n.length>1);if(!C.length)return toast('Select a chord (at least two notes) first.');md.hidden=true;f.onclick=null;const on=!C[0].e.cl;commit(()=>C.forEach(x=>{if(on)x.e.cl=1;else delete x.e.cl}));return toast(on?'Cluster.':'Cluster removed.')}
     if(b.dataset.grad!=null){const a=f.querySelector('[name=from]').value,z=f.querySelector('[name=to]').value;md.hidden=true;f.onclick=null;
       commit(()=>{sc.marks.push({...plain(),ev:first.id,v:a,to:last.id},{...plain(),ev:last.id,v:z})});return toast(`${a} → ${z}`)}
-    const t=b.dataset.tq;md.hidden=true;f.onclick=null;
-    commit(()=>{sc.marks.push({...plain(),ev:first.id,v:t});const h=TECHHEAD[t];if(hd&&h)(rng?L:[L[0]]).forEach(x=>{if(!x.e.r)x.e.hd=h});if(hd&&/^(ord\.|nat\.|arco)$/.test(t))(rng?L:[L[0]]).forEach(x=>{if(['diamond','x','tri','cross'].includes(x.e.hd))delete x.e.hd})});
+    const t=b.dataset.tq,bx=!!f.querySelector('[name=bx]')?.checked;prefs.techBox=bx;savePrefs();md.hidden=true;f.onclick=null;
+    commit(()=>{sc.marks.push({...plain(),ev:first.id,v:t,...(bx?{fr:'box'}:{})});const h=TECHHEAD[t];if(hd&&h)(rng?L:[L[0]]).forEach(x=>{if(!x.e.r)x.e.hd=h});if(hd&&/^(ord\.|nat\.|arco)$/.test(t))(rng?L:[L[0]]).forEach(x=>{if(['diamond','x','tri','cross'].includes(x.e.hd))delete x.e.hd})});
     toast(t+' added.')};
   f.onsubmit=e=>{e.preventDefault();md.hidden=true;f.onclick=null}}
 /* the fan: extra beam lines that meet the main beam at one end and spread at the other */
