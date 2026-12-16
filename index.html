@@ -1343,7 +1343,7 @@ async function audition(e){if(!e||e.r||play||mic)return;const g=sel?sel.g:0,inst
   const specs=e.n.map(n=>({md:hz(n),t:.02,dur:.55,sn:sndOf(g),vel:.62,inst,gm:vo.gm}));let synth=soundMode!=='real'||!!vo.nos;
   if(!synth){const b=bank[nm];if(!b||!b.raw){loadBank(nm);synth=true}}
   try{const buf=await renderAudio(specs,.7,null,synth);if(my!==audN||play)return;await playBlob(aud,toWav(buf))}catch(err){}}
-function stop(){pline(null);midiStop();if(!play)return;try{player.pause();player.loop=false}catch(e){}cancelAnimationFrame(play.raf);paper.querySelectorAll('.play').forEach(e=>e.classList.remove('play'));play=null;paint()}
+function stop(){pline(null);pageTurn.sys=null;midiStop();if(!play)return;try{player.pause();player.loop=false}catch(e){}cancelAnimationFrame(play.raf);paper.querySelectorAll('.play').forEach(e=>e.classList.remove('play'));play=null;paint()}
 function collectNotes(range){
   const spd=Math.max(.25,(prefs.speed||100)/100);let order=playOrder(sc),startK=Math.max(0,order.indexOf(sel?sel.m:0));
   if(range){order=[];for(let m=range[0];m<=range[1];m++)order.push(m);startK=0}
@@ -2282,7 +2282,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.16c';
+const APPV='2026.12.16d';
 const HELP=[
 ['start','Getting around: the screen, tabs and menus',`<p><b>The six tabs</b> <span class="hw">bottom of the screen on a phone</span> <span class="hw">top on a computer</span>: <b>Write</b> (notes, rests, chords, ties, voices, tuplets, copy and paste), <b>Pitch</b> (accidentals, octaves, microtones, intervals), <b>Marks</b> (articulations, dynamics, text, lyrics, chords, tempo, ornaments, More…), <b>Draw</b> (graphic notation), <b>Score</b> (instruments, bars, time, key, layout, Perform) and <b>Tools</b> (transpose, harmonize, generate, transform, develop, photo). With the phone sideways they move to the right.</p>
 <p><b>The buttons at the top:</b> <b>⋯</b> view and sound, <b>🔍</b> find, <b>Scores</b> your scores, <b>Save</b> download the file, <b>Export</b> share, print and export, <b>?</b> this help.</p>
@@ -2376,7 +2376,7 @@ const HELP=[
 <p><b>What comes in</b>: clefs, key and time signatures and their changes, notes and chords with accidentals, rests, dots, ties, slurs, glissandi, tuplets, grace notes, dynamics, hairpins, articulations, fermatas and expression text. One voice per staff; lyrics, second voices, chord symbols and graphic signs are listed under “To check” for you to add.</p>
 <p><b>Better photos</b>: flat page, good light, no shadow over the staves, the whole system in the picture, and one page (or a few systems) at a time.</p>`],
 ['play','Playback and sound (▶, Start, Follow, ⋯ → Mixer)',`<p><b>▶ Play</b> <span class="hw">bottom row</span> <kbd>Space</kbd>: from the selected bar; <kbd>Shift</kbd>+<kbd>Space</kbd> from the start.</p>
-<p><b>⇤ Start</b> and <b>⇥ Follow</b> <span class="hw">bottom row, next to ▶</span>: Start takes the cursor and view back to bar 1; Follow (blue when on) keeps the music in view: sideways as it plays, and down to the next system (or page) when the music leaves the screen, a whole system at a time, never note by note.</p>
+<p><b>⇤ Start</b> and <b>⇥ Follow</b> <span class="hw">bottom row, next to ▶</span>: Start takes the cursor and view back to bar 1; Follow (blue when on) keeps the music in view: sideways as it plays, and on to the next system or page when the music gets there and it is not on the screen. Inside a system it never moves up or down, however many instruments it has.</p>
 <p><b>⟲ Loop</b> <span class="hw">bottom row</span> <span class="hw">⋯</span> <kbd>O</kbd>: first tap loops everything, second the selected bars, third turns it off. Edits are heard while it plays.</p>
 <p><b>Mixer…</b> <span class="hw">⋯ → Mixer…</span> <kbd>M</kbd>: realistic or synth sound, room and reverb, volume, speed, metronome, count-in, swing, human feel, chord symbols, tuning (A4 415–466 Hz), and each instrument's volume, pan, mute and solo.</p>
 <p><b>What plays</b>: dynamics and hairpins, articulations, slurs, glissandi, tremolos, ornaments, repeats and jumps, rit. and accel., fermatas, microtones, techniques, pedal, senza misura and time-space bars.</p>
@@ -2575,14 +2575,14 @@ function followPlay(el){const r=el.getBoundingClientRect();
   if(prefs.followH===false)return;
   if(r.left<0||r.right>innerWidth){const y=scrollY,box=el.closest('.pano, #paper'),bt=box?box.scrollTop:0;el.scrollIntoView({block:'nearest',inline:'center'});if(scrollY!==y)scrollTo(scrollX,y);if(box&&box.scrollTop!==bt)box.scrollTop=bt}
   pageTurn(el)}
-/* Follow also turns the page: only when the music leaves the visible part of the score, and then by a whole system (its top goes just under the tools), never note by note */
-function pageTurn(el){const now=performance.now();if(now<(pageTurn.busy||0))return;
-  const r=el.getBoundingClientRect();if(!r.height&&!r.width)return;const b=$('#bar').getBoundingClientRect(),side=b.left>innerWidth/2,
-    top=(!side&&b.top<innerHeight/2?b.bottom:0)+8,bot=(!side&&b.top>=innerHeight/2?b.top:innerHeight)-8;
-  if(r.top>=top&&r.bottom<=bot)return;
-  const sy=el.closest('g.system'),R=sy?sy.getBoundingClientRect():r;let dy=R.top-top-6;if(r.bottom-dy>bot)dy=r.top-top-24;
-  const box=$('#paper'),inner=box&&box.scrollHeight>box.clientHeight+2&&/(auto|scroll)/.test(getComputedStyle(box).overflowY);
-  pageTurn.busy=now+700;if(inner)box.scrollBy({top:dy,behavior:'smooth'});else scrollBy({top:dy,behavior:'smooth'})}
+/* Follow also turns the page: only when the music moves on to another system, and only if that system's top is not on the screen; then its top goes just under the tools.
+   Inside a system it never moves up or down, however many instruments it has. */
+function pageTurn(el){const sy=el.closest('g.system')||el.closest('svg')||el,first=!pageTurn.sys;if(sy===pageTurn.sys)return;pageTurn.sys=sy;
+  const b=$('#bar').getBoundingClientRect(),side=b.left>innerWidth/2,top=(!side&&b.top<innerHeight/2?b.bottom:0)+8,bot=(!side&&b.top>=innerHeight/2?b.top:innerHeight)-8,R=sy.getBoundingClientRect();
+  if(first){if(R.bottom>top+40&&R.top<bot-40)return}  /* starting to play: stay where the person is looking if the playing system is on the screen */
+  else if(R.top>=top&&R.top<=bot-60)return;  /* the next system is already in view */
+  const dy=R.top-top-6,box=$('#paper'),inner=box&&box.scrollHeight>box.clientHeight+2&&/(auto|scroll)/.test(getComputedStyle(box).overflowY);
+  if(inner)box.scrollBy({top:dy,behavior:'smooth'});else scrollBy({top:dy,behavior:'smooth'})}
 function mixerDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;
   const pct=x=>Math.round(x*100);
   const draw=()=>{const solo=sc.parts.some(p=>p.solo);f.innerHTML=`<h2>Mixer and playback</h2>
@@ -3365,7 +3365,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
-  <li><b>Follow turns the page</b>: with ⇥ Follow on, when the music reaches a system that is off the screen the view moves to it, a whole system at a time (its top just under the tools), never note by note.</li>
+  <li><b>Follow turns the page</b>: with ⇥ Follow on, the view moves only when the music goes on to the next system and that system is not on the screen: its top comes just under the tools. Inside a system it never moves up or down.</li>
   <li><b>Clearer Score tab</b>: full names instead of shortened ones (Senza misura, Time signature, Performance notes, + Passage staff…); on a phone a long name goes onto two lines.</li>
   <li><b>Zoom buttons stay on the score</b>: on computers ⤢ Fit and ⇲ Fit bars here now sit in the bottom right corner of the score instead of over the tools.</li>
   <li><b>Add to Home Screen</b>: the welcome screen (and ⋯ → Add to Home Screen) offers a one-tap install where the browser allows it, and otherwise shows the steps for your device.</li>
