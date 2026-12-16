@@ -2282,7 +2282,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.16e';
+const APPV='2026.12.16f';
 const HELP=[
 ['start','Getting around: the screen, tabs and menus',`<p><b>The six tabs</b> <span class="hw">bottom of the screen on a phone</span> <span class="hw">top on a computer</span>: <b>Write</b> (notes, rests, chords, ties, voices, tuplets, copy and paste), <b>Pitch</b> (accidentals, octaves, microtones, intervals), <b>Marks</b> (articulations, dynamics, text, lyrics, chords, tempo, ornaments, More…), <b>Draw</b> (graphic notation), <b>Score</b> (instruments, bars, time, key, layout, Perform) and <b>Tools</b> (transpose, harmonize, generate, transform, develop, photo). With the phone sideways they move to the right.</p>
 <p><b>The buttons at the top:</b> <b>⋯</b> view and sound, <b>🔍</b> find, <b>Scores</b> your scores, <b>Save</b> download the file, <b>Export</b> share, print and export, <b>?</b> this help.</p>
@@ -2571,8 +2571,8 @@ function pasteMulti(m,g){const n=staffList(sc).length;let cut_=0;clip.staves.for
 /* while playing: by default only sideways (panorama), never up and down; "follow" turns a page down once the music leaves the screen, by whole systems */
 function followPlay(el){const r=el.getBoundingClientRect();
   if(prefs.followH===false)return;
-  if(r.left<0||r.right>innerWidth){const y=scrollY,box=el.closest('.pano, #paper'),bt=box?box.scrollTop:0;el.scrollIntoView({block:'nearest',inline:'center'});if(scrollY!==y)scrollTo(scrollX,y);if(box&&box.scrollTop!==bt)box.scrollTop=bt}
-  pageTurn(el)}
+  pageTurn(el);
+  if(r.left<0||r.right>innerWidth){const box=el.closest('.pano, #paper');if(box&&box.scrollWidth>box.clientWidth+2){const R=el.getBoundingClientRect(),B=box.getBoundingClientRect();box.scrollLeft+=((R.left+R.right)/2-(B.left+B.right)/2)}else{const R=el.getBoundingClientRect();scrollBy({left:(R.left+R.right)/2-innerWidth/2,behavior:'instant'})}}}
 /* Follow also turns the page: only when the music moves on to another system, and only if that system's top is not on the screen; then its top goes just under the tools.
    Inside a system it never moves up or down, however many instruments it has. */
 function pageTurn(el){const sy=el.closest('g.system')||el.closest('svg')||el,first=!pageTurn.sys,prevPg=pageTurn.sys&&pageTurn.sys.closest('.page');if(sy===pageTurn.sys)return;pageTurn.sys=sy;
@@ -2580,8 +2580,11 @@ function pageTurn(el){const sy=el.closest('g.system')||el.closest('svg')||el,fir
   if(first){if(R.bottom>top+40&&R.top<bot-40)return}  /* starting to play: stay where the person is looking if the playing system is on the screen */
   else if(R.top>=top&&R.top<=bot-60)return;  /* the next system is already in view */
   /* onto a new page: show that page from its top, like turning a page */const pg=sy.closest('.page'),P=pg&&prevPg&&pg!==prevPg?pg.getBoundingClientRect():null;
-  const dy=(P&&R.top-P.top<bot-top-80?P.top:R.top)-top-6,box=$('#paper'),inner=box&&box.scrollHeight>box.clientHeight+2&&/(auto|scroll)/.test(getComputedStyle(box).overflowY);
-  const lock=document.documentElement.classList.contains('lockpage');(inner?box:lock?document.body:window).scrollBy({top:dy,behavior:'smooth'})}
+  const target=P?pg:sy,box=$('#paper'),inner=box&&box.scrollHeight>box.clientHeight+2&&/(auto|scroll)/.test(getComputedStyle(box).overflowY),
+    lock=document.documentElement.classList.contains('lockpage'),S=inner?box:lock?document.body:window;
+  /* turn at once, like a page, then check it really got there (a scroll can be cut short on phones) and correct it */
+  const go=k=>{const T=target.getBoundingClientRect(),dy=T.top-top-6;if(Math.abs(dy)<4)return;S.scrollBy({top:dy,behavior:'instant'});if(k<4)requestAnimationFrame(()=>setTimeout(()=>go(k+1),60))};
+  pageTurn.at=performance.now();go(0)}
 function mixerDlg(){const md=$('#modal'),f=$('#dlg');md.hidden=false;
   const pct=x=>Math.round(x*100);
   const draw=()=>{const solo=sc.parts.some(p=>p.solo);f.innerHTML=`<h2>Mixer and playback</h2>
