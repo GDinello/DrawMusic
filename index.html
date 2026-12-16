@@ -2282,7 +2282,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.16g';
+const APPV='2026.12.16h';
 const HELP=[
 ['start','Getting around: the screen, tabs and menus',`<p><b>The six tabs</b> <span class="hw">bottom of the screen on a phone</span> <span class="hw">top on a computer</span>: <b>Write</b> (notes, rests, chords, ties, voices, tuplets, copy and paste), <b>Pitch</b> (accidentals, octaves, microtones, intervals), <b>Marks</b> (articulations, dynamics, text, lyrics, chords, tempo, ornaments, More…), <b>Draw</b> (graphic notation), <b>Score</b> (instruments, bars, time, key, layout, Perform) and <b>Tools</b> (transpose, harmonize, generate, transform, develop, photo). With the phone sideways they move to the right.</p>
 <p><b>The buttons at the top:</b> <b>⋯</b> view and sound, <b>🔍</b> find, <b>Scores</b> your scores, <b>Save</b> download the file, <b>Export</b> share, print and export, <b>?</b> this help.</p>
@@ -2579,7 +2579,7 @@ function followPlay(el){const r=el.getBoundingClientRect();
    Inside a system it never moves up or down, however many instruments it has. A short report of the last turns can be copied (🔍 "Follow report") to find problems. */
 const safeTop=()=>{let d=safeTop.el;if(!d){d=safeTop.el=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';document.body.appendChild(d)}return d.offsetHeight||0};
 function pageTurn(el){const sy=el.closest('g.system')||el.closest('svg')||el,first=!pageTurn.sys,prevPg=pageTurn.sys&&pageTurn.sys.closest('.page');if(sy===pageTurn.sys)return;pageTurn.sys=sy;
-  const b=$('#bar').getBoundingClientRect(),side=b.left>innerWidth/2,top=Math.max(!side&&b.top<innerHeight/2?b.bottom:0,safeTop())+8,bot=(!side&&b.top>=innerHeight/2?b.top:innerHeight)-8,R=sy.getBoundingClientRect();
+  const b=$('#bar').getBoundingClientRect(),side=b.left>innerWidth/2,dock=!side&&b.bottom>=innerHeight-4&&b.top>0,top=Math.max(!side&&!dock?b.bottom:0,safeTop())+8,bot=(dock?b.top:innerHeight)-8,R=sy.getBoundingClientRect();
   const pages=[...paper.querySelectorAll('.page')],pg=sy.closest('.page'),L={t:Math.round(performance.now()),v:APPV,sys:[...paper.querySelectorAll('g.system')].indexOf(sy),page:pages.indexOf(pg),inSys:!!el.closest('g.system'),first,R:[Math.round(R.top),Math.round(R.bottom)],top:Math.round(top),bot:Math.round(bot),ih:innerHeight,y0:Math.round(scrollY),bt:Math.round(document.body.scrollTop),lock:document.documentElement.classList.contains('lockpage')};
   const log=r=>{L.why=r;try{const a=JSON.parse(localStorage.getItem('drawmusic.followlog')||'[]');a.push(L);localStorage.setItem('drawmusic.followlog',JSON.stringify(a.slice(-12)))}catch(e){}};
   if(first){if(R.bottom>top+40&&R.top<bot-40)return log('start, on screen')}  /* starting to play: stay where the person is looking if the playing system is on the screen */
@@ -3376,6 +3376,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Follow on phones fixed</b>: with a tall set of tools (like the Score tab) the page turn thought the tools were at the top of the screen and stopped short. It now always lands the next system at the top.</li>
   <li><b>Follow, page turns</b>: when the music reaches a new page, the page is shown from its top. The older “Scroll down with the music” option in the Mixer is gone: ⇥ Follow does it, so the two can no longer fight.</li>
   <li><b>Follow turns the page</b>: with ⇥ Follow on, the view moves only when the music goes on to the next system and that system is not on the screen: its top comes just under the tools. Inside a system it never moves up or down.</li>
   <li><b>Clearer Score tab</b>: full names instead of shortened ones (Senza misura, Time signature, Performance notes, + Passage staff…); on a phone a long name goes onto two lines.</li>
