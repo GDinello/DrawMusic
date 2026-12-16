@@ -2281,7 +2281,7 @@ function xformDlg(){if(!selEv()||(sel.am==null&&!multiSel()))return needRange(xf
   f.querySelectorAll('select').forEach(x=>x.addEventListener('change',upd));upd()}
 
 /* ---------- help ---------- */
-const APPV='2026.12.15k';
+const APPV='2026.12.16a';
 const HELP=[
 ['start','Getting around: the screen, tabs and menus',`<p><b>The six tabs</b> <span class="hw">bottom of the screen on a phone</span> <span class="hw">top on a computer</span>: <b>Write</b> (notes, rests, chords, ties, voices, tuplets, copy and paste), <b>Pitch</b> (accidentals, octaves, microtones, intervals), <b>Marks</b> (articulations, dynamics, text, lyrics, chords, tempo, ornaments, More…), <b>Draw</b> (graphic notation), <b>Score</b> (instruments, bars, time, key, layout, Perform) and <b>Tools</b> (transpose, harmonize, generate, transform, develop, photo). With the phone sideways they move to the right.</p>
 <p><b>The buttons at the top:</b> <b>⋯</b> view and sound, <b>🔍</b> find, <b>Scores</b> your scores, <b>Save</b> download the file, <b>Export</b> share, print and export, <b>?</b> this help.</p>
@@ -2947,9 +2947,9 @@ function setMag(m,cx,cy,base){m=Math.max(1,Math.min(MAGMAX,m));if(perf)return;co
   if(cx==null){cx=r.left+r.width/2;cy=innerHeight/2}const px=base.sx+(cx-r.left),top=r.top+scrollY,docY=base.sy+cy,k=m/base.mag;
   mag=m;paper.style.setProperty('--mag',m.toFixed(3));paper.classList.toggle('mag',m>1.001);
   paper.scrollLeft=Math.max(0,px*k-(cx-r.left));scrollTo(scrollX,Math.max(0,top+(docY-top)*k-cy));zoomLabel();if(pline.id)pline(pline.id,true);const ch=$('#magbar');if(ch)ch.hidden=m<=1.001;placeMagbar()}
-/* the zoom buttons sit just above the tools on phones (beside them in landscape, under them on computers), never over the header */
+/* the zoom buttons sit just above the tools on phones (beside them in landscape, in the score's bottom right corner on computers), never over the header or the tools */
 function placeMagbar(){const mb=$('#magbar');if(!mb||mb.hidden)return;const b=$('#bar').getBoundingClientRect(),st=mb.style;
-  if(b.bottom>=innerHeight-4&&b.left<innerWidth/2){st.top='auto';st.bottom=(innerHeight-b.top+10)+'px';st.right='10px'}else if(b.left>innerWidth/2){st.top='calc(10px + env(safe-area-inset-top,0px))';st.bottom='auto';st.right=(innerWidth-b.left+10)+'px'}else{st.top=(Math.max(0,b.bottom)+10)+'px';st.bottom='auto';st.right='16px'}}
+  if(b.bottom>=innerHeight-4&&b.left<innerWidth/2){st.top='auto';st.bottom=(innerHeight-b.top+10)+'px';st.right='10px'}else if(b.left>innerWidth/2){st.top='calc(10px + env(safe-area-inset-top,0px))';st.bottom='auto';st.right=(innerWidth-b.left+10)+'px'}else{/* tools at the top (computers): bottom right corner of the visible score, clear of every bar above it */const P=$('#paper').getBoundingClientRect();st.top='auto';st.bottom='calc(16px + env(safe-area-inset-bottom,0px))';st.right=Math.max(16,innerWidth-Math.min(P.right,innerWidth)+16)+'px'}}
 addEventListener('resize',()=>placeMagbar());new ResizeObserver(()=>placeMagbar()).observe($('#bar'));
 /* f: how much bigger than when the gesture began (base) */
 function zoomTo(f,cx,cy,base){const pano=prefs.view==='pano'&&!perf;
@@ -3355,6 +3355,7 @@ function whatsNew(){dialog(`<h2>New in DrawMusic</h2><div class="help"><p>Try th
   <li><b>Fold the tools</b>: drag the handle down (or tap it) for a small bar with Play; drag it up to get them back.</li>
   <li><b>Lit buttons and chips</b>: select a note to see everything it has, and tap to remove or change it.</li>
   <li><b>Split and Join</b> notes, <b>tremolos</b>, <b>noteheads</b>, <b>ornaments</b> (trill, mordent, turn, arpeggio), bowings, harmonics, 8va lines and pedal; they play back.</li>
+  <li><b>Zoom buttons stay on the score</b>: on computers ⤢ Fit and ⇲ Fit bars here now sit in the bottom right corner of the score instead of over the tools.</li>
   <li><b>Add to Home Screen</b>: the welcome screen (and ⋯ → Add to Home Screen) offers a one-tap install where the browser allows it, and otherwise shows the steps for your device.</li>
   <li><b>Get the DrawMusic skill</b>: Help → 📷 Photo explains step by step how to turn a photo into bars for free with a Claude chat, with the skill to download (also from the Photo dialog: ⬇ Get the skill).</li>
   <li><b>Transcriptions from a Claude chat</b>: send a photo of notation to Claude with the DrawMusic transcription skill, copy the block it gives you, and in Tools → 📷 Photo tap <b>📋 Paste from Claude</b> (or open its file). No API key needed. You see a preview, then choose the bar, the staff and whether to write over, insert or add at the end. Photo transcriptions now also bring dynamics, articulations, fermatas, text, grace notes, tuplets and hairpins.</li>
